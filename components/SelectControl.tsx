@@ -10,16 +10,17 @@ type Props = {
   onValueChange: (value: string) => void;
   options: readonly Option[];
   label: string;
+  triggerLabel?: string;
   id?: string;
   icon?: ReactNode;
   className?: string;
 };
 const emptyValue = "__damtap_all__";
 
-export default function SelectControl({ value, onValueChange, options, label, id, icon, className = "" }: Props) {
+export default function SelectControl({ value, onValueChange, options, label, triggerLabel, id, icon, className = "" }: Props) {
   const selected = options.find(option => option.value === value);
   return <Select.Root value={value || emptyValue} onValueChange={next => onValueChange(next === emptyValue ? "" : next)}>
-    <Select.Trigger id={id} className={`select-trigger ${className}`} aria-label={label}>
+    <Select.Trigger id={id} className={`select-trigger ${className}`} aria-label={triggerLabel ?? label}>
       {icon && <span className="select-leading-icon" aria-hidden="true">{icon}</span>}
       <span className="select-value"><Select.Value>{selected?.label ?? label}</Select.Value></span>
       <Select.Icon className="select-chevron"><ChevronDown size={16} aria-hidden="true" /></Select.Icon>

@@ -16,7 +16,7 @@ export default function BusinessBanner({ onPartner }: { onPartner: () => void })
         <Image
           src={businessBanner}
           fill
-          alt="Уютное кафе с террасой в Астане"
+          alt="Пекарь передаёт парню в голубом свитшоте пакет еды у окна пекарни в Астане"
           sizes="(max-width: 767px) calc(100vw - 32px), 50vw"
         />
       </div>

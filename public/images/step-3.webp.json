@@ -1,4 +1,9 @@
 {
-  "prompt": "Origin: user-provided DamTap_Assets_Pack_1/02c_smiling_earth_transparent.png. Converted with sharp to WebP quality 85, no resizing. Green spill on semitransparent edges cleaned, alpha preserved.",
-  "createdAt": "2026-10-21T20:52:42.794Z"
+  "generator": "OpenAI built-in image_gen",
+  "prompt": "Edit this illustration only to remove its entire pale mint background, replacing all negative space with genuine transparent alpha. Preserve EXACTLY this curly-haired young Kazakh man, his sky-blue crewneck sweatshirt, friendly face, hands, dark teal phone, green heart, kraft bag and leafy plant, along with the polished cartoon linework and colors. This is the recurring main male character; do not change his identity, face, haircut, clothes or proportions. No residual mint wash, no white rectangle, no colored background, no gradient, no haze or glow. The artwork will sit on one identical CSS mint background shared by all three scene cards. Keep landscape 3:2 framing. No text, logos or watermark.",
+  "transparentBackground": true,
+  "references": [
+    "public/images/step-3.webp (previous version)"
+  ],
+  "backgroundToken": "--color-green-soft"
 }

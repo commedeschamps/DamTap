@@ -1,4 +1,11 @@
 {
-  "prompt": "Origin: user-provided DamTap_Assets_Pack_1/03_business_cafe.png. Light exterior frame and rounded baked-in corners removed by manual sharp extract x64 y72 width1912 height591, then saved as WebP quality85. Source file unchanged.",
-  "createdAt": "2026-10-23T08:31:42.487Z"
+  "generator": "OpenAI built-in image_gen",
+  "prompt": "Edit image 1 into a CONSISTENT scene using the exact recurring characters from images 2 and 3. Replace the girl customer with the exact young Kazakh man from image 2: short dark curly hair, round friendly face, expressive eyes, warm skin tone, sky-blue crewneck sweatshirt, no glasses or beard. He receives the takeaway bag. Replace the chef with the EXACT baker from image 3: rounded face, small dark moustache, teal embroidered cap (not a chef hat), cream shirt, teal apron. Preserve the cheerful bakery pickup interaction, rounded teal shop window, mint-and-cream awning, bread display, two plants and subtle Baiterek in the distance. Match the clean polished mildly cartoonish 2D linework, flat colors and soft shading of image 2; no painterly texture. Cohesive green, teal, pale mint, sky blue, cream palette. Keep landscape 3:2 full-bleed illustration. Absolutely no girl, no text, letters, logos, watermark or border.",
+  "transparentBackground": false,
+  "references": [
+    "public/images/business-banner.webp (previous version)",
+    "public/images/step-3.webp (previous version)",
+    "public/images/step-2.webp (previous version)"
+  ],
+  "backgroundToken": null
 }
