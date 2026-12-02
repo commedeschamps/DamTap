@@ -3,6 +3,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { readFavoriteIds, withFavoriteMembership } from "@/lib/favorites";
+import type { Offer } from "@/data/offers";
 
 const key = "damtap-favorites";
 const changed = "damtap-favorites-changed";
@@ -26,13 +27,14 @@ function setFavorite(id: string, selected: boolean) {
   return persisted;
 }
 
-export default function useFavorites(): [string[], (id: string) => void] {
+export default function useFavorites(offers: readonly Pick<Offer, "id" | "title">[]): [string[], (id: string) => void] {
   const raw = useSyncExternalStore(subscribe, snapshot, serverSnapshot);
   const favorites = useMemo(() => readFavoriteIds(raw), [raw]);
   function toggle(id: string) {
     const wasSelected = readFavoriteIds(snapshot()).includes(id);
     const persisted = setFavorite(id, !wasSelected);
-    toast.success(wasSelected ? "Убрано из избранного" : "Добавлено в избранное", {
+    const title = offers.find(offer => offer.id === id)?.title ?? "Недоступное предложение";
+    toast.success(`${title}: ${wasSelected ? "убрано из избранного" : "добавлено в избранное"}`, {
       id: `favorite-${id}`,
       description: persisted ? "Избранное сохранено в этом браузере." : "Изменение сохранится только до закрытия страницы.",
       action: { label: "Отменить", onClick: () => { setFavorite(id, wasSelected); } },

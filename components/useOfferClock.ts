@@ -1,13 +1,29 @@
 "use client";
 import { useEffect, useState } from "react";
+import type { Offer } from "@/data/offers";
+import { nextOfferChange } from "@/lib/offer-clock";
 
-export default function useOfferClock(initialNow: number) {
+export default function useOfferClock(initialNow: number, offers: Offer | Offer[]) {
   const [now, setNow] = useState(initialNow);
   useEffect(() => {
-    const tick = () => setNow(Date.now());
-    const timer = window.setInterval(tick, 1000);
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      clearTimeout(timer);
+      const current = Date.now();
+      setNow(current);
+      const next = nextOfferChange(Array.isArray(offers) ? offers : [offers], current);
+      if (next !== null) timer = setTimeout(tick, Math.min(next - current, 2_147_483_647));
+    };
+    const onVisible = () => { if (document.visibilityState === "visible") tick(); };
+    // Refresh a potentially stale server snapshot once, then sleep until a boundary.
+    timer = setTimeout(tick, 0);
     window.addEventListener("focus", tick);
-    return () => { window.clearInterval(timer); window.removeEventListener("focus", tick); };
-  }, []);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("focus", tick);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [offers]);
   return now;
 }

@@ -6,7 +6,7 @@ import type { Offer } from "@/data/offers";
 import { layoutTransition } from "@/lib/motion";
 import OfferCard from "./OfferCard";
 
-type Props = { offer: Offer; favorite: boolean; onFavorite: () => void; href: string };
+type Props = { offer: Offer; referenceNow: number; favorite: boolean; onFavorite: () => void; href: string };
 const CatalogueCard = forwardRef<HTMLDivElement, Props>(function CatalogueCard(props, ref) {
   const present = useIsPresent();
   const reducedMotion = useReducedMotion();

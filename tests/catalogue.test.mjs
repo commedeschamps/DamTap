@@ -8,18 +8,181 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const testDirectory = path.dirname(fileURLToPath(import.meta.url));
 // Compile the real pure modules into a temporary directory; no browser or framework mock.
 const output = fs.mkdtempSync(path.join(os.tmpdir(), 'damtap-test-'));
-for (const name of ['data/offers', 'lib/catalogue', 'lib/favorites', 'lib/demo-session']) {
+fs.symlinkSync(path.join(testDirectory, '..', 'node_modules'), path.join(output, 'node_modules'), 'dir');
+for (const name of ['data/offers', 'data/search-aliases', 'lib/catalogue', 'lib/offer-search', 'lib/favorites', 'lib/demo-session', 'lib/offer-clock', 'lib/map-loading', 'lib/pickup-time', 'lib/pickup-status', 'lib/search-history', 'lib/catalogue-scroll']) {
   const source = fs.readFileSync(path.join(testDirectory, '..', `${name}.ts`), 'utf8');
-  const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS } }).outputText;
+  const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS, esModuleInterop: true } }).outputText;
   fs.mkdirSync(path.dirname(path.join(output, `${name}.js`)), { recursive: true });
   fs.writeFileSync(path.join(output, `${name}.js`), compiled);
 }
-const { getOffers } = await import(pathToFileURL(path.join(output, 'data/offers.js')).href);
-const { filterOffers, matchesOfferQuery, categoryCounts, catalogueReturnPath, PRICE_LIMIT } = await import(pathToFileURL(path.join(output, 'lib/catalogue.js')).href);
+const { getOffers, DEMO_SESSION_LIFETIME_MS } = await import(pathToFileURL(path.join(output, 'data/offers.js')).href);
+const { filterOffers, matchesOfferQuery, categoryCounts, offersForCategories, catalogueReturnPath, catalogueEmptyState, PRICE_LIMIT } = await import(pathToFileURL(path.join(output, 'lib/catalogue.js')).href);
+const { canonicalCataloguePath, readCataloguePosition, catalogueRestoreY } = await import(pathToFileURL(path.join(output, 'lib/catalogue-scroll.js')).href);
+const { searchOffers } = await import(pathToFileURL(path.join(output, 'lib/offer-search.js')).href);
+const { pickupWindow, nextAstanaMidnight } = await import(pathToFileURL(path.join(output, 'lib/pickup-time.js')).href);
+const { pickupStatus } = await import(pathToFileURL(path.join(output, 'lib/pickup-status.js')).href);
+const { readSearchHistory, withRecentSearch, SEARCH_HISTORY_LIMIT } = await import(pathToFileURL(path.join(output, 'lib/search-history.js')).href);
+const { archivedFavorites } = await import(pathToFileURL(path.join(output, 'lib/favorites.js')).href);
+const { nextOfferChange } = await import(pathToFileURL(path.join(output, 'lib/offer-clock.js')).href);
+const { observeMapLoading } = await import(pathToFileURL(path.join(output, 'lib/map-loading.js')).href);
+const { demoSessionStart } = await import(pathToFileURL(path.join(output, 'lib/demo-session.js')).href);
+const { readFavoriteIds, withFavoriteMembership } = await import(pathToFileURL(path.join(output, 'lib/favorites.js')).href);
 after(() => fs.rmSync(output, { recursive: true, force: true }));
 const now = Date.parse('2026-11-06T12:00:00Z');
 const offers = getOffers(now);
 const base = { q: '', category: 'all', district: '', max: PRICE_LIMIT, sort: 'recommended', favorites: false, soon: false };
+
+test('category counts respect other filters without locking the selected category', () => {
+  const selected = { ...base, category: 'ready', max: 1000, district: 'Есильский район' };
+  assert.equal(filterOffers(offers, selected, [], now).length, 0);
+  const candidates = offersForCategories(offers, selected, [], now);
+  assert.deepEqual(candidates.map(offer => offer.id), ['1', '5']);
+  assert.equal(categoryCounts(candidates).find(category => category.id === 'bakery').count, 2);
+  const constrained = { ...base, category: 'bakery', q: 'quinoa', max: 1500, district: 'Есильский район', favorites: true };
+  assert.deepEqual(offersForCategories(offers, constrained, ['7'], now).map(offer => offer.id), ['7']);
+  assert.equal(offersForCategories(offers, { ...constrained, soon: true }, ['7'], now).length, 0);
+});
+
+test('scroll checkpoints are scoped to catalogue conditions and reject stale or malformed state', () => {
+  const path = canonicalCataloguePath('/offers?sort=price&category=ready');
+  assert.equal(path, canonicalCataloguePath('/offers?category=ready&sort=price'));
+  for (const value of ['/offers/1', '/other', '//evil.example/offers', 'javascript:alert(1)']) assert.equal(canonicalCataloguePath(value), null);
+  const position = { path, offerId: '7', scrollY: 900, cardTop: 160, width: 390, savedAt: now };
+  assert.deepEqual(readCataloguePosition(JSON.stringify(position), now + 1000), position);
+  assert.equal(readCataloguePosition(JSON.stringify(position), now + 3_600_001), null);
+  for (const change of [{ scrollY: -1 }, { width: 0 }, { offerId: '' }, { savedAt: now + 1 }, { cardTop: 'bad' }, { path: '/other' }]) assert.equal(readCataloguePosition(JSON.stringify({ ...position, ...change }), now), null);
+  for (const raw of ['broken', '{}', 'null']) assert.equal(readCataloguePosition(raw, now), null);
+});
+
+test('return position follows the card when content shifts and adapts after rotation', () => {
+  const position = { path: '/offers', offerId: '7', scrollY: 900, cardTop: 160, width: 390, savedAt: now };
+  assert.equal(catalogueRestoreY(position, 1060, 390), 900);
+  assert.equal(catalogueRestoreY(position, 1180, 390), 1020);
+  assert.equal(catalogueRestoreY(position, 1060, 844), 964);
+  assert.equal(catalogueRestoreY(position, null, 390), 900);
+  assert.equal(catalogueRestoreY(position, 50, 390), 0);
+});
+
+test('pickup status changes at the start, end and stock boundaries with Russian minute labels', () => {
+  const offer = { ...offers[0], pickupStartsAt: new Date(now + 5 * 60_000).toISOString(), endsAt: new Date(now + 3 * 3_600_000).toISOString() };
+  assert.equal(pickupStatus(offer, now).label, 'Выдача начнётся через 5 минут');
+  assert.equal(pickupStatus(offer, now + 3 * 60_000).label, 'Выдача начнётся через 2 минуты');
+  assert.equal(pickupStatus(offer, now + 4 * 60_000 + 1).label, 'Выдача начнётся через 1 минуту');
+  assert.equal(pickupStatus(offer, now + 5 * 60_000).state, 'ready');
+  assert.equal(pickupStatus(offer, Date.parse(offer.endsAt)).state, 'ended');
+  assert.equal(pickupStatus({ ...offer, quantityLeft: 0 }, now).label, 'Порции закончились');
+  assert.equal(nextOfferChange([offer], now), now + 60_000);
+  assert.equal(nextOfferChange([offer], now + 4 * 60_000 + 1), now + 5 * 60_000);
+  assert.equal(nextOfferChange([offer], now + 5 * 60_000), now + 3_600_000);
+});
+
+test('recent searches are bounded, normalized, deduplicated and safe with damaged storage', () => {
+  const first = withRecentSearch([], '  croisant   chocolate  ');
+  assert.deepEqual(first, ['croisant chocolate']);
+  assert.deepEqual(withRecentSearch(['soup', ...first], 'CROISANT chocolate'), ['CROISANT chocolate', 'soup']);
+  assert.deepEqual(withRecentSearch(first, '  '), first);
+  assert.deepEqual(withRecentSearch(first, 'x'.repeat(121)), first);
+  const many = Array.from({ length: 10 }, (_, i) => `query ${i}`).reduce((items, query) => withRecentSearch(items, query), []);
+  assert.equal(many.length, SEARCH_HISTORY_LIMIT);
+  assert.equal(many[0], 'query 9');
+  assert.deepEqual(readSearchHistory('["  суп ", "СУП", 3, null, "", "торт"]'), ['суп', 'торт']);
+  for (const raw of ['broken', '{}', 'null']) assert.deepEqual(readSearchHistory(raw), []);
+});
+
+test('favorite archive includes expired, empty and missing items without active or unsaved offers', () => {
+  const fixtures = [...offers, { ...offers[0], id: 'empty', quantityLeft: 0 }];
+  const favorites = ['1', '2', '8', 'empty', 'deleted'];
+  const archived = archivedFavorites(fixtures, favorites, now + 90 * 60_000);
+  assert.deepEqual(archived.map(item => item.id), ['8', 'empty', 'deleted']);
+  assert.equal(archived.at(-1).offer, null);
+  assert.equal(archivedFavorites(fixtures, [], now).length, 0);
+  assert.equal(archivedFavorites(fixtures, ['1'], now).length, 0);
+});
+
+test('fuzzy search accepts typos, word order, transliteration, English and wrong layouts', () => {
+  for (const query of ['круасан', 'круассан  с шоколадом', 'шоколадом круассан', 'kruassan', 'croisant', 'chocolate croissant', 'kruassan шоколад', 'rhefccfy']) {
+    assert.equal(searchOffers(offers, query)[0]?.id, '1', query);
+  }
+  for (const query of ['chiken bowl', 'kuricey boul', 'green kitchen', 'пкуут лшесрут']) {
+    assert.ok(searchOffers(offers, query).some(offer => offer.id === '2'), query);
+  }
+  assert.ok(searchOffers(offers, 'red velvet cake').some(offer => offer.id === '5'));
+  assert.ok(searchOffers(offers, 'seafood soup').some(offer => offer.id === '8'));
+  assert.ok(searchOffers(offers, 'dostyk').some(offer => offer.id === '1'));
+  assert.equal(searchOffers(offers, 'zxqv123').length, 0);
+  assert.equal(searchOffers(offers, 'croissant sushi').length, 0, 'all words must match the same offer');
+  assert.equal(filterOffers(offers, { ...base, q: 'croisant', category: 'ready' }, [], now).length, 0);
+  assert.equal(filterOffers(offers, { ...base, q: 'croisant', favorites: true }, ['2'], now).length, 0);
+});
+
+test('favorite empty states distinguish expired items from filters and first use', () => {
+  const favorites = { ...base, favorites: true };
+  assert.match(catalogueEmptyState(offers, favorites, [], now).title, /Здесь будет/);
+  assert.match(catalogueEmptyState(offers, favorites, ['8'], now + 2 * 3_600_000).title, /недоступны/);
+  assert.match(catalogueEmptyState(offers, favorites, ['deleted'], now).title, /недоступны/);
+  assert.equal(catalogueEmptyState(offers, { ...favorites, max: 0 }, ['1'], now).action, 'filters');
+  assert.equal(catalogueEmptyState(offers, favorites, ['1'], now + 24 * 3_600_000).action, 'all');
+  assert.equal(catalogueEmptyState(offers, base, [], now + 24 * 3_600_000).action, null);
+});
+
+test('pickup labels use Astana dates across midnight and year boundaries', () => {
+  const late = Date.parse('2026-12-31T18:30:00.000Z');
+  const start = '2026-12-31T18:45:00.000Z';
+  const end = '2026-12-31T20:48:00.000Z';
+  assert.deepEqual(pickupWindow(start, end, late), { start: 'сегодня, 23:45', end: 'завтра, 01:48' });
+  assert.deepEqual(pickupWindow('2026-12-31T10:00:00Z', '2026-12-31T11:00:00Z', late), { start: 'сегодня, 15:00', end: '16:00' });
+  const midnight = Date.parse('2026-12-31T19:00:00Z');
+  assert.equal(nextAstanaMidnight(late + 123), midnight);
+  assert.deepEqual(pickupWindow(start, end, midnight), { start: '31 декабря, 23:45', end: 'сегодня, 01:48' });
+  assert.equal(nextOfferChange([{ endsAt: end, quantityLeft: 1 }], late + 25 * 60_000), midnight, 'day labels update even without an expiry');
+});
+
+test('availability clock wakes at the two-hour and expiry boundaries, not every second', () => {
+  const end = now + 3 * 3_600_000;
+  const fixtures = [{ endsAt: new Date(end).toISOString(), quantityLeft: 1 }];
+  assert.equal(nextOfferChange(fixtures, now), end - 2 * 3_600_000);
+  assert.equal(nextOfferChange(fixtures, end - 2 * 3_600_000), end);
+  assert.equal(nextOfferChange(fixtures, end), null);
+  assert.equal(nextOfferChange([{ ...fixtures[0], quantityLeft: 0 }], now), null);
+  assert.equal(nextOfferChange([], now), null);
+  const before = filterOffers(offers, { ...base, soon: true }, [], now);
+  const boundary = nextOfferChange(offers.map(({ endsAt, quantityLeft }) => ({ endsAt, quantityLeft })), now);
+  assert.ok(boundary > now);
+  assert.notDeepEqual(filterOffers(offers, { ...base, soon: true }, [], boundary), before);
+});
+
+test('map recovers after successful loading, retains failed tile warnings, and detaches listeners', () => {
+  const events = new Map();
+  let ready = false;
+  let tilesLoaded = true;
+  const map = {
+    on(name, listener) { events.set(name, listener); },
+    off(name) { events.delete(name); },
+    isStyleLoaded: () => true,
+    areTilesLoaded: () => tilesLoaded,
+  };
+  const stop = observeMapLoading(map, () => { ready = true; }, () => { ready = false; });
+  events.get('load')();
+  assert.equal(ready, true);
+  const tile = { state: 'errored' };
+  events.get('error')({ tile });
+  events.get('idle')();
+  assert.equal(ready, false, 'errored tiles can count as loaded in MapLibre');
+  tile.state = 'loading';
+  tilesLoaded = false;
+  events.get('idle')();
+  assert.equal(ready, false);
+  tile.state = 'loaded';
+  tilesLoaded = true;
+  events.get('idle')();
+  assert.equal(ready, true, 'later idle recovers without recreating the map');
+  events.get('error')({});
+  assert.equal(ready, false);
+  events.get('idle')();
+  assert.equal(ready, true, 'a transient non-tile error can also recover');
+  stop();
+  assert.equal(events.size, 0);
+});
 
 test('search, category, price and favorites intersect', () => {
   const result = filterOffers(offers, { ...base, q: '  КРУАССАН  ', category: 'bakery', max: 1500, favorites: true }, ['1', '2'], now);
@@ -53,17 +216,35 @@ test('search suggestions remain selectable under retained constraints', () => {
   }
 });
 test('category availability changes with inventory instead of promising empty choices', () => {
-  assert.deepEqual(categoryCounts(offers).filter(category => category.count > 0).map(category => [category.id, category.count]), [['ready', 5], ['bakery', 3]]);
+  assert.deepEqual(categoryCounts(offers).filter(category => category.count > 0).map(category => [category.id, category.count]), [['ready', 5], ['bakery', 3], ['desserts', 1], ['soups', 2], ['sushi', 1], ['salads', 1]]);
   assert.equal(categoryCounts([]).every(category => category.count === 0), true);
 });
-const { demoSessionStart } = await import(pathToFileURL(path.join(output, 'lib/demo-session.js')).href);
-test('demo deadlines persist across requests, including after expiration', () => {
+
+test('specific food sections preserve broad categories and intersect with catalogue filters', () => {
+  for (const [category, ids] of [['desserts', ['5']], ['soups', ['3', '8']], ['sushi', ['4']], ['salads', ['7']]]) {
+    assert.deepEqual(filterOffers(offers, { ...base, category }, [], now).map(offer => offer.id), ids);
+  }
+  assert.deepEqual(filterOffers(offers, { ...base, category: 'ready' }, [], now).map(offer => offer.id), ['2', '3', '4', '7', '8']);
+  assert.deepEqual(filterOffers(offers, { ...base, category: 'bakery' }, [], now).map(offer => offer.id), ['1', '5', '6']);
+  assert.deepEqual(filterOffers(offers, { ...base, category: 'soups', q: 'soups', max: 1600 }, [], now).map(offer => offer.id), ['3']);
+  assert.deepEqual(filterOffers(offers, { ...base, category: 'soups', district: 'Алматинский район', favorites: true }, ['8'], now).map(offer => offer.id), ['8']);
+  assert.equal(filterOffers(offers, { ...base, category: 'soups', district: 'Алматинский район', favorites: true }, ['3'], now).length, 0);
+  const remaining = offersForCategories(offers, { ...base, category: 'soups' }, [], now + 90 * 60_000);
+  assert.equal(categoryCounts(remaining).find(category => category.id === 'soups').count, 1);
+  assert.equal(categoryCounts(remaining).find(category => category.id === 'sushi').count, 0);
+});
+test('demo deadlines stay stable while active and renew after the final offer expires', () => {
   const initial = demoSessionStart(undefined, now);
   const later = now + 10 * 60_000;
   assert.deepEqual(getOffers(demoSessionStart(String(initial), later)), getOffers(initial));
   const expired = now + 24 * 3_600_000;
-  assert.equal(demoSessionStart(String(initial), expired), initial);
+  assert.equal(demoSessionStart(String(initial), now + DEMO_SESSION_LIFETIME_MS - 1), initial);
+  assert.equal(demoSessionStart(String(initial), now + DEMO_SESSION_LIFETIME_MS), now + DEMO_SESSION_LIFETIME_MS);
+  assert.equal(demoSessionStart(String(initial), expired), expired);
   assert.equal(filterOffers(getOffers(initial), base, [], expired).length, 0);
+  const refreshed = getOffers(demoSessionStart(String(initial), expired));
+  assert.equal(filterOffers(refreshed, base, [], expired).length, offers.length);
+  assert.equal(demoSessionStart(String(expired), expired + 60_000), expired);
   for (const invalid of ['', 'NaN', 'Infinity', '-1', '123', String(later)]) assert.equal(demoSessionStart(invalid, now), now);
 });
 test('detail return URL preserves filters but rejects foreign URLs and routes', () => {
@@ -73,7 +254,6 @@ test('detail return URL preserves filters but rejects foreign URLs and routes', 
   }
 });
 
-const { readFavoriteIds, withFavoriteMembership } = await import(pathToFileURL(path.join(output, 'lib/favorites.js')).href);
 test('favorite undo preserves unrelated changes and remains idempotent', () => {
   const addedFirst = withFavoriteMembership([], '1', true);
   const addedSecond = withFavoriteMembership(addedFirst, '2', true);

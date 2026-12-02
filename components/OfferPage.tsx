@@ -13,27 +13,29 @@ import Footer from "./Footer";
 import { formatPrice } from "./OfferCard";
 import useFavorites from "./useFavorites";
 import useOfferClock from "./useOfferClock";
+import { pickupStatus } from "@/lib/pickup-status";
 
 const dateFormat = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Almaty" });
 
 export default function OfferPage({ offer, initialNow }: { offer: Offer; initialNow: number }) {
-  const [favorites, toggleFavorite] = useFavorites();
+  const [favorites, toggleFavorite] = useFavorites([offer]);
   const searchParams = useSearchParams();
   const router = useRouter();
-  const now = useOfferClock(initialNow);
+  const now = useOfferClock(initialNow, offer);
   const expired = Date.parse(offer.endsAt) <= now || offer.quantityLeft <= 0;
+  const status = pickupStatus(offer, now);
   const favorite = favorites.includes(offer.id);
   const back = catalogueReturnPath(searchParams.get("returnTo"));
   async function share() {
     try {
       await navigator.clipboard.writeText(`${window.location.origin}/offers/${offer.id}`);
-      toast.success("Ссылка скопирована", { description: "Можно отправить её другу.", id: "share-offer" });
+      toast.success(`Ссылка скопирована: ${offer.title}`, { description: "Можно отправить её другу.", id: "share-offer" });
     } catch { toast.error("Не удалось скопировать ссылку", { description: "Скопируйте адрес страницы из браузера.", id: "share-offer" }); }
   }
   return <>
     <Header onFavorites={() => router.push("/offers?favorites=true")} favoritesOnly={false} favoriteCount={favorites.length} />
     <main id="main" className="detail-page page-container">
-      <nav className="detail-breadcrumb" aria-label="Навигация предложения"><Link className="text-link" href={back}><ArrowLeft size={18} />К предложениям</Link><button className="text-link" onClick={share}><Share2 size={17} />Поделиться</button></nav>
+      <nav className="detail-breadcrumb" aria-label="Навигация предложения"><Link className="text-link" href={back} scroll={false}><ArrowLeft size={18} />К предложениям</Link><button className="text-link" onClick={share}><Share2 size={17} />Поделиться</button></nav>
       <div className="detail-layout">
         <OfferPhoto offer={offer} />
         <div className="detail-summary">
@@ -41,7 +43,7 @@ export default function OfferPage({ offer, initialNow }: { offer: Offer; initial
           <p className="detail-location"><MapPin size={17} aria-hidden="true" /><span>{offer.district}, Астана</span></p>
           <div className="detail-price-row"><strong>{formatPrice(offer.price)}</strong><del>{formatPrice(offer.oldPrice)}</del><span>Экономия {formatPrice(offer.oldPrice - offer.price)}</span></div>
           <div className="detail-availability"><Package size={18} aria-hidden="true" /><span>{expired ? "Предложение завершено" : `Порций в демо-предложении: ${offer.quantityLeft}`}</span></div>
-          <section className="detail-pickup-summary" aria-labelledby="detail-pickup-title"><h2 id="detail-pickup-title"><Clock3 size={20} aria-hidden="true" />Самовывоз</h2><p>С <time dateTime={offer.pickupStartsAt}>{dateFormat.format(new Date(offer.pickupStartsAt))}</time><br />до <time dateTime={offer.endsAt}>{dateFormat.format(new Date(offer.endsAt))}</time></p><small>Время Астаны</small></section>
+          <section className="detail-pickup-summary" aria-labelledby="detail-pickup-title"><h2 id="detail-pickup-title"><Clock3 size={20} aria-hidden="true" />Самовывоз</h2><p className="pickup-status" data-state={status.state}>{status.label}</p><p>С <time dateTime={offer.pickupStartsAt}>{dateFormat.format(new Date(offer.pickupStartsAt))}</time><br />до <time dateTime={offer.endsAt}>{dateFormat.format(new Date(offer.endsAt))}</time></p><small>Время Астаны</small></section>
           <FavoriteButton className="button button-primary detail-save" favorite={favorite} onToggle={() => toggleFavorite(offer.id)} label={favorite ? "Убрать из избранного" : "Сохранить в избранное"}>{favorite ? "Сохранено в избранном" : "Сохранить в избранное"}</FavoriteButton>
           <div className="detail-order-status" role="note"><strong>{expired ? "Срок предложения истёк" : "Это демонстрационное предложение"}</strong><p>{expired ? "Время самовывоза закончилось или порций больше нет. Посмотрите другие предложения в каталоге." : "Наличие и цена не подтверждены. Заказ и бронирование пока недоступны. Можно сохранить блюдо в избранное."}</p>{expired && <Link href={back} className="text-link">Выбрать другое предложение</Link>}</div>
         </div>
