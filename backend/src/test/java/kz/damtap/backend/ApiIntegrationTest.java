@@ -191,7 +191,7 @@ class ApiIntegrationTest {
 
     private ApiModels.OfferInput offerInput(String title, String category, int price, int quantity) {
         return new ApiModels.OfferInput(title, "Пекарня Le Pain", category, "Есильский район",
-                "ул. Достык, 5", "/images/food-1.webp", 0.8, price, price * 2,
+                "ул. Достык, 5", "/images/food/chocolate-croissant.webp", 0.8, price, price * 2,
                 Instant.now().plusSeconds(7200), Instant.now().plusSeconds(900),
                 "Забрать у кассы", quantity, List.of("Глютен"));
     }

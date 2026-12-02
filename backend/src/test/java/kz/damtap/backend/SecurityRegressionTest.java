@@ -58,7 +58,7 @@ class SecurityRegressionTest {
     }
     void seed(int count) {
         var input = new ApiModels.OfferInput("Test", "Test venue", "ready", "Test district", "Test address",
-                "/images/food-1.webp", 0.1, 1000, 2000, Instant.now().plusSeconds(3600), Instant.now(), "Test", count, List.of());
+                "/images/food/chocolate-croissant.webp", 0.1, 1000, 2000, Instant.now().plusSeconds(3600), Instant.now(), "Test", count, List.of());
         offers.saveAndFlush(new Offer("review-offer", input, Instant.now()));
     }
 
