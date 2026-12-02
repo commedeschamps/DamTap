@@ -3,7 +3,7 @@ import { PRICE_LIMIT } from "./catalogue";
 
 export const catalogueParsers = {
   q: parseAsString.withDefault(""),
-  category: parseAsStringLiteral(["all", "ready", "bakery", "fruits", "dairy", "meat", "groceries", "drinks"] as const).withDefault("all"),
+  category: parseAsStringLiteral(["all", "ready", "bakery", "desserts", "soups", "sushi", "salads", "fruits", "dairy", "meat", "groceries", "drinks"] as const).withDefault("all"),
   district: parseAsString.withDefault(""),
   max: parseAsInteger.withDefault(PRICE_LIMIT),
   sort: parseAsStringLiteral(["recommended", "price", "ending", "discount"] as const).withDefault("recommended"),

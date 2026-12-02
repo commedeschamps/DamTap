@@ -1,13 +1,19 @@
 import { sortOffers, type Offer, type OfferCategory, type OfferSort } from "../data/offers";
+import { searchOffers } from "./offer-search";
 
-export const catalogueCategories: { id: OfferCategory; label: string }[] = [
-  { id: "ready", label: "Готовая еда" }, { id: "bakery", label: "Выпечка" },
+export const catalogueCategories: { id: OfferCategory; label: string; image?: string }[] = [
+  { id: "ready", label: "Готовая еда", image: "/images/food/chicken-quinoa-bowl.webp" },
+  { id: "bakery", label: "Выпечка", image: "/images/food/chocolate-croissant.webp" },
+  { id: "desserts", label: "Десерты", image: "/images/food/red-velvet-cake.webp" },
+  { id: "soups", label: "Супы", image: "/images/food/tom-yum.webp" },
+  { id: "sushi", label: "Роллы", image: "/images/food/sushi-rolls.webp" },
+  { id: "salads", label: "Салаты", image: "/images/food/vegetable-quinoa-salad.webp" },
   { id: "fruits", label: "Фрукты и овощи" }, { id: "dairy", label: "Молочные продукты" },
   { id: "meat", label: "Мясо и рыба" }, { id: "groceries", label: "Бакалея" },
   { id: "drinks", label: "Напитки" },
 ];
 export const sortOptions: { value: OfferSort; label: string; description: string }[] = [
-  { value: "recommended", label: "По умолчанию", description: "Все предложения в исходном порядке" },
+  { value: "recommended", label: "По умолчанию", description: "При поиске — сначала самые близкие совпадения" },
   { value: "price", label: "Сначала дешевле", description: "От меньшей цены к большей" }, { value: "ending", label: "Скоро закончатся", description: "По времени окончания предложения" },
   { value: "discount", label: "Больше скидка", description: "От большей скидки к меньшей" },
 ];
@@ -16,26 +22,47 @@ export type CatalogueFilters = {
   q: string; category: string; district: string; max: number;
   sort: OfferSort; favorites: boolean; soon: boolean;
 };
+
+/** A dish stays in its broad category and can also appear in a specific section. */
+export function matchesOfferCategory(offer: Offer, category: string) {
+  return category === "all" || offer.category === category || offer.subcategory === category;
+}
+
 export function filterOffers(offers: Offer[], filters: CatalogueFilters, favorites: string[], now: number) {
   const price = Math.min(PRICE_LIMIT, Math.max(0, filters.max));
-  return sortOffers(offers.filter(offer => {
+  return sortOffers(searchOffers(offers, filters.q).filter(offer => {
     const end = Date.parse(offer.endsAt);
     return end > now && offer.quantityLeft > 0 &&
       (!filters.favorites || favorites.includes(offer.id)) &&
-      (filters.category === "all" || offer.category === filters.category) &&
+      matchesOfferCategory(offer, filters.category) &&
       (!filters.district || offer.district === filters.district) &&
       offer.price <= price &&
-      (!filters.soon || end - now <= 2 * 3_600_000) &&
-      matchesOfferQuery(offer, filters.q);
+      (!filters.soon || end - now <= 2 * 3_600_000);
   }), filters.sort);
 }
 
 export function matchesOfferQuery(offer: Offer, query: string) {
-  return `${offer.title} ${offer.venue} ${offer.district} ${offer.address} Астана`.toLocaleLowerCase("ru").includes(query.trim().toLocaleLowerCase("ru"));
+  return searchOffers([offer], query).length > 0;
+}
+
+/** Each category counts matches under every other active filter. */
+export function offersForCategories(offers: Offer[], filters: CatalogueFilters, favorites: string[], now: number) {
+  return filterOffers(offers, { ...filters, category: "all" }, favorites, now);
+}
+
+export function catalogueEmptyState(offers: Offer[], filters: CatalogueFilters, favorites: string[], now: number) {
+  const available = offers.filter(offer => Date.parse(offer.endsAt) > now && offer.quantityLeft > 0);
+  if (filters.favorites) {
+    if (!favorites.length) return { title: "Здесь будет ваше любимое", description: "Нажмите на сердечко рядом с блюдом — оно сохранится здесь, в этом браузере.", action: "all" as const };
+    if (!available.some(offer => favorites.includes(offer.id))) return { title: "Сохранённые предложения недоступны", description: "Завершённые и недоступные предложения находятся в архиве ниже. Их можно посмотреть или удалить из избранного.", action: "all" as const };
+    return { title: "Избранное не подходит под фильтры", description: "В избранном есть доступные блюда. Уберите ограничения поиска, бюджета, района или категории, чтобы увидеть их.", action: "filters" as const };
+  }
+  if (!available.length) return { title: "Демо-каталог обновляется", description: "Этот демо-набор закончился. Если новые предложения не появились автоматически, обновите каталог кнопкой ниже.", action: null };
+  return { title: "Ничего не нашлось", description: filters.q ? `По запросу «${filters.q}» с выбранными фильтрами нет предложений. Попробуйте другое название или уберите одно из условий.` : "Попробуйте увеличить бюджет или выбрать другой район.", action: "all" as const };
 }
 
 export function categoryCounts(offers: Offer[]) {
-  return catalogueCategories.map(category => ({ ...category, count: offers.filter(offer => offer.category === category.id).length }));
+  return catalogueCategories.map(category => ({ ...category, count: offers.filter(offer => matchesOfferCategory(offer, category.id)).length }));
 }
 
 // Only return to our catalogue; never accept a caller-provided external URL.
