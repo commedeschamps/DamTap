@@ -233,7 +233,7 @@ class ApiIntegrationTest {
         String result = mvc.perform(post("/api/reservations").with(jwt()).contentType(MediaType.APPLICATION_JSON)
                 .content(mapper.writeValueAsString(Map.of("offerId", offerId, "quantity", 2))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        jdbc.update("update offers set price = ? where id = ?", 500, offerId);
+        jdbc.update("update offers set price = ?, minimum_price = ? where id = ?", 500, 500, offerId);
         mvc.perform(get("/api/reservations/" + mapper.readTree(result).get("id").asText()).with(jwt()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.unitPrice").value(750))
                 .andExpect(jsonPath("$.totalPrice").value(1500));

@@ -37,3 +37,5 @@ erDiagram
 ```
 
 Identity is external. Venue is currently display text, not a restaurant entity. Partner onboarding applications do not grant ownership or permissions.
+
+V2 adds nullable initial marketplace price, minimum price and initial inventory. New offers record real initial values; their minimum equals their static initial price until a validated floor-setting workflow exists. Existing rows are not backfilled with invented history. For legacy rows, pricing uses the current price as a conservative floor and leaves initial price/inventory unknown. Price snapshots on reservations never change. A later pricing update must hold the same offer row lock and update current price/floor consistently with DB constraints.

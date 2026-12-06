@@ -15,7 +15,8 @@ public class ReservationService {
     private final OfferService offers;
     private final ReservationRepository reservations;
     private final Clock clock;
-    public ReservationService(OfferService offers, ReservationRepository reservations, Clock clock) { this.offers=offers; this.reservations=reservations; this.clock=clock; }
+    private final kz.damtap.backend.pricing.PricingService pricing;
+    public ReservationService(OfferService offers, ReservationRepository reservations, Clock clock, kz.damtap.backend.pricing.PricingService pricing) { this.offers=offers; this.reservations=reservations; this.clock=clock; this.pricing=pricing; }
     @Transactional
     public ReservationView reserve(ReservationInput input, String customerId) {
         requireCustomer(customerId);
@@ -27,8 +28,9 @@ public class ReservationService {
         if (reservations.portionsForCustomer(offer.id(), customerId) + input.quantity() > 3) {
             throw error(HttpStatus.TOO_MANY_REQUESTS, "Не больше трёх порций одного предложения на покупателя.");
         }
-        offer.reserve(input.quantity(), now);
-        return ReservationView.from(reservations.save(new Reservation(offer, input.quantity(), now, customerId)));
+        var quote = pricing.quote(offer.pricingContext());
+        offer.reserve(input.quantity(), quote.evaluatedAt());
+        return ReservationView.from(reservations.save(new Reservation(offer, input.quantity(), quote.unitPrice(), now, customerId)));
     }
 
     public ReservationView reservation(UUID id, String customerId) {

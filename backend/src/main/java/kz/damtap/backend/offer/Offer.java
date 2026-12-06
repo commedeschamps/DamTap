@@ -27,6 +27,10 @@ public class Offer {
     private double distanceKm;
     private int price;
     private int oldPrice;
+    // Nullable for legacy rows. Do not fabricate historical values during schema upgrade.
+    private Integer initialMarketplacePrice;
+    private Integer minimumPrice;
+    private Integer initialQuantity;
     @Column(nullable = false)
     private Instant endsAt;
     @Column(nullable = false)
@@ -47,6 +51,10 @@ public class Offer {
     protected Offer() {}
 
     public Offer(String id, OfferInput input, Instant now) {
+        if (input.price() < 1 || input.oldPrice() < input.price() || input.price() > 1_000_000
+                || input.oldPrice() > 1_000_000 || input.quantityLeft() < 0 || input.quantityLeft() > 10000
+                || !input.pickupStartsAt().isBefore(input.endsAt()))
+            throw new IllegalArgumentException("Invalid offer price, inventory or pickup window");
         this.id = id;
         title = input.title().strip();
         venue = input.venue().strip();
@@ -57,6 +65,9 @@ public class Offer {
         distanceKm = input.distanceKm();
         price = input.price();
         oldPrice = input.oldPrice();
+        initialMarketplacePrice = price;
+        minimumPrice = price; // Static pricing until a partner-approved floor and policy are designed.
+        initialQuantity = input.quantityLeft();
         endsAt = input.endsAt();
         pickupStartsAt = input.pickupStartsAt();
         pickupInstructions = input.pickupInstructions().strip();
@@ -90,5 +101,11 @@ public class Offer {
     public void reserve(int quantity, Instant now) {
         requireAvailable(quantity, now);
         quantityLeft -= quantity;
+    }
+    public kz.damtap.backend.pricing.PricingContext pricingContext() {
+        return new kz.damtap.backend.pricing.PricingContext(oldPrice,
+                initialMarketplacePrice == null ? java.util.OptionalInt.empty() : java.util.OptionalInt.of(initialMarketplacePrice),
+                price, minimumPrice == null ? price : minimumPrice, endsAt,
+                initialQuantity == null ? java.util.OptionalInt.empty() : java.util.OptionalInt.of(initialQuantity), quantityLeft);
     }
 }

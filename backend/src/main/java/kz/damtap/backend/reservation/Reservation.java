@@ -24,12 +24,14 @@ public class Reservation {
 
     protected Reservation() {}
 
-    public Reservation(Offer offer, int quantity, Instant now, String customerId) {
+    public Reservation(Offer offer, int quantity, int confirmedUnitPrice, Instant now, String customerId) {
+        if (quantity < 1 || quantity > 3 || confirmedUnitPrice < 1 || confirmedUnitPrice > 1_000_000)
+            throw new IllegalArgumentException("Invalid confirmed quantity or price");
         id = UUID.randomUUID();
         this.customerId = customerId;
         this.offer = offer;
         this.quantity = quantity;
-        unitPrice = offer.price();
+        unitPrice = confirmedUnitPrice;
         createdAt = now;
     }
     public UUID id() { return id; }
