@@ -75,7 +75,9 @@ class ApiIntegrationTest {
     void soldOutAndExpiredOffersAreExcludedFromCatalog() throws Exception {
         createOffer("Sold out", "bakery", 750, 0);
         String expiredId = createOffer("Expired", "bakery", 750, 3);
-        jdbc.update("update offers set ends_at = ? where id = ?", Instant.now().minusSeconds(60), expiredId);
+        jdbc.update("update offers set ends_at = ?, pickup_starts_at = ? where id = ?",
+                java.sql.Timestamp.from(Instant.now().minusSeconds(60)),
+                java.sql.Timestamp.from(Instant.now().minusSeconds(3600)), expiredId);
         mvc.perform(get("/api/offers")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
         mvc.perform(post("/api/reservations").with(jwt()).contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(Map.of("offerId", expiredId, "quantity", 1))))
