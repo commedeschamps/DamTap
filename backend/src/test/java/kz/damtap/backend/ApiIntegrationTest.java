@@ -216,6 +216,7 @@ class ApiIntegrationTest {
     }
 
     @Autowired jakarta.persistence.EntityManagerFactory entityManagerFactory;
+    @Autowired org.springframework.core.env.Environment environment;
 
     @Test
     void allergenMappingDoesNotIssueOneQueryPerOffer() throws Exception {
@@ -237,6 +238,47 @@ class ApiIntegrationTest {
         mvc.perform(get("/api/reservations/" + mapper.readTree(result).get("id").asText()).with(jwt()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.unitPrice").value(750))
                 .andExpect(jsonPath("$.totalPrice").value(1500));
+    }
+
+    @Test
+    void healthProbesAndCorrelationAreAvailableWithoutLeakingMonitoringDetails() throws Exception {
+        mvc.perform(get("/actuator/health/readiness").header("X-Request-ID", "untrusted"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.components").doesNotExist())
+                .andExpect(header().string("X-Request-ID", org.hamcrest.Matchers.matchesPattern("[a-f0-9-]{36}")));
+        mvc.perform(get("/actuator/metrics")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void defaultCorsDoesNotAllowUnknownOrigins() throws Exception {
+        mvc.perform(options("/api/reservations").header("Origin", "https://untrusted.example.invalid")
+                .header("Access-Control-Request-Method", "POST")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void openApiDocumentsCustomerAndAdminAuthentication() throws Exception {
+        if (!environment.getProperty("springdoc.api-docs.enabled", Boolean.class, false)) {
+            mvc.perform(get("/v3/api-docs")).andExpect(status().isNotFound());
+            return;
+        }
+        mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/api/reservations'].post.security[0].customerBearer").isArray())
+                .andExpect(jsonPath("$.paths['/api/admin/offers'].post.security[0].adminKey").isArray());
+    }
+
+    @Autowired io.micrometer.core.instrument.MeterRegistry registry;
+
+    @Test
+    void reservationMetricsCountCommittedAndRolledBackTransactions() throws Exception {
+        String id = createOffer("Метрики", "ready", 750, 1);
+        double beforeCommitted = registry.counter("damtap.reservation.transactions", "outcome", "committed").count();
+        double beforeRolledBack = registry.counter("damtap.reservation.transactions", "outcome", "rolled_back").count();
+        mvc.perform(post("/api/reservations").with(jwt()).contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(Map.of("offerId", id, "quantity", 1)))).andExpect(status().isCreated());
+        mvc.perform(post("/api/reservations").with(jwt()).contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(Map.of("offerId", id, "quantity", 1)))).andExpect(status().isConflict());
+        assertThat(registry.counter("damtap.reservation.transactions", "outcome", "committed").count()).isEqualTo(beforeCommitted + 1);
+        assertThat(registry.counter("damtap.reservation.transactions", "outcome", "rolled_back").count()).isEqualTo(beforeRolledBack + 1);
     }
 
     private String createOffer(String title, String category, int price, int quantity) throws Exception {

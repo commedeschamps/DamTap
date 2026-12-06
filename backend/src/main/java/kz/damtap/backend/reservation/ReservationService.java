@@ -15,10 +15,12 @@ public class ReservationService {
     private final OfferService offers;
     private final ReservationRepository reservations;
     private final Clock clock;
+    private final ReservationMetrics metrics;
     private final kz.damtap.backend.pricing.PricingService pricing;
-    public ReservationService(OfferService offers, ReservationRepository reservations, Clock clock, kz.damtap.backend.pricing.PricingService pricing) { this.offers=offers; this.reservations=reservations; this.clock=clock; this.pricing=pricing; }
+    public ReservationService(OfferService offers, ReservationRepository reservations, Clock clock, kz.damtap.backend.pricing.PricingService pricing, ReservationMetrics metrics) { this.offers=offers; this.reservations=reservations; this.clock=clock; this.pricing=pricing; this.metrics=metrics; }
     @Transactional
     public ReservationView reserve(ReservationInput input, String customerId) {
+        metrics.track();
         requireCustomer(customerId);
         // A database row lock serializes concurrent reservations of the same offer.
         Offer offer = offers.lockForReservation(input.offerId());

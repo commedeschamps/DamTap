@@ -50,6 +50,26 @@ class PostgresIntegrationIT extends ApiIntegrationTest {
         assertThat(offers.findById("pg-test").orElseThrow().quantityLeft()).isEqualTo(3);
     }
 
+    @Autowired javax.sql.DataSource dataSource;
+
+    @Test void upgradingPopulatedV1PreservesDataAndLeavesUnknownHistoryNull() {
+        String schema = "migration_" + java.util.UUID.randomUUID().toString().replace("-", "");
+        jdbc.execute("create schema " + schema);
+        try {
+            var legacy = org.flywaydb.core.Flyway.configure().dataSource(dataSource).schemas(schema)
+                    .defaultSchema(schema).locations("classpath:db/migration/postgresql").target("1").load();
+            legacy.migrate();
+            jdbc.execute("insert into " + schema + ".offers(id,title,venue,category,district,address,image,distance_km,price,old_price,ends_at,pickup_starts_at,pickup_instructions,quantity_left,created_at) "
+                    + "values ('legacy','Title','Venue','ready','District','Address','/images/test.webp',1,750,1500,now()+interval '1 hour',now(),'Pickup',3,now())");
+            var upgraded = org.flywaydb.core.Flyway.configure().dataSource(dataSource).schemas(schema)
+                    .defaultSchema(schema).locations("classpath:db/migration/postgresql").load();
+            assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(1);
+            upgraded.validate();
+            assertThat(jdbc.queryForObject("select price from " + schema + ".offers where id='legacy'", Integer.class)).isEqualTo(750);
+            assertThat(jdbc.queryForObject("select initial_marketplace_price from " + schema + ".offers where id='legacy'", Integer.class)).isNull();
+        } finally { jdbc.execute("drop schema " + schema + " cascade"); }
+    }
+
     private void seed() {
         Instant now = Instant.now();
         offers.saveAndFlush(new Offer("pg-test", new OfferModels.OfferInput("Test", "Venue", "ready", "District",

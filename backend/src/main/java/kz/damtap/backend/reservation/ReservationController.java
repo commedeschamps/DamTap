@@ -13,6 +13,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import kz.damtap.backend.reservation.ReservationModels.*;
+@io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "customerBearer")
 @RestController
 @RequestMapping("/api")
 @Validated

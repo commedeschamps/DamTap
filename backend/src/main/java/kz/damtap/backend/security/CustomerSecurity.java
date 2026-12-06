@@ -31,7 +31,8 @@ public class CustomerSecurity {
         JwtDecoder verifiedDecoder = configured ? decoder : token -> {
             throw new BadJwtException("Customer authentication is not configured");
         };
-        http.csrf(csrf -> csrf.disable()) // Stateless bearer tokens, no cookie authentication.
+        http.cors(org.springframework.security.config.Customizer.withDefaults())
+                .csrf(csrf -> csrf.disable()) // Stateless bearer tokens, no cookie authentication.
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(cache -> cache.disable())
                 .authorizeHttpRequests(access -> access
@@ -41,6 +42,7 @@ public class CustomerSecurity {
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.decoder(verifiedDecoder))
                         .authenticationEntryPoint((request, response, exception) -> {
                             response.setStatus(configured ? 401 : 503);
+                            if (configured) response.setHeader("WWW-Authenticate", "Bearer");
                             response.setContentType("application/problem+json;charset=UTF-8");
                             new com.fasterxml.jackson.databind.ObjectMapper().writeValue(response.getOutputStream(),
                                     kz.damtap.backend.shared.ApiProblems.of(

@@ -18,7 +18,8 @@ import org.springframework.web.server.ResponseStatusException;
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class ApiRequestGuard extends OncePerRequestFilter {
-    private static final int BODY_LIMIT = 16 * 1024;
+    private final int bodyLimit;
+    private final int adminLimit;
     private final AdminAccess admin;
     private final WriteRateLimiter limiter;
     private final ObjectMapper mapper;
@@ -26,16 +27,14 @@ public class ApiRequestGuard extends OncePerRequestFilter {
     private final int globalLimit;
 
     ApiRequestGuard(AdminAccess admin, WriteRateLimiter limiter, ObjectMapper mapper,
-            @Value("${app.public-write-limit-per-minute:30}") int publicLimit,
-            @Value("${app.global-write-limit-per-minute:300}") int globalLimit) {
-        if (publicLimit < 1 || globalLimit < 1) {
-            throw new IllegalArgumentException("Write limits must be positive");
-        }
+            kz.damtap.backend.config.RequestLimits limits) {
+        this.bodyLimit = limits.maxBodyBytes();
+        this.adminLimit = limits.adminAttemptsPerMinute();
         this.admin = admin;
         this.limiter = limiter;
         this.mapper = mapper;
-        this.publicLimit = publicLimit;
-        this.globalLimit = globalLimit;
+        this.publicLimit = limits.publicWriteLimitPerMinute();
+        this.globalLimit = limits.globalWriteLimitPerMinute();
     }
 
     @Override
@@ -46,7 +45,7 @@ public class ApiRequestGuard extends OncePerRequestFilter {
         if (path.isEmpty()) path = request.getRequestURI().substring(request.getContextPath().length());
         if (!path.startsWith("/api/")) { chain.doFilter(request, response); return; }
         if (path.startsWith("/api/admin/")) {
-            if (!limiter.allow("admin:" + request.getRemoteAddr(), 120)) {
+            if (!limiter.allow("admin:" + request.getRemoteAddr(), adminLimit)) {
                 reject(response, HttpStatus.TOO_MANY_REQUESTS, "Слишком много запросов."); return;
             }
             try { admin.require(request.getHeader("X-Admin-Key")); }
@@ -62,13 +61,13 @@ public class ApiRequestGuard extends OncePerRequestFilter {
                         || !limiter.allow("global-writes", globalLimit))) {
             reject(response, HttpStatus.TOO_MANY_REQUESTS, "Слишком много запросов. Повторите через минуту."); return;
         }
-        if (request.getContentLengthLong() > BODY_LIMIT) {
-            reject(response, HttpStatus.PAYLOAD_TOO_LARGE, "Тело запроса превышает 16 КиБ."); return;
+        if (request.getContentLengthLong() > bodyLimit) {
+            reject(response, HttpStatus.PAYLOAD_TOO_LARGE, "Тело запроса превышает допустимый размер."); return;
         }
         // Reading at most LIMIT+1 also bounds chunked requests and misleading/missing length headers.
-        byte[] body = request.getInputStream().readNBytes(BODY_LIMIT + 1);
-        if (body.length > BODY_LIMIT) {
-            reject(response, HttpStatus.PAYLOAD_TOO_LARGE, "Тело запроса превышает 16 КиБ."); return;
+        byte[] body = request.getInputStream().readNBytes(bodyLimit + 1);
+        if (body.length > bodyLimit) {
+            reject(response, HttpStatus.PAYLOAD_TOO_LARGE, "Тело запроса превышает допустимый размер."); return;
         }
         chain.doFilter(new BufferedRequest(request, body), response);
     }

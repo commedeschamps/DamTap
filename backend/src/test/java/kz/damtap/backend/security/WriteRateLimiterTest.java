@@ -38,7 +38,7 @@ class WriteRateLimiterTest {
 
     @Test void forwardedHeadersCannotResetThePeerQuota() throws Exception {
         var guard = new ApiRequestGuard(new AdminAccess("key"), new WriteRateLimiter(new MutableClock()),
-                new ObjectMapper(), 2, 100);
+                new ObjectMapper(), new kz.damtap.backend.config.RequestLimits(2, 100, 120, 16384));
         AtomicInteger admitted = new AtomicInteger();
         for (int i = 0; i < 3; i++) {
             var request = new MockHttpServletRequest("POST", "/api/partner-applications");

@@ -45,6 +45,7 @@ class OfferController {
         return service.offer(id);
     }
 
+    @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "adminKey")
     @PostMapping("/admin/offers")
     ResponseEntity<OfferView> createOffer(@Valid @RequestBody OfferInput input,
             @RequestHeader(value = "X-Admin-Key", required = false) String key) {
