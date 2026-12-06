@@ -37,6 +37,7 @@ public class Offer {
     @Column(nullable = false)
     private Instant createdAt;
 
+    @org.hibernate.annotations.BatchSize(size = 100)
     @ElementCollection
     @CollectionTable(name = "offer_allergens", joinColumns = @JoinColumn(name = "offer_id"))
     @OrderColumn(name = "allergen_order")

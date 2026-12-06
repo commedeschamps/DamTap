@@ -1,6 +1,8 @@
 package kz.damtap.backend.offer;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +28,16 @@ class OfferController {
                            @RequestParam(defaultValue = "all") String category,
                            @RequestParam(defaultValue = "recommended") String sort) {
         return service.offers(q, category, sort);
+    }
+
+    @GetMapping("/v2/offers")
+    kz.damtap.backend.shared.PageResponse<OfferView> page(
+            @RequestParam(defaultValue = "") @Size(max = 200) String q,
+            @RequestParam(defaultValue = "all") String category,
+            @RequestParam(defaultValue = "recommended") String sort,
+            @RequestParam(defaultValue = "0") @Min(0) @Max(100000) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return service.page(q, category, sort, page, size);
     }
 
     @GetMapping("/offers/{id}")

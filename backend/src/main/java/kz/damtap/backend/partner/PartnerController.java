@@ -32,4 +32,12 @@ class PartnerController {
         admin.require(key);
         return service.partnerApplications();
     }
+    @GetMapping("/admin/v2/partner-applications")
+    kz.damtap.backend.shared.PageResponse<PartnerView> page(
+            @RequestHeader(value = "X-Admin-Key", required = false) String key,
+            @RequestParam(defaultValue = "0") @jakarta.validation.constraints.Min(0) @jakarta.validation.constraints.Max(100000) int page,
+            @RequestParam(defaultValue = "20") @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(100) int size) {
+        admin.require(key);
+        return service.page(page, size);
+    }
 }

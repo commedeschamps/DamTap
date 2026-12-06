@@ -42,9 +42,11 @@ public class CustomerSecurity {
                         .authenticationEntryPoint((request, response, exception) -> {
                             response.setStatus(configured ? 401 : 503);
                             response.setContentType("application/problem+json;charset=UTF-8");
-                            response.getWriter().write(configured
-                                    ? "{\"status\":401,\"detail\":\"Требуется действительный токен пользователя.\"}"
-                                    : "{\"status\":503,\"detail\":\"Операция недоступна: авторизация пользователей не настроена.\"}");
+                            new com.fasterxml.jackson.databind.ObjectMapper().writeValue(response.getOutputStream(),
+                                    kz.damtap.backend.shared.ApiProblems.of(
+                                            configured ? org.springframework.http.HttpStatus.UNAUTHORIZED : org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                                            configured ? "Требуется действительный токен пользователя."
+                                                    : "Операция недоступна: авторизация пользователей не настроена."));
                         }));
         return http.build();
     }

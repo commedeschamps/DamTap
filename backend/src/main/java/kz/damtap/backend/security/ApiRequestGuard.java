@@ -77,7 +77,7 @@ public class ApiRequestGuard extends OncePerRequestFilter {
         response.setStatus(status.value());
         response.setContentType("application/problem+json;charset=UTF-8");
         if (status == HttpStatus.TOO_MANY_REQUESTS) response.setHeader("Retry-After", "60");
-        mapper.writeValue(response.getOutputStream(), Map.of("status", status.value(), "detail", detail));
+        mapper.writeValue(response.getOutputStream(), kz.damtap.backend.shared.ApiProblems.of(status, detail));
     }
 
     private static final class BufferedRequest extends HttpServletRequestWrapper {

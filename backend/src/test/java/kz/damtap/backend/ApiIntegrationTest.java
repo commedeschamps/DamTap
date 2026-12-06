@@ -33,6 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.url=jdbc:h2:mem:damtap-tests;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=10000",
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "app.seed-demo=false",
+        "spring.jpa.properties.hibernate.generate_statistics=true",
         "app.admin-key=local-integration-test-key"
 })
 @AutoConfigureMockMvc
@@ -182,6 +183,58 @@ class ApiIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON).content(invalidDates.toString()))
                 .andExpect(status().isBadRequest());
         assertThat(offers.count()).isZero();
+    }
+
+    @Test
+    void pagedCataloguePreservesArrayContractAndUsesSqlPagination() throws Exception {
+        createOffer("Первый", "ready", 1100, 2);
+        createOffer("Второй", "bakery", 700, 2);
+        createOffer("Третий", "bakery", 900, 2);
+        mvc.perform(get("/api/v2/offers").param("sort", "price").param("page", "1").param("size", "1"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items", hasSize(1)))
+                .andExpect(jsonPath("$.items[0].price").value(900))
+                .andExpect(jsonPath("$.totalElements").value(3)).andExpect(jsonPath("$.page").value(1));
+        mvc.perform(get("/api/offers")).andExpect(jsonPath("$", hasSize(3)));
+        mvc.perform(get("/api/v2/offers").param("size", "101"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+        mvc.perform(get("/api/v2/offers").param("page", "-1")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void searchTreatsSqlWildcardsLiterallyAndSupportsDiscountSort() throws Exception {
+        createOffer("100% хлеб", "bakery", 800, 2);
+        createOffer("Обычный хлеб", "bakery", 600, 2);
+        mvc.perform(get("/api/offers").param("q", "%"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].title").value("100% хлеб"));
+        mvc.perform(get("/api/offers").param("q", "_"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(get("/api/offers").param("q", "АСТАНА").param("sort", "discount"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(2)));
+    }
+
+    @Autowired jakarta.persistence.EntityManagerFactory entityManagerFactory;
+
+    @Test
+    void allergenMappingDoesNotIssueOneQueryPerOffer() throws Exception {
+        for (int i = 0; i < 12; i++) createOffer("Предложение " + i, "bakery", 750, 3);
+        var statistics = entityManagerFactory.unwrap(org.hibernate.SessionFactory.class).getStatistics();
+        statistics.clear();
+        mvc.perform(get("/api/offers")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(12)))
+                .andExpect(jsonPath("$[11].allergens[0]").value("Глютен"));
+        assertThat(statistics.getPrepareStatementCount()).isEqualTo(2);
+    }
+
+    @Test
+    void reservationPriceSnapshotSurvivesOfferPriceChange() throws Exception {
+        String offerId = createOffer("Цена", "bakery", 750, 3);
+        String result = mvc.perform(post("/api/reservations").with(jwt()).contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(Map.of("offerId", offerId, "quantity", 2))))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        jdbc.update("update offers set price = ? where id = ?", 500, offerId);
+        mvc.perform(get("/api/reservations/" + mapper.readTree(result).get("id").asText()).with(jwt()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.unitPrice").value(750))
+                .andExpect(jsonPath("$.totalPrice").value(1500));
     }
 
     private String createOffer(String title, String category, int price, int quantity) throws Exception {

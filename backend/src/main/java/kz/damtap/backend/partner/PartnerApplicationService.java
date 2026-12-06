@@ -36,4 +36,10 @@ public class PartnerApplicationService {
         return partners.findAllByOrderByCreatedAtDesc().stream().map(PartnerView::from).toList();
     }
 
+    public kz.damtap.backend.shared.PageResponse<PartnerView> page(int page, int size) {
+        var result = partners.findAll(org.springframework.data.domain.PageRequest.of(page, size,
+                org.springframework.data.domain.Sort.by("createdAt", "id").descending()));
+        return new kz.damtap.backend.shared.PageResponse<>(result.getContent().stream().map(PartnerView::from).toList(),
+                page, size, result.getTotalElements());
+    }
 }

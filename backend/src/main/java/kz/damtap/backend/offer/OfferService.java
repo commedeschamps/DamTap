@@ -13,26 +13,24 @@ public class OfferService {
     private static final Set<String> CATEGORIES = Set.of("all", "ready", "bakery", "fruits", "dairy", "meat", "groceries", "drinks");
     private final OfferRepository offers;
     private final Clock clock;
-    public OfferService(OfferRepository offers, Clock clock) { this.offers = offers; this.clock = clock; }
+    private final OfferCatalogue catalogue;
+    public OfferService(OfferRepository offers, Clock clock, OfferCatalogue catalogue) { this.offers = offers; this.clock = clock; this.catalogue = catalogue; }
     public List<OfferView> offers(String query, String category, String sort) {
-        if (!CATEGORIES.contains(category)) {
-            throw error(HttpStatus.BAD_REQUEST, "Неизвестная категория.");
-        }
-        Comparator<Offer> comparator = switch (sort) {
-            case "recommended" -> Comparator.comparing((Offer o) -> o.createdAt()).thenComparing(o -> o.id());
-            case "distance" -> Comparator.comparingDouble(o -> o.distanceKm());
-            case "price" -> Comparator.comparingInt(o -> o.price());
-            case "ending" -> Comparator.comparing(o -> o.endsAt());
-            case "discount" -> Comparator.comparingDouble(o -> (double) o.price() / o.oldPrice());
-            default -> throw error(HttpStatus.BAD_REQUEST, "Неизвестная сортировка.");
-        };
-        String search = query.strip().toLowerCase(Locale.ROOT);
-        return offers.findAvailable(clock.instant()).stream()
-                .filter(o -> category.equals("all") || o.category().equals(category))
-                .filter(o -> (o.title() + " " + o.venue() + " " + o.district() + " " + o.address() + " Астана")
-                        .toLowerCase(Locale.ROOT).contains(search))
-                .sorted(comparator)
-                .map(OfferView::from).toList();
+        validateFilters(category, sort);
+        return catalogue.search(query, category, sort, null).stream().map(OfferView::from).toList();
+    }
+
+    public kz.damtap.backend.shared.PageResponse<OfferView> page(String query, String category, String sort, int page, int size) {
+        validateFilters(category, sort);
+        var request = org.springframework.data.domain.PageRequest.of(page, size);
+        var items = catalogue.search(query, category, sort, request).stream().map(OfferView::from).toList();
+        return new kz.damtap.backend.shared.PageResponse<>(items, page, size, catalogue.count(query, category));
+    }
+
+    private static void validateFilters(String category, String sort) {
+        if (!CATEGORIES.contains(category)) throw error(HttpStatus.BAD_REQUEST, "Неизвестная категория.");
+        if (!Set.of("recommended", "distance", "price", "ending", "discount").contains(sort))
+            throw error(HttpStatus.BAD_REQUEST, "Неизвестная сортировка.");
     }
 
     public OfferView offer(String id) {

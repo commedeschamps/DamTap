@@ -23,12 +23,12 @@ import org.springframework.web.server.ResponseStatusException;
 public class ApiExceptionHandler {
     @ExceptionHandler(ResponseStatusException.class)
     ProblemDetail business(ResponseStatusException exception) {
-        return ProblemDetail.forStatusAndDetail(exception.getStatusCode(), exception.getReason());
+        return ApiProblems.of(exception.getStatusCode(), exception.getReason());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ProblemDetail validation(MethodArgumentNotValidException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Проверьте поля запроса.");
+        ProblemDetail problem = ApiProblems.of(HttpStatus.BAD_REQUEST, "Проверьте поля запроса.");
         Map<String, String> errors = new LinkedHashMap<>();
         exception.getBindingResult().getFieldErrors()
                 .forEach(error -> errors.putIfAbsent(error.getField(), error.getDefaultMessage()));
@@ -39,18 +39,29 @@ public class ApiExceptionHandler {
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class,
             ConstraintViolationException.class})
     ProblemDetail malformed(Exception exception) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Неверный формат или значение поля запроса.");
+        return ApiProblems.of(HttpStatus.BAD_REQUEST, "Неверный формат или значение поля запроса.");
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     ProblemDetail conflict(DataIntegrityViolationException exception) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+        return ApiProblems.of(HttpStatus.CONFLICT,
                 "Данные уже сохранены или изменились. Повторите запрос.");
     }
 
     @ExceptionHandler({PessimisticLockingFailureException.class, QueryTimeoutException.class})
     ProblemDetail locked(Exception exception) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+        return ApiProblems.of(HttpStatus.CONFLICT,
                 "Предложение сейчас бронируют. Повторите запрос.");
+    }
+    @ExceptionHandler(Exception.class)
+    ProblemDetail unexpected(Exception exception) {
+        if (exception instanceof org.springframework.web.ErrorResponse error) {
+            var status = error.getStatusCode();
+            return ApiProblems.of(status, status.is4xxClientError() ? "Запрос не поддерживается." : "Ошибка сервера.");
+        }
+        // Exception messages may include SQL, credentials or personal data.
+        org.slf4j.LoggerFactory.getLogger(ApiExceptionHandler.class)
+                .error("Unhandled request failure: {}", exception.getClass().getName());
+        return ApiProblems.of(HttpStatus.INTERNAL_SERVER_ERROR, "Внутренняя ошибка сервера.");
     }
 }
