@@ -24,16 +24,24 @@ Migrations are forward-only. Never edit an applied migration or use repair to hi
 erDiagram
   OFFERS ||--o{ OFFER_ALLERGENS : contains
   OFFERS ||--o{ RESERVATIONS : reserves
-  OFFERS { varchar id PK }
-  OFFER_ALLERGENS { varchar offer_id FK
-    int allergen_order PK }
-  RESERVATIONS { uuid id PK
+  OFFERS {
+    varchar id PK
+  }
+  OFFER_ALLERGENS {
+    varchar offer_id FK
+    int allergen_order PK
+  }
+  RESERVATIONS {
+    uuid id PK
     varchar offer_id FK
     varchar customer_id
-    int unit_price }
-  PARTNER_APPLICATIONS { uuid id PK
+    int unit_price
+  }
+  PARTNER_APPLICATIONS {
+    uuid id PK
     varchar applicant_id UK
-    varchar email_key UK }
+    varchar email_key UK
+  }
 ```
 
 Identity is external. Venue is currently display text, not a restaurant entity. Partner onboarding applications do not grant ownership or permissions.

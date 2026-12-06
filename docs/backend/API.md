@@ -1,0 +1,28 @@
+# REST API contracts
+
+Base `/api`. UTF-8 JSON, ISO-8601 timestamps, string identifiers, whole KZT prices. The frontend remains a mock-data application; refactoring does not connect authentication, checkout or the partner form. Existing `data/offers.ts` and `lib/api.ts` contracts remain compatible. Optional frontend subcategory/generated-image metadata still has no backend equivalent.
+
+| Method | Path | Authentication | Success |
+|---|---|---|---|
+| GET | /health | public | 200 legacy static status |
+| GET | /offers | public | 200 OfferView[] (legacy, unbounded) |
+| GET | /v2/offers | public | 200 PageResponse<OfferView> |
+| GET | /offers/{id} | public | 200 OfferView; expired detail remains readable |
+| POST | /reservations | verified bearer JWT | 201 ReservationView, Location header |
+| GET | /reservations/{uuid} | owner bearer JWT | 200 ReservationView; 404 for missing/other owner |
+| POST | /partner-applications | bearer JWT + matching verified email | 201 PartnerReceipt (repeat returns same receipt) |
+| POST | /admin/offers | X-Admin-Key | 201 OfferView, Location header |
+| GET | /admin/partner-applications | X-Admin-Key | 200 PartnerView[] (legacy, unbounded) |
+| GET | /admin/v2/partner-applications | X-Admin-Key | 200 PageResponse<PartnerView> |
+
+Catalogue query: `q` up to 200 characters (literal case-insensitive substring over title/venue/district/address/Астана), `category` all/ready/bakery/fruits/dairy/meat/groceries/drinks, `sort` recommended/distance/price/ending/discount. Only active offers with positive stock are listed. SQL wildcards `%`, `_` and the escape character are escaped literally. Discount sort uses a floating ratio for ordering only, never monetary calculations. Ties are stabilized by createdAt/id. Cyrillic search is exercised on H2 and PostgreSQL UTF-8; arbitrary database collation equivalence is not guaranteed.
+
+Paged routes add `page` (zero-based, 0..100000; default 0) and `size` (1..100; default 20). Envelope: `{"items":[],"page":0,"size":20,"totalElements":0}`. Arrays are deliberately retained for compatibility; migrate clients to v2 before retiring them. Concurrent writes/expiry can affect count and results at read-committed isolation; these are catalogue pages, not inventory guarantees.
+
+Reservation input: `{"offerId":"1","quantity":1}`. Unknown fields, including client price, are rejected. Response fields: id, offerId, title, venue, address, quantity, unitPrice, totalPrice, quantityLeft, pickupStartsAt, endsAt, createdAt. Quantity is requested as 1..10 for compatibility, but cumulative per-customer quota is 3; stock/expiry errors take precedence as before. Price is authoritative server data and is snapshotted on creation. Current venue/address/remaining-stock values are read from the offer; only confirmed unit price is historical.
+
+Partner input: venue (1..100 nonblank), email (valid, up to 254). Receipt includes only id and createdAt. Admin view adds venue/email. A verified email does not prove business ownership. Offer input fields and limits are documented in generated OpenAPI; the image path accepts only local `/images/<filename>` or `/images/food/<filename>` raster assets. No remote URL, arbitrary folder or path traversal is accepted.
+
+Errors use RFC 9457 Problem Details with type/title/status/detail and a top-level stable `code` equal to the HTTP status name (for example BAD_REQUEST, CONFLICT, SERVICE_UNAVAILABLE). Field validation adds an `errors` object. Existing detail/status consumers still work. 400 covers invalid JSON/fields/query; 401 invalid/missing auth when configured; 403 email/CORS rejection; 404 missing/other owner; 409 stock/expiry/uniqueness/lock conflicts; 413 oversized body; 429 quotas/rate admission; 503 disabled identity/admin operations. Rate-admission 429 includes Retry-After: 60; the business lifetime portion quota does not imply a one-minute reset. Unexpected failures return generic 500 without exception messages. Framework CORS rejection uses its standard 403 response, not the application Problem Details envelope.
+
+Development OpenAPI: `/v3/api-docs`, Swagger UI `/swagger-ui/index.html`. They are disabled in postgres/prod by default and intentionally describe separate customer bearer/admin-key schemes. OpenAPI is generated from actual DTOs/routes; business errors and provider claims are additionally described here. `/actuator/health`, `/actuator/health/liveness`, `/actuator/health/readiness` are public, detail-free probes outside `/api`. `/api/health` stays a compatibility liveness response and is not a DB readiness test.

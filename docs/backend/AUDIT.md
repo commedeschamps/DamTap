@@ -38,3 +38,7 @@ No trusted provider role mapping or restaurant ownership model exists: do not en
 4. Introduce PostgreSQL/Flyway separately, profile configuration and migration documentation.
 5. Preserve security/locking, add static pricing boundary and regression/architecture tests.
 6. Add observability, Docker/CI/static checks, accurate documentation and final verification.
+
+## Final disposition
+
+The verified image defect is fixed; business modules, SQL catalogue/paging, batch allergen loading, PostgreSQL/Flyway profiles, domain inventory/price guards, architecture checks, health/correlation/metrics and backend CI/container definitions are implemented. Final clean verification: 46 ordinary tests and 28 real PostgreSQL tests passed without skips; frontend tests 24/24. Temporary legacy H2 file and populated PostgreSQL V1→V2 fixtures preserve data. No actual user database was migrated. Runtime OSV scan reports three exact time-limited Spring advisories after compatible library fixes; see SECURITY.md. Docker daemon/Testcontainers/container runtime and remote CI remain unverified. See REPORT.md for complete results, decisions and changed-file inventory.
