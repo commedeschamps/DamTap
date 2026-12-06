@@ -13,7 +13,7 @@ public final class ApiModels {
             @NotNull @Pattern(regexp = "ready|bakery|fruits|dairy|meat|groceries|drinks") String category,
             @NotBlank @Size(max = 100) String district,
             @NotBlank @Size(max = 240) String address,
-            @NotNull @Pattern(regexp = "/images/[a-zA-Z0-9._-]+\\.(webp|png|jpe?g)") String image,
+            @NotNull @Pattern(regexp = "/images/(?:food/)?[a-zA-Z0-9_-][a-zA-Z0-9._-]*\\.(webp|png|jpe?g)") String image,
             @NotNull @DecimalMin("0") @DecimalMax("1000") Double distanceKm,
             @NotNull @Min(1) @Max(1_000_000) Integer price,
             @NotNull @Min(1) @Max(1_000_000) Integer oldPrice,
