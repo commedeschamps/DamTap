@@ -1,0 +1,23 @@
+[
+  {
+    "id": "GHSA-549f-4rpc-3rw9",
+    "coordinate": "org.springframework:spring-web:6.2.19",
+    "expires": "2027-01-15",
+    "reason": "REST controllers do not render escaped data-binding errors as HTML; EscapedErrors usage is prohibited by ArchitectureTest.",
+    "followUp": "Migrate to a supported Spring Boot 4 stack or licensed patched 6.2 before expiry. See docs/backend/SECURITY.md."
+  },
+  {
+    "id": "GHSA-j9f9-w8pj-32f8",
+    "coordinate": "org.springframework:spring-webmvc:6.2.19",
+    "expires": "2027-01-15",
+    "reason": "No RouterFunction/SSE fragment rendering; MVC functional APIs are prohibited by ArchitectureTest.",
+    "followUp": "Migrate to a supported Spring Boot 4 stack or licensed patched 6.2 before expiry. See docs/backend/SECURITY.md."
+  },
+  {
+    "id": "GHSA-pc63-qcmh-9cmg",
+    "coordinate": "org.springframework:spring-webmvc:6.2.19",
+    "expires": "2027-01-15",
+    "reason": "No XsltView or implicit view rendering; MVC view APIs are prohibited by ArchitectureTest.",
+    "followUp": "Migrate to a supported Spring Boot 4 stack or licensed patched 6.2 before expiry. See docs/backend/SECURITY.md."
+  }
+]

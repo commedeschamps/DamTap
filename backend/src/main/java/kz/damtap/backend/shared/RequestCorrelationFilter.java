@@ -13,11 +13,15 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 class RequestCorrelationFilter extends OncePerRequestFilter {
-    @Override protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
-            throws ServletException, IOException {
-        // Generate locally; do not log or echo untrusted incoming identifiers.
-        String id = UUID.randomUUID().toString();
-        response.setHeader("X-Request-ID", id);
-        try (var ignored = MDC.putCloseable("requestId", id)) { chain.doFilter(request, response); }
+  @Override
+  protected void doFilterInternal(
+      HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+      throws ServletException, IOException {
+    // Generate locally; do not log or echo untrusted incoming identifiers.
+    String id = UUID.randomUUID().toString();
+    response.setHeader("X-Request-ID", id);
+    try (var ignored = MDC.putCloseable("requestId", id)) {
+      chain.doFilter(request, response);
     }
+  }
 }
