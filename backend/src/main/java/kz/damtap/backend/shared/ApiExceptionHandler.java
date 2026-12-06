@@ -1,4 +1,5 @@
-package kz.damtap.backend;
+package kz.damtap.backend.shared;
+
 
 import jakarta.validation.ConstraintViolationException;
 import java.util.LinkedHashMap;
@@ -19,7 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
 @Order(Ordered.HIGHEST_PRECEDENCE)
-class ApiExceptionHandler {
+public class ApiExceptionHandler {
     @ExceptionHandler(ResponseStatusException.class)
     ProblemDetail business(ResponseStatusException exception) {
         return ProblemDetail.forStatusAndDetail(exception.getStatusCode(), exception.getReason());

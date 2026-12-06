@@ -1,4 +1,5 @@
-package kz.damtap.backend;
+package kz.damtap.backend.security;
+
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.*;
@@ -16,7 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
-class ApiRequestGuard extends OncePerRequestFilter {
+public class ApiRequestGuard extends OncePerRequestFilter {
     private static final int BODY_LIMIT = 16 * 1024;
     private final AdminAccess admin;
     private final WriteRateLimiter limiter;

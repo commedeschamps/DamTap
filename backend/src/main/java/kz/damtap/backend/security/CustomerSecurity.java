@@ -1,4 +1,5 @@
-package kz.damtap.backend;
+package kz.damtap.backend.security;
+
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,7 +13,7 @@ import org.springframework.security.oauth2.jwt.*;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
-class CustomerSecurity {
+public class CustomerSecurity {
     @Bean
     SecurityFilterChain apiSecurity(HttpSecurity http, ObjectProvider<JwtDecoder> providedDecoder,
             @Value("${app.customer-jwt-issuer:}") String issuer,
@@ -47,7 +48,7 @@ class CustomerSecurity {
                         }));
         return http.build();
     }
-    static org.springframework.security.oauth2.core.OAuth2TokenValidator<Jwt> validators(String issuer, String audience) {
+    public static org.springframework.security.oauth2.core.OAuth2TokenValidator<Jwt> validators(String issuer, String audience) {
         return new DelegatingOAuth2TokenValidator<>(
                 JwtValidators.createDefaultWithIssuer(issuer),
                 new JwtClaimValidator<Object>("exp", expiry -> expiry != null),

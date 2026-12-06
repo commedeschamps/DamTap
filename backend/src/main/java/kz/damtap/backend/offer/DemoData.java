@@ -1,4 +1,5 @@
-package kz.damtap.backend;
+package kz.damtap.backend.offer;
+import kz.damtap.backend.offer.OfferModels.OfferInput;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -6,7 +7,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.InputStream;
 import java.time.Clock;
 import java.time.Instant;
-import kz.damtap.backend.ApiModels.OfferInput;
+
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -15,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @ConditionalOnProperty(name = "app.seed-demo", havingValue = "true", matchIfMissing = true)
-class DemoData implements ApplicationRunner {
+public class DemoData implements ApplicationRunner {
     private final OfferRepository offers;
     private final ObjectMapper mapper;
     private final Clock clock;

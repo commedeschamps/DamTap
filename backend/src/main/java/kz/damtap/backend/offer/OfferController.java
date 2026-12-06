@@ -1,0 +1,44 @@
+package kz.damtap.backend.offer;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
+import java.net.URI;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+
+import kz.damtap.backend.offer.OfferModels.*;
+import kz.damtap.backend.security.AdminAccess;
+@RestController
+@RequestMapping("/api")
+@Validated
+class OfferController {
+    private final OfferService service;
+    private final AdminAccess admin;
+    OfferController(OfferService service, AdminAccess admin) { this.service=service; this.admin=admin; }
+    @GetMapping("/offers")
+    List<OfferView> offers(@RequestParam(defaultValue = "") @Size(max = 200) String q,
+                           @RequestParam(defaultValue = "all") String category,
+                           @RequestParam(defaultValue = "recommended") String sort) {
+        return service.offers(q, category, sort);
+    }
+
+    @GetMapping("/offers/{id}")
+    OfferView offer(@PathVariable String id) {
+        return service.offer(id);
+    }
+
+    @PostMapping("/admin/offers")
+    ResponseEntity<OfferView> createOffer(@Valid @RequestBody OfferInput input,
+            @RequestHeader(value = "X-Admin-Key", required = false) String key) {
+        admin.require(key);
+        OfferView result = service.createOffer(input);
+        return ResponseEntity.created(URI.create("/api/offers/" + result.id())).body(result);
+    }
+
+}

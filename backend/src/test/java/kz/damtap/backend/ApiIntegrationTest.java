@@ -1,4 +1,9 @@
 package kz.damtap.backend;
+import kz.damtap.backend.offer.*;
+import kz.damtap.backend.reservation.*;
+import kz.damtap.backend.partner.*;
+import kz.damtap.backend.security.CustomerSecurity;
+
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -36,6 +41,7 @@ class ApiIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
     @Autowired OfferRepository offers;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
     @Autowired ReservationRepository reservations;
     @Autowired PartnerApplicationRepository partners;
 
@@ -68,9 +74,7 @@ class ApiIntegrationTest {
     void soldOutAndExpiredOffersAreExcludedFromCatalog() throws Exception {
         createOffer("Sold out", "bakery", 750, 0);
         String expiredId = createOffer("Expired", "bakery", 750, 3);
-        Offer expired = offers.findById(expiredId).orElseThrow();
-        expired.endsAt = Instant.now().minusSeconds(60);
-        offers.saveAndFlush(expired);
+        jdbc.update("update offers set ends_at = ? where id = ?", Instant.now().minusSeconds(60), expiredId);
         mvc.perform(get("/api/offers")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
         mvc.perform(post("/api/reservations").with(jwt()).contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(Map.of("offerId", expiredId, "quantity", 1))))
@@ -91,7 +95,7 @@ class ApiIntegrationTest {
         mvc.perform(get("/api/reservations/" + id).with(jwt())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.quantity").value(2))
                 .andExpect(jsonPath("$.unitPrice").value(750));
-        assertThat(offers.findById(offerId).orElseThrow().quantityLeft).isEqualTo(1);
+        assertThat(offers.findById(offerId).orElseThrow().quantityLeft()).isEqualTo(1);
         assertThat(reservations.count()).isEqualTo(1);
     }
 
@@ -101,7 +105,7 @@ class ApiIntegrationTest {
         mvc.perform(post("/api/reservations").with(jwt()).contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(Map.of("offerId", offerId, "quantity", 2))))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.detail").isString());
-        assertThat(offers.findById(offerId).orElseThrow().quantityLeft).isEqualTo(1);
+        assertThat(offers.findById(offerId).orElseThrow().quantityLeft()).isEqualTo(1);
         assertThat(reservations.count()).isZero();
     }
 
@@ -125,7 +129,7 @@ class ApiIntegrationTest {
         } finally {
             executor.shutdownNow();
         }
-        assertThat(offers.findById(offerId).orElseThrow().quantityLeft).isZero();
+        assertThat(offers.findById(offerId).orElseThrow().quantityLeft()).isZero();
         assertThat(reservations.count()).isEqualTo(1);
     }
 
@@ -189,8 +193,8 @@ class ApiIntegrationTest {
         return json.get("id").asText();
     }
 
-    private ApiModels.OfferInput offerInput(String title, String category, int price, int quantity) {
-        return new ApiModels.OfferInput(title, "Пекарня Le Pain", category, "Есильский район",
+    private OfferModels.OfferInput offerInput(String title, String category, int price, int quantity) {
+        return new OfferModels.OfferInput(title, "Пекарня Le Pain", category, "Есильский район",
                 "ул. Достык, 5", "/images/food/chocolate-croissant.webp", 0.8, price, price * 2,
                 Instant.now().plusSeconds(7200), Instant.now().plusSeconds(900),
                 "Забрать у кассы", quantity, List.of("Глютен"));

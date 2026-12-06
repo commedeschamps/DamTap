@@ -1,4 +1,9 @@
 package kz.damtap.backend;
+import kz.damtap.backend.offer.*;
+import kz.damtap.backend.reservation.*;
+import kz.damtap.backend.partner.*;
+import kz.damtap.backend.security.CustomerSecurity;
+
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

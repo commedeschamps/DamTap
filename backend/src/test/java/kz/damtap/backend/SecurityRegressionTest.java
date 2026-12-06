@@ -1,4 +1,9 @@
 package kz.damtap.backend;
+import kz.damtap.backend.offer.*;
+import kz.damtap.backend.reservation.*;
+import kz.damtap.backend.partner.*;
+import kz.damtap.backend.security.CustomerSecurity;
+
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
@@ -37,6 +42,7 @@ class SecurityRegressionTest {
     @LocalServerPort int port;
     @Autowired ObjectMapper mapper;
     @Autowired OfferRepository offers;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
     @Autowired ReservationRepository reservations;
     @Autowired PartnerApplicationRepository partners;
     HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();
@@ -57,7 +63,7 @@ class SecurityRegressionTest {
         return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
     void seed(int count) {
-        var input = new ApiModels.OfferInput("Test", "Test venue", "ready", "Test district", "Test address",
+        var input = new OfferModels.OfferInput("Test", "Test venue", "ready", "Test district", "Test address",
                 "/images/food/chocolate-croissant.webp", 0.1, 1000, 2000, Instant.now().plusSeconds(3600), Instant.now(), "Test", count, List.of());
         offers.saveAndFlush(new Offer("review-offer", input, Instant.now()));
     }
@@ -82,7 +88,7 @@ class SecurityRegressionTest {
         assertThat(post("/reservations", body, noExpiry).statusCode()).isEqualTo(401);
         assertThat(post("/reservations", body, null).statusCode()).isEqualTo(401);
         assertThat(reservations.count()).isZero();
-        assertThat(offers.findById("review-offer").orElseThrow().quantityLeft).isEqualTo(20);
+        assertThat(offers.findById("review-offer").orElseThrow().quantityLeft()).isEqualTo(20);
     }
 
     @Test void replayCannotExceedCustomerPortionQuotaAndReceiptsAreOwnerOnly() throws Exception {
@@ -92,7 +98,7 @@ class SecurityRegressionTest {
         assertThat(created.statusCode()).isEqualTo(201);
         assertThat(post("/reservations", body, token("alice")).statusCode()).isEqualTo(429);
         assertThat(reservations.count()).isEqualTo(1);
-        assertThat(offers.findById("review-offer").orElseThrow().quantityLeft).isEqualTo(18);
+        assertThat(offers.findById("review-offer").orElseThrow().quantityLeft()).isEqualTo(18);
         String id = mapper.readTree(created.body()).get("id").asText();
         for (String subject : List.of("alice", "bob")) {
             var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/reservations/" + id))

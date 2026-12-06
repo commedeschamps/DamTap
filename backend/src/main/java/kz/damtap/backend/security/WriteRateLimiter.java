@@ -1,4 +1,5 @@
-package kz.damtap.backend;
+package kz.damtap.backend.security;
+
 
 import java.time.Clock;
 import java.util.HashMap;
@@ -7,7 +8,7 @@ import org.springframework.stereotype.Component;
 
 /** Bounded, per-process admission control. Client-supplied forwarding headers are not trusted. */
 @Component
-class WriteRateLimiter {
+public class WriteRateLimiter {
     private record Window(long minute, int count) {}
     private final Map<String, Window> windows = new HashMap<>();
     private final Clock clock;

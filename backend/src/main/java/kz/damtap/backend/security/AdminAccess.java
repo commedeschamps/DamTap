@@ -1,4 +1,5 @@
-package kz.damtap.backend;
+package kz.damtap.backend.security;
+
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -8,14 +9,14 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
 @Component
-class AdminAccess {
+public class AdminAccess {
     private final String key;
 
     AdminAccess(@Value("${app.admin-key:}") String key) {
         this.key = key;
     }
 
-    void require(String supplied) {
+    public void require(String supplied) {
         if (key.isBlank()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "Админ-API отключено: задайте ADMIN_API_KEY.");

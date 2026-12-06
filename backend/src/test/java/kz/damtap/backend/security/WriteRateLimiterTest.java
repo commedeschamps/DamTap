@@ -1,4 +1,4 @@
-package kz.damtap.backend;
+package kz.damtap.backend.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.*;
