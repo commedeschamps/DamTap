@@ -4,11 +4,11 @@ import * as Select from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import type { ReactNode } from "react";
 
-type Option = { value: string; label: string; description?: string };
-type Props = {
-  value: string;
-  onValueChange: (value: string) => void;
-  options: readonly Option[];
+type Option<Value extends string> = { value: Value; label: string; description?: string };
+type Props<Value extends string> = {
+  value: Value;
+  onValueChange: (value: Value) => void;
+  options: readonly Option<Value>[];
   label: string;
   triggerLabel?: string;
   id?: string;
@@ -17,9 +17,9 @@ type Props = {
 };
 const emptyValue = "__damtap_all__";
 
-export default function SelectControl({ value, onValueChange, options, label, triggerLabel, id, icon, className = "" }: Props) {
+export default function SelectControl<Value extends string>({ value, onValueChange, options, label, triggerLabel, id, icon, className = "" }: Props<Value>) {
   const selected = options.find(option => option.value === value);
-  return <Select.Root value={value || emptyValue} onValueChange={next => onValueChange(next === emptyValue ? "" : next)}>
+  return <Select.Root value={value || emptyValue} onValueChange={next => { const option = options.find(option => (option.value || emptyValue) === next); if (option) onValueChange(option.value); }}>
     <Select.Trigger id={id} className={`select-trigger ${className}`} aria-label={triggerLabel ?? label}>
       {icon && <span className="select-leading-icon" aria-hidden="true">{icon}</span>}
       <span className="select-value"><Select.Value>{selected?.label ?? label}</Select.Value></span>

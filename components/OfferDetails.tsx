@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { type FormEvent, useState } from "react";
 import type { Offer } from "@/data/offers";
-import { postApi, type Reservation } from "@/lib/api";
+import { postApi, readReservation, type Reservation } from "@/lib/api";
 import { formatPrice } from "./OfferCard";
 
 const pickupFormat = new Intl.DateTimeFormat("ru-RU", {
@@ -29,7 +29,7 @@ export default function OfferDetails({ offer, favorite, onFavorite, onReserved }
     try {
       const result = await postApi<Reservation>("reservations", {
         offerId: offer.id, quantity: Number(quantity),
-      });
+      }, readReservation);
       setReceipt(result);
       onReserved(result);
     } catch (cause) {
@@ -63,7 +63,7 @@ export default function OfferDetails({ offer, favorite, onFavorite, onReserved }
             <p>Забрать до {pickupFormat.format(new Date(receipt.endsAt))} по времени Астаны.</p>
           </section>
         ) : offer.quantityLeft > 0 ? (
-          <form className="api-form" onSubmit={reserve}>
+          <form className="api-form" onSubmit={event => { void reserve(event); }}>
             <label>Количество
               <input type="number" required min={1} max={Math.min(10, offer.quantityLeft)}
                 value={quantity} onChange={event => setQuantity(event.currentTarget.value)} disabled={pending} />

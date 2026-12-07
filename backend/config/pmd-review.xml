@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset name="DamTap maintainability review" xmlns="http://pmd.sourceforge.net/ruleset/2.0.0">
+    <description>Non-blocking optimization candidates. Creating one entity per seed item is intentional; do not abstract it away merely to silence this report.</description>
+    <rule ref="category/java/performance.xml/AvoidInstantiatingObjectsInLoops"/>
+</ruleset>

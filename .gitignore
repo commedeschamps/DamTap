@@ -80,3 +80,9 @@ Thumbs.db
 # Local agent tools
 /.agents/
 /skills-lock.json
+
+# Repository quality tools and reports (local only)
+.cache/
+.venv/
+__pycache__/
+*.pyc

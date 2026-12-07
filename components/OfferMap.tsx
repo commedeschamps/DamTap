@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { LngLatBounds, Map, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Offer } from "@/data/offers";
@@ -21,9 +21,12 @@ export default function OfferMap({ offers, hrefFor }: { offers: Offer[]; hrefFor
   const [loaded, setLoaded] = useState(false);
   const [attempt, setAttempt] = useState(0);
   // Stable across the catalogue clock ticks; recreate markers only when results change.
-  const pointsJSON = JSON.stringify(offers.filter(offer => demoLocations[offer.id]).map(offer => ({
+  const points: MapPoint[] = offers.filter(offer => demoLocations[offer.id]).map(offer => ({
     id: offer.id, title: offer.title, price: offer.price, href: hrefFor(offer), coordinates: demoLocations[offer.id],
-  })));
+  }));
+  const pointsJSON = JSON.stringify(points);
+  // Read the latest typed points only when serialized marker inputs change.
+  const getPoints = useEffectEvent(() => points);
 
   useEffect(() => {
     if (!container.current) return;
@@ -62,7 +65,7 @@ export default function OfferMap({ offers, hrefFor }: { offers: Offer[]; hrefFor
 
   useEffect(() => {
     if (!map.current) return;
-    const points: MapPoint[] = JSON.parse(pointsJSON);
+    const points = getPoints();
     const bounds = new LngLatBounds();
     const markers = points.map(point => {
       const link = document.createElement("a");

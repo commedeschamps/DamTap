@@ -1,0 +1,95 @@
+{
+  "commit": "0591654",
+  "java": "17.0.19",
+  "jacoco": "0.8.16",
+  "suite": "46 ordinary tests; PostgreSQL not included",
+  "exclusions": [],
+  "bundle": {
+    "branch": {
+      "covered": 165,
+      "missed": 72
+    },
+    "line": {
+      "covered": 523,
+      "missed": 70
+    }
+  },
+  "packages": {
+    "kz/damtap/backend/security": {
+      "branch": {
+        "covered": 67,
+        "missed": 13
+      },
+      "line": {
+        "covered": 124,
+        "missed": 14
+      }
+    },
+    "kz/damtap/backend/shared": {
+      "branch": {
+        "covered": 6,
+        "missed": 6
+      },
+      "line": {
+        "covered": 32,
+        "missed": 7
+      }
+    },
+    "kz/damtap/backend/pricing": {
+      "branch": {
+        "covered": 23,
+        "missed": 9
+      },
+      "line": {
+        "covered": 25,
+        "missed": 2
+      }
+    },
+    "kz/damtap/backend/partner": {
+      "branch": {
+        "covered": 9,
+        "missed": 1
+      },
+      "line": {
+        "covered": 52,
+        "missed": 11
+      }
+    },
+    "kz/damtap/backend/reservation": {
+      "branch": {
+        "covered": 8,
+        "missed": 4
+      },
+      "line": {
+        "covered": 70,
+        "missed": 2
+      }
+    },
+    "kz/damtap/backend": {
+      "line": {
+        "covered": 2,
+        "missed": 2
+      }
+    },
+    "kz/damtap/backend/offer": {
+      "branch": {
+        "covered": 34,
+        "missed": 17
+      },
+      "line": {
+        "covered": 165,
+        "missed": 22
+      }
+    },
+    "kz/damtap/backend/config": {
+      "branch": {
+        "covered": 18,
+        "missed": 22
+      },
+      "line": {
+        "covered": 53,
+        "missed": 10
+      }
+    }
+  }
+}

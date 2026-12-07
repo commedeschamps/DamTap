@@ -30,7 +30,7 @@ export default function OfferCard({ offer, referenceNow, favorite, onFavorite, h
   const status = pickupStatus(offer, referenceNow);
   return <article className="offer-card" id={`offer-${offer.id}`}>
     <div className={`offer-image${offer.imageIsIllustration ? " offer-image-illustration" : ""}`}>
-      <Link className="offer-image-link" href={href} onClick={event => rememberOfferNavigation(offer.id, event)} aria-label={`Подробнее: ${offer.title}`}><Image {...offerImageProps(offer.image)} alt={offer.imageIsIllustration ? "Иллюстрация категории продуктов" : offer.title} fill sizes="(max-width: 540px) calc(100vw - 32px), (max-width: 1199px) 40vw, 320px" /></Link>
+      <Link className="offer-image-link" href={href} onClick={event => rememberOfferNavigation(offer.id, event)} aria-label={`Подробнее: ${offer.title}`}><Image {...offerImageProps(offer.image)} alt={offer.imageIsIllustration ? "Иллюстрация категории продуктов" : offer.title} fill sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 1199px) 40vw, 380px" /></Link>
       {discount > 0 && <span className="discount">−{discount}%</span>}
       <FavoriteButton className="offer-favorite" favorite={favorite} onToggle={onFavorite} label={`${favorite ? "Убрать из избранного" : "Добавить в избранное"}: ${offer.title}`} hint={favorite ? "Убрать из избранного" : "Сохранить на потом"} />
       {offer.imageIsIllustration && <span className="image-caption">Иллюстрация</span>}

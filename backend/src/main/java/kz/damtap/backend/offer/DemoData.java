@@ -32,7 +32,7 @@ public class DemoData implements ApplicationRunner {
     // Seed once; restarting must never replenish stock or move expiry dates.
     if (offers.count() != 0) return;
     Instant now = clock.instant();
-    try (InputStream stream = getClass().getResourceAsStream("/demo-offers.json")) {
+    try (InputStream stream = DemoData.class.getResourceAsStream("/demo-offers.json")) {
       if (stream == null) throw new IllegalStateException("Missing demo-offers.json");
       for (JsonNode item : mapper.readTree(stream)) {
         ObjectNode node = (ObjectNode) item;

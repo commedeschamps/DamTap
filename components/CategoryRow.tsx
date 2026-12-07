@@ -19,7 +19,7 @@ export default function CategoryRow({ offers, selected, onSelect }: { offers: Of
     <div className="category-heading"><h2 id="category-title">Что вам по вкусу?</h2><button className="text-link" onClick={() => onSelect("all")}>Смотреть все <ArrowRight size={16} aria-hidden="true" /></button></div>
     <nav className="categories" aria-label="Категории продуктов">
       {featured.map(({ id, label, count, image }) => <button key={id} className="category" disabled={count === 0} aria-pressed={selected === id} onClick={() => onSelect(selected === id ? "all" : id)}>
-        <span className="category-photo"><Image {...offerImageProps(image)} alt="" fill sizes="(max-width: 1023px) 148px, (max-width: 1247px) 16vw, 184px" /></span>
+        <span className="category-photo"><Image {...offerImageProps(image)} alt="" fill sizes="(max-width: 767px) 120px, (max-width: 1023px) 148px, (max-width: 1247px) 16vw, 184px" /></span>
         <span className="category-copy"><strong>{label}</strong><small>{count > 0 ? `${count} ${countWords[countPlural.select(count)]}` : "Пока нет предложений"}</small></span>
       </button>)}
     </nav>

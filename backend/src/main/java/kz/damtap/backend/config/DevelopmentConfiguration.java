@@ -7,9 +7,9 @@ import org.springframework.core.env.Environment;
  * Prevent an accidentally exported PostgreSQL URL from being modified by legacy dev Hibernate
  * update.
  */
-@Configuration
+@Configuration(proxyBeanMethods = false)
 @Profile("dev")
-class DevelopmentConfiguration {
+final class DevelopmentConfiguration {
   DevelopmentConfiguration(Environment environment) {
     if (environment.matchesProfiles("postgres", "prod")
         || !environment.getRequiredProperty("spring.datasource.url").startsWith("jdbc:h2:"))

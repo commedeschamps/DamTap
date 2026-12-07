@@ -23,7 +23,15 @@ public final class OfferModels {
       @NotNull Instant pickupStartsAt,
       @NotBlank @Size(max = 1000) String pickupInstructions,
       @NotNull @Min(0) @Max(10000) Integer quantityLeft,
-      @NotNull @Size(max = 20) List<@NotBlank @Size(max = 80) String> allergens) {}
+      @NotNull @Size(max = 20) List<@NotBlank @Size(max = 80) String> allergens) {
+    public OfferInput {
+      // Preserve nulls for Bean Validation while preventing caller-owned list mutations.
+      allergens =
+          allergens == null
+              ? null
+              : java.util.Collections.unmodifiableList(new java.util.ArrayList<>(allergens));
+    }
+  }
 
   // Field names and string IDs match data/offers.ts in the existing frontend.
   public record OfferView(
@@ -42,6 +50,10 @@ public final class OfferModels {
       String pickupInstructions,
       int quantityLeft,
       List<String> allergens) {
+    public OfferView {
+      allergens = List.copyOf(allergens);
+    }
+
     static OfferView from(Offer offer) {
       return new OfferView(
           offer.id(),

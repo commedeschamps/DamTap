@@ -302,4 +302,41 @@ class SecurityRegressionTest {
     assertThat(client.send(authorized, HttpResponse.BodyHandlers.ofString()).statusCode())
         .isEqualTo(400);
   }
+
+  @Test
+  void cookieOnlyAuthenticationAndUnmappedRolesCannotGrantAccess() throws Exception {
+    seed(1);
+    var request =
+        HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/reservations"))
+            .header("Content-Type", "application/json")
+            .header("Cookie", "access_token=" + token("alice"))
+            .POST(
+                HttpRequest.BodyPublishers.ofString(
+                    "{\"offerId\":\"review-offer\",\"quantity\":1}"))
+            .build();
+    assertThat(client.send(request, HttpResponse.BodyHandlers.ofString()).statusCode())
+        .isEqualTo(401);
+    var claims =
+        JwtClaimsSet.builder()
+            .issuer("https://issuer.example.invalid")
+            .subject("alice")
+            .audience(List.of("damtap"))
+            .claim("roles", List.of("ADMIN", "PARTNER"))
+            .expiresAt(Instant.now().plusSeconds(600))
+            .build();
+    var roleToken =
+        new NimbusJwtEncoder(new ImmutableSecret<>(SECRET))
+            .encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
+            .getTokenValue();
+    var admin =
+        HttpRequest.newBuilder(
+                URI.create("http://127.0.0.1:" + port + "/api/admin/partner-applications"))
+            .header("Authorization", "Bearer " + roleToken)
+            .GET()
+            .build();
+    assertThat(client.send(admin, HttpResponse.BodyHandlers.ofString()).statusCode())
+        .isEqualTo(401);
+    assertThat(reservations.count()).isZero();
+    assertThat(offers.findById("review-offer").orElseThrow().quantityLeft()).isEqualTo(1);
+  }
 }

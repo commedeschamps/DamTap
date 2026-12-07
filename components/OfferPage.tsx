@@ -35,7 +35,7 @@ export default function OfferPage({ offer, initialNow }: { offer: Offer; initial
   return <>
     <Header onFavorites={() => router.push("/offers?favorites=true")} favoritesOnly={false} favoriteCount={favorites.length} />
     <main id="main" className="detail-page page-container">
-      <nav className="detail-breadcrumb" aria-label="Навигация предложения"><Link className="text-link" href={back} scroll={false}><ArrowLeft size={18} />К предложениям</Link><button className="text-link" onClick={share}><Share2 size={17} />Поделиться</button></nav>
+      <nav className="detail-breadcrumb" aria-label="Навигация предложения"><Link className="text-link" href={back} scroll={false}><ArrowLeft size={18} />К предложениям</Link><button className="text-link" onClick={() => { void share(); }}><Share2 size={17} />Поделиться</button></nav>
       <div className="detail-layout">
         <OfferPhoto offer={offer} />
         <div className="detail-summary">
