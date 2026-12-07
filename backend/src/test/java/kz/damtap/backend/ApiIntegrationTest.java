@@ -1,5 +1,11 @@
 package kz.damtap.backend;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
@@ -10,6 +16,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import kz.damtap.backend.offer.*;
+import kz.damtap.backend.partner.*;
+import kz.damtap.backend.reservation.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,181 +27,388 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.hasSize;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-
-@SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:damtap-tests;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=10000",
-        "spring.jpa.hibernate.ddl-auto=create-drop",
-        "app.seed-demo=false",
-        "app.admin-key=local-integration-test-key"
-})
+@SpringBootTest(
+    properties = {
+      "spring.datasource.url=jdbc:h2:mem:damtap-tests;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=10000",
+      "spring.jpa.hibernate.ddl-auto=create-drop",
+      "app.seed-demo=false",
+      "spring.jpa.properties.hibernate.generate_statistics=true",
+      "app.admin-key=local-integration-test-key"
+    })
 @AutoConfigureMockMvc
 class ApiIntegrationTest {
-    private static final String KEY = "local-integration-test-key";
-    @Autowired MockMvc mvc;
-    @Autowired ObjectMapper mapper;
-    @Autowired OfferRepository offers;
-    @Autowired ReservationRepository reservations;
-    @Autowired PartnerApplicationRepository partners;
+  private static final String KEY = "local-integration-test-key";
+  @Autowired MockMvc mvc;
+  @Autowired ObjectMapper mapper;
+  @Autowired OfferRepository offers;
+  @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+  @Autowired ReservationRepository reservations;
+  @Autowired PartnerApplicationRepository partners;
 
-    @BeforeEach
-    void reset() {
-        reservations.deleteAll();
-        partners.deleteAll();
-        offers.deleteAll();
-    }
+  @BeforeEach
+  void reset() {
+    reservations.deleteAll();
+    partners.deleteAll();
+    offers.deleteAll();
+  }
 
-    @Test
-    void catalogMatchesFrontendAndFiltersSearchCategoryAndPrice() throws Exception {
-        String first = createOffer("Круассан", "bakery", 750, 3);
-        createOffer("Боул", "ready", 1200, 4);
-        mvc.perform(get("/api/offers").param("q", "ДОСТЫК").param("category", "bakery"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].id").value(first))
-                .andExpect(jsonPath("$[0].price").value(750))
-                .andExpect(jsonPath("$[0].quantityLeft").value(3))
-                .andExpect(jsonPath("$[0].pickupStartsAt").isString())
-                .andExpect(jsonPath("$[0].endsAt").isString())
-                .andExpect(jsonPath("$[0].allergens[0]").value("Глютен"));
-        mvc.perform(get("/api/offers").param("sort", "price"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$[0].price").value(750));
-        mvc.perform(get("/api/offers/" + first))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(first));
-    }
+  @Test
+  void catalogMatchesFrontendAndFiltersSearchCategoryAndPrice() throws Exception {
+    String first = createOffer("Круассан", "bakery", 750, 3);
+    createOffer("Боул", "ready", 1200, 4);
+    mvc.perform(get("/api/offers").param("q", "ДОСТЫК").param("category", "bakery"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$", hasSize(1)))
+        .andExpect(jsonPath("$[0].id").value(first))
+        .andExpect(jsonPath("$[0].price").value(750))
+        .andExpect(jsonPath("$[0].quantityLeft").value(3))
+        .andExpect(jsonPath("$[0].pickupStartsAt").isString())
+        .andExpect(jsonPath("$[0].endsAt").isString())
+        .andExpect(jsonPath("$[0].allergens[0]").value("Глютен"));
+    mvc.perform(get("/api/offers").param("sort", "price"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[0].price").value(750));
+    mvc.perform(get("/api/offers/" + first))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(first));
+  }
 
-    @Test
-    void soldOutAndExpiredOffersAreExcludedFromCatalog() throws Exception {
-        createOffer("Sold out", "bakery", 750, 0);
-        String expiredId = createOffer("Expired", "bakery", 750, 3);
-        Offer expired = offers.findById(expiredId).orElseThrow();
-        expired.endsAt = Instant.now().minusSeconds(60);
-        offers.saveAndFlush(expired);
-        mvc.perform(get("/api/offers")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
-        mvc.perform(post("/api/reservations").with(jwt()).contentType(MediaType.APPLICATION_JSON)
-                        .content(mapper.writeValueAsString(Map.of("offerId", expiredId, "quantity", 1))))
-                .andExpect(status().isConflict());
-        assertThat(reservations.count()).isZero();
-    }
+  @Test
+  void soldOutAndExpiredOffersAreExcludedFromCatalog() throws Exception {
+    createOffer("Sold out", "bakery", 750, 0);
+    String expiredId = createOffer("Expired", "bakery", 750, 3);
+    jdbc.update(
+        "update offers set ends_at = ?, pickup_starts_at = ? where id = ?",
+        java.sql.Timestamp.from(Instant.now().minusSeconds(60)),
+        java.sql.Timestamp.from(Instant.now().minusSeconds(3600)),
+        expiredId);
+    mvc.perform(get("/api/offers")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+    mvc.perform(
+            post("/api/reservations")
+                .with(jwt())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(Map.of("offerId", expiredId, "quantity", 1))))
+        .andExpect(status().isConflict());
+    assertThat(reservations.count()).isZero();
+  }
 
-    @Test
-    void reservationUsesServerPriceAndPersistsRemainingStock() throws Exception {
-        String offerId = createOffer("Круассан", "bakery", 750, 3);
-        String body = mvc.perform(post("/api/reservations").with(jwt()).contentType(MediaType.APPLICATION_JSON)
-                        .content(mapper.writeValueAsString(Map.of("offerId", offerId, "quantity", 2))))
-                .andExpect(status().isCreated()).andExpect(header().exists("Location"))
-                .andExpect(jsonPath("$.totalPrice").value(1500))
-                .andExpect(jsonPath("$.quantityLeft").value(1))
-                .andReturn().getResponse().getContentAsString();
-        String id = mapper.readTree(body).get("id").asText();
-        mvc.perform(get("/api/reservations/" + id).with(jwt())).andExpect(status().isOk())
-                .andExpect(jsonPath("$.quantity").value(2))
-                .andExpect(jsonPath("$.unitPrice").value(750));
-        assertThat(offers.findById(offerId).orElseThrow().quantityLeft).isEqualTo(1);
-        assertThat(reservations.count()).isEqualTo(1);
-    }
+  @Test
+  void reservationUsesServerPriceAndPersistsRemainingStock() throws Exception {
+    String offerId = createOffer("Круассан", "bakery", 750, 3);
+    String body =
+        mvc.perform(
+                post("/api/reservations")
+                    .with(jwt())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(mapper.writeValueAsString(Map.of("offerId", offerId, "quantity", 2))))
+            .andExpect(status().isCreated())
+            .andExpect(header().exists("Location"))
+            .andExpect(jsonPath("$.totalPrice").value(1500))
+            .andExpect(jsonPath("$.quantityLeft").value(1))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String id = mapper.readTree(body).get("id").asText();
+    mvc.perform(get("/api/reservations/" + id).with(jwt()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.quantity").value(2))
+        .andExpect(jsonPath("$.unitPrice").value(750));
+    assertThat(offers.findById(offerId).orElseThrow().quantityLeft()).isEqualTo(1);
+    assertThat(reservations.count()).isEqualTo(1);
+  }
 
-    @Test
-    void insufficientStockDoesNotCreateReservationOrDecrementStock() throws Exception {
-        String offerId = createOffer("Круассан", "bakery", 750, 1);
-        mvc.perform(post("/api/reservations").with(jwt()).contentType(MediaType.APPLICATION_JSON)
-                        .content(mapper.writeValueAsString(Map.of("offerId", offerId, "quantity", 2))))
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.detail").isString());
-        assertThat(offers.findById(offerId).orElseThrow().quantityLeft).isEqualTo(1);
-        assertThat(reservations.count()).isZero();
-    }
+  @Test
+  void insufficientStockDoesNotCreateReservationOrDecrementStock() throws Exception {
+    String offerId = createOffer("Круассан", "bakery", 750, 1);
+    mvc.perform(
+            post("/api/reservations")
+                .with(jwt())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(Map.of("offerId", offerId, "quantity", 2))))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.detail").isString());
+    assertThat(offers.findById(offerId).orElseThrow().quantityLeft()).isEqualTo(1);
+    assertThat(reservations.count()).isZero();
+  }
 
-    @Test
-    void lastPortionCanOnlyBeReservedOnceAcrossConcurrentRequests() throws Exception {
-        String offerId = createOffer("Последняя порция", "ready", 1000, 1);
-        String json = mapper.writeValueAsString(Map.of("offerId", offerId, "quantity", 1));
-        CountDownLatch start = new CountDownLatch(1);
-        ExecutorService executor = Executors.newFixedThreadPool(2);
-        try {
-            java.util.concurrent.Callable<Integer> attempt = () -> {
-                assertThat(start.await(5, TimeUnit.SECONDS)).isTrue();
-                return mvc.perform(post("/api/reservations").with(jwt()).contentType(MediaType.APPLICATION_JSON)
-                        .content(json)).andReturn().getResponse().getStatus();
-            };
-            Future<Integer> first = executor.submit(attempt);
-            Future<Integer> second = executor.submit(attempt);
-            start.countDown();
-            assertThat(List.of(first.get(15, TimeUnit.SECONDS), second.get(15, TimeUnit.SECONDS)))
-                    .containsExactlyInAnyOrder(201, 409);
-        } finally {
-            executor.shutdownNow();
-        }
-        assertThat(offers.findById(offerId).orElseThrow().quantityLeft).isZero();
-        assertThat(reservations.count()).isEqualTo(1);
-    }
-
-    @Test
-    void partnerContactsPersistAndOnlyAdminCanReadThem() throws Exception {
-        mvc.perform(post("/api/partner-applications").with(jwt().jwt(j -> j.claim("email", "owner@example.kz").claim("email_verified", true))).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"venue\":\"Новая пекарня\",\"email\":\"owner@example.kz\"}"))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.id").isString())
-                .andExpect(jsonPath("$.email").doesNotExist());
-        mvc.perform(get("/api/admin/partner-applications")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/admin/partner-applications").header("X-Admin-Key", "wrong"))
-                .andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/admin/partner-applications").header("X-Admin-Key", KEY))
-                .andExpect(status().isOk()).andExpect(jsonPath("$[0].email").value("owner@example.kz"));
-        assertThat(partners.count()).isEqualTo(1);
-    }
-
-    @Test
-    void invalidInputUnknownFieldsAndMissingResourcesReturnClientErrors() throws Exception {
-        mvc.perform(post("/api/reservations").with(jwt()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"offerId\":\"1\",\"quantity\":0}"))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.quantity").exists());
-        mvc.perform(post("/api/reservations").with(jwt()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"offerId\":\"1\",\"quantity\":1,\"price\":1}"))
-                .andExpect(status().isBadRequest());
-        mvc.perform(post("/api/partner-applications").with(jwt().jwt(j -> j.claim("email", "owner@example.kz").claim("email_verified", true))).contentType(MediaType.APPLICATION_JSON)
-                        .content(mapper.writeValueAsString(Map.of("venue", " ", "email", "invalid"))))
-                .andExpect(status().isBadRequest());
-        mvc.perform(get("/api/offers/missing")).andExpect(status().isNotFound());
-        mvc.perform(get("/api/reservations/not-a-uuid").with(jwt())).andExpect(status().isBadRequest());
-        mvc.perform(get("/api/offers").param("category", "unknown")).andExpect(status().isBadRequest());
-        mvc.perform(get("/api/offers").param("sort", "unknown")).andExpect(status().isBadRequest());
-        mvc.perform(get("/api/offers").param("q", "a".repeat(201))).andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void offerCreationRequiresAdminKeyAndConsistentPriceAndDates() throws Exception {
-        var input = offerInput("Тест", "ready", 1000, 1);
-        mvc.perform(post("/api/admin/offers").contentType(MediaType.APPLICATION_JSON)
-                        .content(mapper.writeValueAsString(input)))
-                .andExpect(status().isUnauthorized());
-        var invalidPrice = mapper.valueToTree(input);
-        ((com.fasterxml.jackson.databind.node.ObjectNode) invalidPrice).put("oldPrice", 1);
-        mvc.perform(post("/api/admin/offers").header("X-Admin-Key", KEY)
-                        .contentType(MediaType.APPLICATION_JSON).content(invalidPrice.toString()))
-                .andExpect(status().isBadRequest());
-        var invalidDates = mapper.valueToTree(input);
-        ((com.fasterxml.jackson.databind.node.ObjectNode) invalidDates).put("endsAt", Instant.now().minusSeconds(1).toString());
-        mvc.perform(post("/api/admin/offers").header("X-Admin-Key", KEY)
-                        .contentType(MediaType.APPLICATION_JSON).content(invalidDates.toString()))
-                .andExpect(status().isBadRequest());
-        assertThat(offers.count()).isZero();
-    }
-
-    private String createOffer(String title, String category, int price, int quantity) throws Exception {
-        String response = mvc.perform(post("/api/admin/offers").header("X-Admin-Key", KEY)
+  @Test
+  void lastPortionCanOnlyBeReservedOnceAcrossConcurrentRequests() throws Exception {
+    String offerId = createOffer("Последняя порция", "ready", 1000, 1);
+    String json = mapper.writeValueAsString(Map.of("offerId", offerId, "quantity", 1));
+    CountDownLatch start = new CountDownLatch(1);
+    ExecutorService executor = Executors.newFixedThreadPool(2);
+    try {
+      java.util.concurrent.Callable<Integer> attempt =
+          () -> {
+            assertThat(start.await(5, TimeUnit.SECONDS)).isTrue();
+            return mvc.perform(
+                    post("/api/reservations")
+                        .with(jwt())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(mapper.writeValueAsString(offerInput(title, category, price, quantity))))
-                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        JsonNode json = mapper.readTree(response);
-        return json.get("id").asText();
+                        .content(json))
+                .andReturn()
+                .getResponse()
+                .getStatus();
+          };
+      Future<Integer> first = executor.submit(attempt);
+      Future<Integer> second = executor.submit(attempt);
+      start.countDown();
+      assertThat(List.of(first.get(15, TimeUnit.SECONDS), second.get(15, TimeUnit.SECONDS)))
+          .containsExactlyInAnyOrder(201, 409);
+    } finally {
+      executor.shutdownNow();
     }
+    assertThat(offers.findById(offerId).orElseThrow().quantityLeft()).isZero();
+    assertThat(reservations.count()).isEqualTo(1);
+  }
 
-    private ApiModels.OfferInput offerInput(String title, String category, int price, int quantity) {
-        return new ApiModels.OfferInput(title, "Пекарня Le Pain", category, "Есильский район",
-                "ул. Достык, 5", "/images/food/chocolate-croissant.webp", 0.8, price, price * 2,
-                Instant.now().plusSeconds(7200), Instant.now().plusSeconds(900),
-                "Забрать у кассы", quantity, List.of("Глютен"));
+  @Test
+  void partnerContactsPersistAndOnlyAdminCanReadThem() throws Exception {
+    mvc.perform(
+            post("/api/partner-applications")
+                .with(
+                    jwt()
+                        .jwt(
+                            j ->
+                                j.claim("email", "owner@example.kz").claim("email_verified", true)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"venue\":\"Новая пекарня\",\"email\":\"owner@example.kz\"}"))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.id").isString())
+        .andExpect(jsonPath("$.email").doesNotExist());
+    mvc.perform(get("/api/admin/partner-applications")).andExpect(status().isUnauthorized());
+    mvc.perform(get("/api/admin/partner-applications").header("X-Admin-Key", "wrong"))
+        .andExpect(status().isUnauthorized());
+    mvc.perform(get("/api/admin/partner-applications").header("X-Admin-Key", KEY))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[0].email").value("owner@example.kz"));
+    assertThat(partners.count()).isEqualTo(1);
+  }
+
+  @Test
+  void invalidInputUnknownFieldsAndMissingResourcesReturnClientErrors() throws Exception {
+    mvc.perform(
+            post("/api/reservations")
+                .with(jwt())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"offerId\":\"1\",\"quantity\":0}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors.quantity").exists());
+    mvc.perform(
+            post("/api/reservations")
+                .with(jwt())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"offerId\":\"1\",\"quantity\":1,\"price\":1}"))
+        .andExpect(status().isBadRequest());
+    mvc.perform(
+            post("/api/partner-applications")
+                .with(
+                    jwt()
+                        .jwt(
+                            j ->
+                                j.claim("email", "owner@example.kz").claim("email_verified", true)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(Map.of("venue", " ", "email", "invalid"))))
+        .andExpect(status().isBadRequest());
+    mvc.perform(get("/api/offers/missing")).andExpect(status().isNotFound());
+    mvc.perform(get("/api/reservations/not-a-uuid").with(jwt())).andExpect(status().isBadRequest());
+    mvc.perform(get("/api/offers").param("category", "unknown")).andExpect(status().isBadRequest());
+    mvc.perform(get("/api/offers").param("sort", "unknown")).andExpect(status().isBadRequest());
+    mvc.perform(get("/api/offers").param("q", "a".repeat(201))).andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void offerCreationRequiresAdminKeyAndConsistentPriceAndDates() throws Exception {
+    var input = offerInput("Тест", "ready", 1000, 1);
+    mvc.perform(
+            post("/api/admin/offers")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(input)))
+        .andExpect(status().isUnauthorized());
+    var invalidPrice = mapper.valueToTree(input);
+    ((com.fasterxml.jackson.databind.node.ObjectNode) invalidPrice).put("oldPrice", 1);
+    mvc.perform(
+            post("/api/admin/offers")
+                .header("X-Admin-Key", KEY)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(invalidPrice.toString()))
+        .andExpect(status().isBadRequest());
+    var invalidDates = mapper.valueToTree(input);
+    ((com.fasterxml.jackson.databind.node.ObjectNode) invalidDates)
+        .put("endsAt", Instant.now().minusSeconds(1).toString());
+    mvc.perform(
+            post("/api/admin/offers")
+                .header("X-Admin-Key", KEY)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(invalidDates.toString()))
+        .andExpect(status().isBadRequest());
+    assertThat(offers.count()).isZero();
+  }
+
+  @Test
+  void pagedCataloguePreservesArrayContractAndUsesSqlPagination() throws Exception {
+    createOffer("Первый", "ready", 1100, 2);
+    createOffer("Второй", "bakery", 700, 2);
+    createOffer("Третий", "bakery", 900, 2);
+    mvc.perform(get("/api/v2/offers").param("sort", "price").param("page", "1").param("size", "1"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items", hasSize(1)))
+        .andExpect(jsonPath("$.items[0].price").value(900))
+        .andExpect(jsonPath("$.totalElements").value(3))
+        .andExpect(jsonPath("$.page").value(1));
+    mvc.perform(get("/api/offers")).andExpect(jsonPath("$", hasSize(3)));
+    mvc.perform(get("/api/v2/offers").param("size", "101"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+    mvc.perform(get("/api/v2/offers").param("page", "-1")).andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void searchTreatsSqlWildcardsLiterallyAndSupportsDiscountSort() throws Exception {
+    createOffer("100% хлеб", "bakery", 800, 2);
+    createOffer("Обычный хлеб", "bakery", 600, 2);
+    mvc.perform(get("/api/offers").param("q", "%"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$", hasSize(1)))
+        .andExpect(jsonPath("$[0].title").value("100% хлеб"));
+    mvc.perform(get("/api/offers").param("q", "_"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$", hasSize(0)));
+    mvc.perform(get("/api/offers").param("q", "АСТАНА").param("sort", "discount"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$", hasSize(2)));
+  }
+
+  @Autowired jakarta.persistence.EntityManagerFactory entityManagerFactory;
+  @Autowired org.springframework.core.env.Environment environment;
+
+  @Test
+  void allergenMappingDoesNotIssueOneQueryPerOffer() throws Exception {
+    for (int i = 0; i < 12; i++) createOffer("Предложение " + i, "bakery", 750, 3);
+    var statistics =
+        entityManagerFactory.unwrap(org.hibernate.SessionFactory.class).getStatistics();
+    statistics.clear();
+    mvc.perform(get("/api/offers"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$", hasSize(12)))
+        .andExpect(jsonPath("$[11].allergens[0]").value("Глютен"));
+    assertThat(statistics.getPrepareStatementCount()).isEqualTo(2);
+  }
+
+  @Test
+  void reservationPriceSnapshotSurvivesOfferPriceChange() throws Exception {
+    String offerId = createOffer("Цена", "bakery", 750, 3);
+    String result =
+        mvc.perform(
+                post("/api/reservations")
+                    .with(jwt())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(mapper.writeValueAsString(Map.of("offerId", offerId, "quantity", 2))))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    jdbc.update("update offers set price = ?, minimum_price = ? where id = ?", 500, 500, offerId);
+    mvc.perform(get("/api/reservations/" + mapper.readTree(result).get("id").asText()).with(jwt()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.unitPrice").value(750))
+        .andExpect(jsonPath("$.totalPrice").value(1500));
+  }
+
+  @Test
+  void healthProbesAndCorrelationAreAvailableWithoutLeakingMonitoringDetails() throws Exception {
+    mvc.perform(get("/actuator/health/readiness").header("X-Request-ID", "untrusted"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("UP"))
+        .andExpect(jsonPath("$.components").doesNotExist())
+        .andExpect(
+            header().string("X-Request-ID", org.hamcrest.Matchers.matchesPattern("[a-f0-9-]{36}")));
+    mvc.perform(get("/actuator/metrics")).andExpect(status().isNotFound());
+  }
+
+  @Test
+  void defaultCorsDoesNotAllowUnknownOrigins() throws Exception {
+    mvc.perform(
+            options("/api/reservations")
+                .header("Origin", "https://untrusted.example.invalid")
+                .header("Access-Control-Request-Method", "POST"))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void openApiDocumentsCustomerAndAdminAuthentication() throws Exception {
+    if (!environment.getProperty("springdoc.api-docs.enabled", Boolean.class, false)) {
+      mvc.perform(get("/v3/api-docs")).andExpect(status().isNotFound());
+      return;
     }
+    mvc.perform(get("/v3/api-docs"))
+        .andExpect(status().isOk())
+        .andExpect(
+            jsonPath("$.paths['/api/reservations'].post.security[0].customerBearer").isArray())
+        .andExpect(jsonPath("$.paths['/api/admin/offers'].post.security[0].adminKey").isArray());
+  }
+
+  @Autowired io.micrometer.core.instrument.MeterRegistry registry;
+
+  @Test
+  void reservationMetricsCountCommittedAndRolledBackTransactions() throws Exception {
+    String id = createOffer("Метрики", "ready", 750, 1);
+    double beforeCommitted =
+        registry.counter("damtap.reservation.transactions", "outcome", "committed").count();
+    double beforeRolledBack =
+        registry.counter("damtap.reservation.transactions", "outcome", "rolled_back").count();
+    mvc.perform(
+            post("/api/reservations")
+                .with(jwt())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(Map.of("offerId", id, "quantity", 1))))
+        .andExpect(status().isCreated());
+    mvc.perform(
+            post("/api/reservations")
+                .with(jwt())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(Map.of("offerId", id, "quantity", 1))))
+        .andExpect(status().isConflict());
+    assertThat(registry.counter("damtap.reservation.transactions", "outcome", "committed").count())
+        .isEqualTo(beforeCommitted + 1);
+    assertThat(
+            registry.counter("damtap.reservation.transactions", "outcome", "rolled_back").count())
+        .isEqualTo(beforeRolledBack + 1);
+  }
+
+  private String createOffer(String title, String category, int price, int quantity)
+      throws Exception {
+    String response =
+        mvc.perform(
+                post("/api/admin/offers")
+                    .header("X-Admin-Key", KEY)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        mapper.writeValueAsString(offerInput(title, category, price, quantity))))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    JsonNode json = mapper.readTree(response);
+    return json.get("id").asText();
+  }
+
+  private OfferModels.OfferInput offerInput(
+      String title, String category, int price, int quantity) {
+    return new OfferModels.OfferInput(
+        title,
+        "Пекарня Le Pain",
+        category,
+        "Есильский район",
+        "ул. Достык, 5",
+        "/images/food/chocolate-croissant.webp",
+        0.8,
+        price,
+        price * 2,
+        Instant.now().plusSeconds(7200),
+        Instant.now().plusSeconds(900),
+        "Забрать у кассы",
+        quantity,
+        List.of("Глютен"));
+  }
 }

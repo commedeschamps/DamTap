@@ -1,0 +1,49 @@
+name: DamTap Backend CI
+on:
+  push:
+    branches: [main, refactor/backend-foundation]
+    paths: ['backend/**', 'compose.yaml', '.github/workflows/backend.yml']
+  pull_request:
+    paths: ['backend/**', 'compose.yaml', '.github/workflows/backend.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '20 4 * * 1'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Unit, architecture, formatting and PostgreSQL integration tests
+        working-directory: backend
+        run: ./mvnw -B -Ppostgres-it verify
+      - name: Export runtime dependency coordinates
+        working-directory: backend
+        run: ./mvnw -B dependency:list -DincludeScope=runtime -DoutputFile=target/dependencies.txt
+      - name: Scan runtime dependencies against OSV
+        working-directory: backend
+        run: python3 scripts/audit-dependencies.py
+      - name: Validate Compose configuration
+        env:
+          DB_USER: ci-config-validation
+          DB_PASSWORD: ci-config-validation-placeholder
+        run: docker compose config --quiet
+      - name: Build non-root backend image
+        run: docker build --tag damtap-backend:ci backend
+      - name: Upload verification reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-verification
+          path: |
+            backend/target/surefire-reports/
+            backend/target/failsafe-reports/
+            backend/target/dependency-audit.json

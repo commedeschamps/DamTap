@@ -1,0 +1,56 @@
+package kz.damtap.backend.pricing;
+
+import static org.assertj.core.api.Assertions.*;
+
+import java.time.*;
+import java.util.OptionalInt;
+import org.junit.jupiter.api.Test;
+
+class PricingServiceTest {
+  private final Instant now = Instant.parse("2026-12-06T12:00:00Z");
+  private final Clock clock = Clock.fixed(now, ZoneOffset.UTC);
+
+  private PricingContext context(Instant end, int stock) {
+    return new PricingContext(1500, OptionalInt.of(750), 750, 500, end, OptionalInt.of(3), stock);
+  }
+
+  @Test
+  void staticStrategyPreservesWholeKztAndInjectedTime() {
+    var result =
+        new PricingService(new StaticPricingStrategy(), clock)
+            .quote(context(now.plusSeconds(60), 3));
+    assertThat(result.unitPrice()).isEqualTo(750);
+    assertThat(result.evaluatedAt()).isEqualTo(now);
+  }
+
+  @Test
+  void pricingCannotReviveExpiredOrSoldOutFood() {
+    var service = new PricingService(new StaticPricingStrategy(), clock);
+    assertThatThrownBy(() -> service.quote(context(now, 3)))
+        .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+    assertThatThrownBy(() -> service.quote(context(now.plusSeconds(60), 0)))
+        .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+  }
+
+  @Test
+  void strategyCannotCrossMinimumOrRetailPrice() {
+    for (int invalid : new int[] {-1, 0, 499, 1501, Integer.MAX_VALUE})
+      assertThatThrownBy(
+              () ->
+                  new PricingService((context, time) -> invalid, clock)
+                      .quote(context(now.plusSeconds(60), 3)))
+          .isInstanceOf(IllegalStateException.class);
+  }
+
+  @Test
+  void legacyHistoryMayStayUnknownButAmountsMustBeValid() {
+    var legacy =
+        new PricingContext(
+            1500, OptionalInt.empty(), 750, 750, now.plusSeconds(60), OptionalInt.empty(), 3);
+    assertThat(new PricingService(new StaticPricingStrategy(), clock).quote(legacy).unitPrice())
+        .isEqualTo(750);
+    assertThatThrownBy(
+            () -> new PricingContext(100, OptionalInt.empty(), -1, 0, now, OptionalInt.empty(), 1))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+}
