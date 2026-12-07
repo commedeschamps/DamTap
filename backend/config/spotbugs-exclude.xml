@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+    <!-- Reviewed 2026-12-07; re-review by 2027-01-15 and whenever authentication/module boundaries change.
+         Full reasoning and regression evidence: docs/engineering/STATIC_ANALYSIS.md. -->
+    <!-- JPA entities must remain proxyable. Constructor validation is required; no untrusted JVM subclasses/finalizers execute in this application. -->
+    <Match><Class name="kz.damtap.backend.offer.Offer"/><Method name="&lt;init&gt;"/><Bug pattern="CT_CONSTRUCTOR_THROW"/></Match>
+    <!-- JPA entity validation must fail on invalid snapshot values. The application does not load untrusted subclasses/finalizers. -->
+    <Match><Class name="kz.damtap.backend.reservation.Reservation"/><Method name="&lt;init&gt;"/><Bug pattern="CT_CONSTRUCTOR_THROW"/></Match>
+    <!-- Explicit internal JPA relationship; copying a managed Offer breaks identity/locking. Controllers cannot depend on entities (ArchUnit). -->
+    <Match><Class name="kz.damtap.backend.reservation.Reservation"/><Method name="offer"/><Bug pattern="EI_EXPOSE_REP"/></Match>
+    <!-- Managed relationship identity is required for transactional inventory updates; not exposed through public DTOs. -->
+    <Match><Class name="kz.damtap.backend.reservation.Reservation"/><Method name="&lt;init&gt;"/><Bug pattern="EI_EXPOSE_REP2"/></Match>
+    <!-- Case folding is literal catalogue search only, not identity/authorization. Criteria parameters and wildcard escaping protect SQL. -->
+    <Match><Class name="kz.damtap.backend.offer.OfferCatalogue"/><Method name="filters"/><Bug pattern="IMPROPER_UNICODE"/></Match>
+    <!-- Existing case-insensitive verified-email contract. Trusted JWT subject is identity; verified-email matching and duplicate handling are regression-tested. -->
+    <Match><Class name="kz.damtap.backend.partner.PartnerApplicationService"/><Method name="apply"/><Bug pattern="IMPROPER_UNICODE"/></Match>
+    <!-- X-Admin-Key is explicitly untrusted and compared by AdminAccess before parsing; forwarding headers never identify users. -->
+    <Match><Class name="kz.damtap.backend.security.ApiRequestGuard"/><Method name="doFilterInternal"/><Bug pattern="SERVLET_HEADER"/></Match>
+    <!-- Stateless bearer/header-key authentication, no cookie authentication. Anonymous/cookie-only writes fail closed; revisit before adding cookie auth. -->
+    <Match><Class name="kz.damtap.backend.security.CustomerSecurity"/><Method name="disableCsrfForBearerAuthentication"/><Bug pattern="SPRING_CSRF_PROTECTION_DISABLED"/></Match>
+    <!-- Informational endpoint inventory, not a defect. Routes are documented via OpenAPI; auth/validation gates remain enabled. -->
+    <Match><Class name="kz.damtap.backend.offer.OfferController"/><Method name="~(offers|offer|page|createOffer)"/><Bug pattern="SPRING_ENDPOINT"/></Match>
+    <!-- Informational endpoint inventory, not a defect. Admin/verified-email checks have behavioral tests. -->
+    <Match><Class name="kz.damtap.backend.partner.PartnerController"/><Method name="~(apply|partnerApplications|page)"/><Bug pattern="SPRING_ENDPOINT"/></Match>
+    <!-- Informational endpoint inventory. Signature/ownership/stock/price behavior is tested on HTTP and PostgreSQL. -->
+    <Match><Class name="kz.damtap.backend.reservation.ReservationController"/><Method name="~(reserve|reservation)"/><Bug pattern="SPRING_ENDPOINT"/></Match>
+    <!-- Intentional public static compatibility health endpoint; detailed monitoring remains disabled. -->
+    <Match><Class name="kz.damtap.backend.shared.HealthController"/><Method name="health"/><Bug pattern="SPRING_ENDPOINT"/></Match>
+</FindBugsFilter>

@@ -53,4 +53,21 @@ class PricingServiceTest {
             () -> new PricingContext(100, OptionalInt.empty(), -1, 0, now, OptionalInt.empty(), 1))
         .isInstanceOf(IllegalArgumentException.class);
   }
+
+  @Test
+  void equalInputsAndClockProduceIdenticalQuotesAndInclusivePriceBounds() {
+    var context = context(now.plusSeconds(60), 3);
+    var service = new PricingService(new StaticPricingStrategy(), clock);
+    assertThat(service.quote(context)).isEqualTo(service.quote(context));
+    assertThat(
+            new PricingService((input, time) -> input.minimumPrice(), clock)
+                .quote(context)
+                .unitPrice())
+        .isEqualTo(500);
+    assertThat(
+            new PricingService((input, time) -> input.retailPrice(), clock)
+                .quote(context)
+                .unitPrice())
+        .isEqualTo(1500);
+  }
 }

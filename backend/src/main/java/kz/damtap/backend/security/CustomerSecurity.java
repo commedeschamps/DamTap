@@ -38,7 +38,7 @@ public class CustomerSecurity {
               throw new BadJwtException("Customer authentication is not configured");
             };
     http.cors(org.springframework.security.config.Customizer.withDefaults())
-        .csrf(csrf -> csrf.disable()) // Stateless bearer tokens, no cookie authentication.
+        .csrf(CustomerSecurity::disableCsrfForBearerAuthentication)
         .sessionManagement(
             session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .requestCache(cache -> cache.disable())
@@ -71,6 +71,13 @@ public class CustomerSecurity {
                                       : "Операция недоступна: авторизация пользователей не настроена."));
                         }));
     return http.build();
+  }
+
+  /** Stateless Authorization headers and admin keys are never inferred from cookies. */
+  private static void disableCsrfForBearerAuthentication(
+      org.springframework.security.config.annotation.web.configurers.CsrfConfigurer<HttpSecurity>
+          csrf) {
+    csrf.disable();
   }
 
   public static org.springframework.security.oauth2.core.OAuth2TokenValidator<Jwt> validators(

@@ -120,38 +120,45 @@ public class ApiRequestGuard extends OncePerRequestFilter {
 
     @Override
     public ServletInputStream getInputStream() {
-      ByteArrayInputStream input = new ByteArrayInputStream(body);
-      return new ServletInputStream() {
-        @Override
-        public int read() {
-          return input.read();
-        }
-
-        @Override
-        public int read(byte[] bytes, int offset, int length) {
-          return input.read(bytes, offset, length);
-        }
-
-        @Override
-        public boolean isFinished() {
-          return input.available() == 0;
-        }
-
-        @Override
-        public boolean isReady() {
-          return true;
-        }
-
-        @Override
-        public void setReadListener(ReadListener listener) {
-          throw new UnsupportedOperationException("Blocking JSON request body");
-        }
-      };
+      return new BufferedServletInputStream(body);
     }
 
     @Override
     public BufferedReader getReader() {
       return new BufferedReader(new InputStreamReader(getInputStream(), StandardCharsets.UTF_8));
+    }
+  }
+
+  private static final class BufferedServletInputStream extends ServletInputStream {
+    private final ByteArrayInputStream input;
+
+    BufferedServletInputStream(byte[] body) {
+      input = new ByteArrayInputStream(body);
+    }
+
+    @Override
+    public int read() {
+      return input.read();
+    }
+
+    @Override
+    public int read(byte[] bytes, int offset, int length) {
+      return input.read(bytes, offset, length);
+    }
+
+    @Override
+    public boolean isFinished() {
+      return input.available() == 0;
+    }
+
+    @Override
+    public boolean isReady() {
+      return true;
+    }
+
+    @Override
+    public void setReadListener(ReadListener listener) {
+      throw new UnsupportedOperationException("Blocking JSON request body");
     }
   }
 }

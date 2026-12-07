@@ -3,9 +3,9 @@ package kz.damtap.backend.config;
 import org.springframework.context.annotation.*;
 import org.springframework.core.env.Environment;
 
-@Configuration
+@Configuration(proxyBeanMethods = false)
 @Profile("prod")
-class ProductionConfiguration {
+final class ProductionConfiguration {
   ProductionConfiguration(Environment environment) {
     if (environment.matchesProfiles("dev", "test"))
       throw new IllegalStateException("Production cannot use development or test profiles");

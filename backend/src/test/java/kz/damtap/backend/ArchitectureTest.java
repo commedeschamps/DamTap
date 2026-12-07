@@ -95,4 +95,40 @@ class ArchitectureTest {
           .should()
           .dependOnClassesThat()
           .haveFullyQualifiedName("org.springframework.web.bind.EscapedErrors");
+
+  @ArchTest
+  static final ArchRule controllersHaveNoPersistence =
+      EngineeringArchitectureRules.CONTROLLERS_HAVE_NO_PERSISTENCE;
+
+  @ArchTest
+  static final ArchRule businessHasNoSecurityImplementation =
+      EngineeringArchitectureRules.BUSINESS_HAS_NO_SECURITY_IMPLEMENTATION;
+
+  @ArchTest
+  static final ArchRule pricingHasNoWebDependencies =
+      EngineeringArchitectureRules.PRICING_HAS_NO_WEB_DEPENDENCIES;
+
+  @ArchTest
+  static final ArchRule pricingHasNoFloatingPoint =
+      EngineeringArchitectureRules.PRICING_HAS_NO_FLOATING_POINT;
+
+  @ArchTest
+  static final ArchRule pricingUsesInjectedTime =
+      EngineeringArchitectureRules.PRICING_USES_INJECTED_TIME;
+
+  @ArchTest
+  static final ArchRule snapshotOnlyInitializedOnce =
+      EngineeringArchitectureRules.SNAPSHOT_ONLY_WRITTEN_BY_CONSTRUCTOR;
+
+  @ArchTest
+  static final ArchRule partnerStaysInOwnModule =
+      EngineeringArchitectureRules.PARTNER_STAYS_IN_OWN_BUSINESS_MODULE;
+
+  @ArchTest
+  static final ArchRule offerDoesNotDependOnDownstreamModules =
+      EngineeringArchitectureRules.OFFER_DOES_NOT_DEPEND_ON_RESERVATIONS_OR_PARTNERS;
+
+  @ArchTest
+  static final ArchRule reservationsUseExportedOfferBoundary =
+      EngineeringArchitectureRules.RESERVATIONS_USE_EXPORTED_OFFER_BOUNDARY;
 }
