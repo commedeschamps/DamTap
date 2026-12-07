@@ -1,0 +1,300 @@
+{
+  "date": "2026-12-07",
+  "base": "0591654",
+  "branch": "chore/code-quality-infrastructure",
+  "ordinary": {
+    "tests": 63,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "postgresql": {
+    "tests": 29,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "frontend": {
+    "tests": 28,
+    "failures": 0,
+    "skipped": 0
+  },
+  "coverageOrdinary": {
+    "bundle": {
+      "branch": {
+        "covered": 171,
+        "missed": 68
+      },
+      "line": {
+        "covered": 534,
+        "missed": 69
+      }
+    },
+    "packages": {
+      "kz/damtap/backend/security": {
+        "branch": {
+          "covered": 67,
+          "missed": 13
+        },
+        "line": {
+          "covered": 128,
+          "missed": 14
+        }
+      },
+      "kz/damtap/backend/shared": {
+        "branch": {
+          "covered": 6,
+          "missed": 6
+        },
+        "line": {
+          "covered": 33,
+          "missed": 6
+        }
+      },
+      "kz/damtap/backend/pricing": {
+        "branch": {
+          "covered": 23,
+          "missed": 9
+        },
+        "line": {
+          "covered": 25,
+          "missed": 2
+        }
+      },
+      "kz/damtap/backend/partner": {
+        "branch": {
+          "covered": 8,
+          "missed": 2
+        },
+        "line": {
+          "covered": 51,
+          "missed": 12
+        }
+      },
+      "kz/damtap/backend/reservation": {
+        "branch": {
+          "covered": 8,
+          "missed": 4
+        },
+        "line": {
+          "covered": 70,
+          "missed": 2
+        }
+      },
+      "kz/damtap/backend": {
+        "line": {
+          "covered": 2,
+          "missed": 2
+        }
+      },
+      "kz/damtap/backend/offer": {
+        "branch": {
+          "covered": 41,
+          "missed": 12
+        },
+        "line": {
+          "covered": 172,
+          "missed": 21
+        }
+      },
+      "kz/damtap/backend/config": {
+        "branch": {
+          "covered": 18,
+          "missed": 22
+        },
+        "line": {
+          "covered": 53,
+          "missed": 10
+        }
+      }
+    }
+  },
+  "coveragePostgresql": {
+    "bundle": {
+      "branch": {
+        "covered": 125,
+        "missed": 114
+      },
+      "line": {
+        "covered": 497,
+        "missed": 106
+      }
+    },
+    "packages": {
+      "kz/damtap/backend/security": {
+        "branch": {
+          "covered": 53,
+          "missed": 27
+        },
+        "line": {
+          "covered": 121,
+          "missed": 21
+        }
+      },
+      "kz/damtap/backend/shared": {
+        "branch": {
+          "covered": 6,
+          "missed": 6
+        },
+        "line": {
+          "covered": 33,
+          "missed": 6
+        }
+      },
+      "kz/damtap/backend/pricing": {
+        "branch": {
+          "covered": 16,
+          "missed": 16
+        },
+        "line": {
+          "covered": 22,
+          "missed": 5
+        }
+      },
+      "kz/damtap/backend/partner": {
+        "branch": {
+          "covered": 8,
+          "missed": 2
+        },
+        "line": {
+          "covered": 51,
+          "missed": 12
+        }
+      },
+      "kz/damtap/backend/reservation": {
+        "branch": {
+          "covered": 8,
+          "missed": 4
+        },
+        "line": {
+          "covered": 70,
+          "missed": 2
+        }
+      },
+      "kz/damtap/backend": {
+        "line": {
+          "covered": 2,
+          "missed": 2
+        }
+      },
+      "kz/damtap/backend/offer": {
+        "branch": {
+          "covered": 32,
+          "missed": 21
+        },
+        "line": {
+          "covered": 168,
+          "missed": 25
+        }
+      },
+      "kz/damtap/backend/config": {
+        "branch": {
+          "covered": 2,
+          "missed": 38
+        },
+        "line": {
+          "covered": 30,
+          "missed": 33
+        }
+      }
+    }
+  },
+  "controlledChecks": [
+    {
+      "gate": "spotless",
+      "exitCode": 1,
+      "evidence": "format violations"
+    },
+    {
+      "gate": "java-compilation",
+      "exitCode": 1,
+      "evidence": "COMPILATION ERROR"
+    },
+    {
+      "gate": "spotbugs",
+      "exitCode": 1,
+      "evidence": "NP_ALWAYS_NULL"
+    },
+    {
+      "gate": "findsecbugs",
+      "exitCode": 1,
+      "evidence": "WEAK_MESSAGE_DIGEST_MD5"
+    },
+    {
+      "gate": "pmd",
+      "exitCode": 1,
+      "evidence": "EmptyCatchBlock"
+    },
+    {
+      "gate": "cpd",
+      "exitCode": 1,
+      "evidence": "duplication"
+    },
+    {
+      "gate": "enforcer",
+      "exitCode": 1,
+      "evidence": "RequireMavenVersion"
+    },
+    {
+      "gate": "coverage",
+      "exitCode": 1,
+      "evidence": "coverage checks have not been met"
+    },
+    {
+      "gate": "pricing-package-coverage",
+      "exitCode": 1,
+      "evidence": "coverage checks have not been met"
+    },
+    {
+      "gate": "architecture",
+      "exitCode": 0,
+      "evidence": "Two regression tests assert violations from the real architecture rules"
+    },
+    {
+      "gate": "typed-eslint",
+      "exitCode": 1,
+      "evidence": "@typescript-eslint/no-floating-promises"
+    },
+    {
+      "gate": "eslint-warning-limit",
+      "exitCode": 1,
+      "evidence": "too many warnings"
+    },
+    {
+      "gate": "typescript",
+      "exitCode": 2,
+      "evidence": "TS2322"
+    },
+    {
+      "gate": "yaml",
+      "exitCode": 1,
+      "evidence": "key-duplicates"
+    },
+    {
+      "gate": "actionlint",
+      "exitCode": 1,
+      "evidence": "undefined variable"
+    },
+    {
+      "gate": "gitleaks",
+      "exitCode": 1,
+      "evidence": "Synthetic GitHub-format canary rejected; report redacted"
+    },
+    {
+      "gate": "osv",
+      "exitCode": 1,
+      "evidence": "GHSA-j288-q9x7-2f5v"
+    },
+    {
+      "gate": "npm-audit",
+      "exitCode": 1,
+      "evidence": "Known affected lodash lockfile rejected; no dependency code installed or executed"
+    }
+  ],
+  "limits": [
+    "Docker daemon unavailable; Docker image build and Testcontainers launch not executed locally",
+    "Remote GitHub Actions and main protection settings not modified/executed",
+    "Three existing exact Spring advisories remain unpatched; exceptions expire 2027-01-15"
+  ],
+  "exclusions": []
+}

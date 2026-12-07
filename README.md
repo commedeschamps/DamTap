@@ -116,3 +116,18 @@ Limiter локален одному экземпляру приложения. �
 развёртывания настройте клиентские квоты на доверенном ingress, сохранив серверные
 пределы; не включайте доверие к произвольным заголовкам клиента. Ограничения частоты
 не заменяют проверку покупателя и защиту OIDC-провайдера от массового создания аккаунтов.
+
+
+## Проверки качества
+
+Проверенные версии: Java 17, Maven Wrapper 3.9.9, Node.js 24. `make check` запускает
+repository checks, backend verify и frontend lint/typecheck/tests/build. Форматирование
+локально: `make format`; PostgreSQL-тесты: `make integration`; security scans: `make security`.
+CI не меняет исходники; lint warnings, статические нарушения, ошибки типов/тестов и
+согласованные coverage-пороги блокируют проверки.
+
+[Команды и покрытие](docs/engineering/CODE_QUALITY.md) ·
+[Политика CI и main Ruleset](docs/engineering/QUALITY_GATES.md) ·
+[Статический анализ и точные исключения](docs/engineering/STATIC_ANALYSIS.md) ·
+[Security scanning](docs/engineering/SECURITY_SCANNING.md) ·
+[Результаты внедрения](docs/engineering/REPORT.md).

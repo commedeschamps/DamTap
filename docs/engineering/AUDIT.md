@@ -1,0 +1,14 @@
+# Code quality audit — 2026-12-07
+
+Base: refactor/backend-foundation 0591654 (clean working tree); implementation branch: chore/code-quality-infrastructure. Existing backend refactoring, OIDC/ownership/body/locking tests, SQL catalogue behavior and static pricing are retained.
+
+Existing tools: Spotless 2.46.1 / Google Java Format 1.25.2; 10 ArchUnit rules; 46 ordinary backend tests; opt-in PostgreSQL/Flyway integration suite; runtime OSV scanner with three exact, expiring Spring advisory assessments; ESLint 9 flat config from Next 16.4.6 and TypeScript strict mode; frontend tests and build; separate backend/frontend workflows. No SpotBugs/FindSecBugs, PMD/CPD, Enforcer, coverage thresholds, typed ESLint, repository YAML/workflow/secret gate, or root quality command existed.
+
+Baseline: Java 17 Maven verify passed (46 tests and Spotless); ESLint passed; frontend tests passed (24). TypeScript and build failed because local node_modules/@types contained duplicate incomplete directories named `node 2`, `react 2`, etc. Build compiled application source before typechecking failed. This is an installation-state defect, not a verified source type defect: restore with npm ci and retest without weakening TypeScript. Baseline has no measured coverage; establish JaCoCo results before thresholds.
+
+Read AGENTS, README/PRODUCT, backend architecture/security/testing/development docs, pom/wrapper, frontend package/lock/ESLint/TS configs, workflows, ArchUnit and security/domain code. Skills catalog reviewed; React lint fixes follow vercel-react-best-practices, with no frontend redesign. No additional skills installed. Docker daemon unavailable; real local PostgreSQL 17 remains available for isolated database tests.
+
+Plan: preserve baseline mechanisms, add pinned analyzers with curated rules and documented method-level/framework exceptions, measure coverage, add enforceable module/domain boundaries, enable typed frontend checks and fix verified findings, add pinned repository/security tools and root commands, extend existing CI without duplicate integration runs, verify controlled failures, document actual reports/limits. No remote Ruleset/branch protection changes are authorized.
+
+
+Disposition: pinned SpotBugs/FindSecBugs, curated blocking PMD/CPD plus separate maintainability review, Enforcer and measured JaCoCo gates are implemented. Nineteen architecture rules preserve actual boundaries; meaningful tests cover DTO aliases, invalid domain values, cookie/unmapped-role auth and deterministic pricing. Typed ESLint rejects unsafe assertions/promises with no frontend exceptions; response/storage/DOM/select boundaries were fixed. Root tooling/CI, SHA pinning, YAML/actionlint/redacted Gitleaks and developer commands are present. Exact final results and controlled failure evidence are in REPORT.md; no remote Ruleset changes or remote CI/Docker success are claimed.

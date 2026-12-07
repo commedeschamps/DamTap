@@ -31,3 +31,6 @@ python3 scripts/audit-dependencies.py
 The scanner sends public Maven coordinates/versions to OSV, reports findings and exact time-limited reviewed exceptions, and fails on unreviewed/expired advisories or an incomplete response/network error. Review [SECURITY.md](SECURITY.md) and the generated target/dependency-audit.json. Build-plugin/test/container vulnerabilities are outside this particular runtime scan.
 
 Actual final counts, commands, environment and limitations are recorded in [REPORT.md](REPORT.md). Surefire/Failsafe XML and text reports are under backend/target; CI uploads them. Docker image build, container runtime and remote GitHub Actions were not verified locally because no Docker daemon was running. PostgreSQL semantics were verified independently using Homebrew PostgreSQL 17.10 in an isolated temporary cluster with random credentials.
+
+
+The 2026-12-07 quality-infrastructure extension adds blocking static analysis, 19 architecture rules, negative gate fixtures and separate ordinary/PostgreSQL JaCoCo reports with baseline-derived thresholds. Historical foundation counts above are retained in its dated report. Current commands/results and suppression policy are documented in [engineering quality](../engineering/CODE_QUALITY.md) and [engineering report](../engineering/REPORT.md).
