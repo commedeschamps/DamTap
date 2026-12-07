@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { motion } from "motion/react";
 import * as Popover from "@radix-ui/react-popover";
 import { navigationSpring } from "@/lib/motion";
@@ -15,32 +15,8 @@ type Props = { onFavorites: () => void; favoritesOnly: boolean; favoriteCount: n
 export default function Header({ onFavorites, favoritesOnly, favoriteCount }: Props) {
   const pathname = usePathname();
   const isCatalogue = pathname.startsWith("/offers");
-  const [activeSection, setActiveSection] = useState("home");
   const [menuOpen, setMenuOpen] = useState(false);
-
-  useEffect(() => {
-    let frame = 0;
-    function updateSection() {
-      frame = 0;
-      const marker = window.innerHeight * 0.45;
-      const about = document.getElementById("about");
-      const offers = document.getElementById("offers");
-      setActiveSection(about && about.getBoundingClientRect().top < marker ? "about" : offers && offers.getBoundingClientRect().top < marker ? "offers" : "home");
-    }
-    function onScroll() {
-      if (!frame) frame = window.requestAnimationFrame(updateSection);
-    }
-    updateSection();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      window.cancelAnimationFrame(frame);
-    };
-  }, []);
-
-  const mobileActive = isCatalogue ? (favoritesOnly ? "favorites" : "offers") : activeSection;
+  const mobileActive = isCatalogue ? (favoritesOnly ? "favorites" : "offers") : "home";
 
   return (
     <>
@@ -70,10 +46,10 @@ export default function Header({ onFavorites, favoritesOnly, favoriteCount }: Pr
         </div>
       </header>
       <nav className="mobile-nav" aria-label="Мобильная навигация">
-        <Link href="/" aria-label="Главная" aria-current={!isCatalogue && activeSection === "home" ? "location" : undefined}>{mobileActive === "home" && <motion.span className="mobile-nav-indicator" layoutId="mobile-nav-indicator" transition={navigationSpring} />}<Logo symbolOnly /><span>Главная</span></Link>
-        <Link href="/offers" aria-current={(isCatalogue || activeSection === "offers") && !favoritesOnly ? "page" : undefined}>{mobileActive === "offers" && <motion.span className="mobile-nav-indicator" layoutId="mobile-nav-indicator" transition={navigationSpring} />}<Utensils size={21} aria-hidden="true" /><span>Предложения</span></Link>
-        <button onClick={onFavorites} aria-pressed={favoritesOnly} aria-current={(isCatalogue || activeSection === "offers") && favoritesOnly ? "location" : undefined}>{mobileActive === "favorites" && <motion.span className="mobile-nav-indicator" layoutId="mobile-nav-indicator" transition={navigationSpring} />}<Heart size={21} aria-hidden="true" fill={favoritesOnly ? "currentColor" : "none"} /><span>Избранное{favoriteCount > 0 ? ` · ${favoriteCount}` : ""}</span></button>
-        <a href="#about" aria-current={!isCatalogue && activeSection === "about" ? "location" : undefined}>{mobileActive === "about" && <motion.span className="mobile-nav-indicator" layoutId="mobile-nav-indicator" transition={navigationSpring} />}<Info size={21} aria-hidden="true" /><span>О DamTap</span></a>
+        <Link href="/" aria-label="Главная" aria-current={!isCatalogue ? "page" : undefined}>{mobileActive === "home" && <motion.span className="mobile-nav-indicator" layoutId="mobile-nav-indicator" transition={navigationSpring} />}<Logo symbolOnly /><span>Главная</span></Link>
+        <Link href="/offers" aria-current={isCatalogue && !favoritesOnly ? "page" : undefined}>{mobileActive === "offers" && <motion.span className="mobile-nav-indicator" layoutId="mobile-nav-indicator" transition={navigationSpring} />}<Utensils size={23} aria-hidden="true" /><span>Каталог</span></Link>
+        <button onClick={onFavorites} aria-label={`Избранное: ${favoriteCount}`} aria-pressed={favoritesOnly} aria-current={isCatalogue && favoritesOnly ? "location" : undefined}>{mobileActive === "favorites" && <motion.span className="mobile-nav-indicator" layoutId="mobile-nav-indicator" transition={navigationSpring} />}<Heart size={23} aria-hidden="true" fill={favoritesOnly ? "currentColor" : "none"} /><span>Избранное</span>{favoriteCount > 0 && <span className="mobile-favorite-count" aria-hidden="true">{favoriteCount}</span>}</button>
+        <a href="#about"><Info size={23} aria-hidden="true" /><span>О DamTap</span></a>
       </nav>
     </>
   );
