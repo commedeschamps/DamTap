@@ -6,9 +6,9 @@ const nextConfig: NextConfig = {
   experimental: {
     agentUpgrade: "security",
   },
-  async rewrites() {
+  rewrites() {
     const backend = (process.env.BACKEND_URL || "http://127.0.0.1:8080").replace(/\/+$/, "");
-    return [{ source: "/api/:path*", destination: `${backend}/api/:path*` }];
+    return Promise.resolve([{ source: "/api/:path*", destination: `${backend}/api/:path*` }]);
   },
 };
 

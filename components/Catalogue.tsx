@@ -42,7 +42,12 @@ export default function Catalogue({ offers, initialNow }: { offers: Offer[]; ini
   const empty = catalogueEmptyState(offers, filters, favorites, now);
   const availableFavoriteCount = available.filter(offer => favorites.includes(offer.id)).length;
   const hasSearchFilters = filters.category !== "all" || !!filters.district || filters.max !== PRICE_LIMIT || filters.favorites || filters.soon;
-  const update = (value: Partial<CatalogueFilters>) => { void setFilters(value as Partial<typeof filters>); };
+  const update = (value: Partial<CatalogueFilters>) => {
+    const { category, ...rest } = value;
+    if (category === undefined) { void setFilters(rest); return; }
+    const parsedCategory = catalogueParsers.category.parse(category);
+    if (parsedCategory !== null) void setFilters({ ...rest, category: parsedCategory });
+  };
   const reset = () => { void setFilters({ q: null, category: null, district: null, max: null, sort: null, favorites: null, soon: null }); };
   const params = new URLSearchParams();
   if (filters.q) params.set("q", filters.q);
@@ -92,7 +97,7 @@ export default function Catalogue({ offers, initialNow }: { offers: Offer[]; ini
                 <div className="drawer-footer"><Drawer.Close className="button button-primary">Показать предложения · {results.length}</Drawer.Close></div>
               </Drawer.Content></Drawer.Portal>
             </Drawer.Root>
-            <div className="catalogue-sort" data-active={filters.sort !== "recommended"}><SelectControl label="Сортировка" triggerLabel={`Сортировка: ${sortOptions.find(option => option.value === filters.sort)?.label}`} value={filters.sort} onValueChange={sort => update({ sort: sort as CatalogueFilters["sort"] })} options={sortOptions} icon={<ArrowDownUp size={18} />} /></div>
+            <div className="catalogue-sort" data-active={filters.sort !== "recommended"}><SelectControl label="Сортировка" triggerLabel={`Сортировка: ${sortOptions.find(option => option.value === filters.sort)?.label}`} value={filters.sort} onValueChange={sort => update({ sort })} options={sortOptions} icon={<ArrowDownUp size={18} />} /></div>
             <div className="view-switch" aria-label="Вид предложений"><Hint label="Показать карточки"><button aria-label="Список предложений" aria-pressed={filters.view === "list"} onClick={() => void setFilters({ view: "list" })}>{filters.view === "list" && <motion.span className="view-switch-indicator" layoutId="catalogue-view-indicator" transition={layoutTransition} />}<LayoutGrid size={19} /></button></Hint><Hint label="Посмотреть на карте"><button aria-label="Предложения на карте" aria-pressed={filters.view === "map"} onClick={() => void setFilters({ view: "map" })}>{filters.view === "map" && <motion.span className="view-switch-indicator" layoutId="catalogue-view-indicator" transition={layoutTransition} />}<Map size={19} /></button></Hint></div>
             <button className="mobile-view-toggle" aria-label={filters.view === "map" ? "Показать карточки" : "Показать карту"} onClick={() => void setFilters({ view: filters.view === "map" ? "list" : "map" })}>{filters.view === "map" ? <LayoutGrid size={19} aria-hidden="true" /> : <Map size={19} aria-hidden="true" />}</button>
           </div>

@@ -66,7 +66,7 @@ export default function OfferSearch({ offers, query, hasFilters, onSearch }: Pro
           <button className="button button-primary" type="submit">Найти</button>
         </form>
       </Popover.Anchor>
-      <Popover.Portal><Popover.Content className="offer-search-popover" side="bottom" align="start" sideOffset={8} collisionPadding={16} onOpenAutoFocus={event => event.preventDefault()} onCloseAutoFocus={event => event.preventDefault()} onInteractOutside={event => { if (anchor.current?.contains(event.target as Node)) event.preventDefault(); }} aria-label="Подсказки поиска">
+      <Popover.Portal><Popover.Content className="offer-search-popover" side="bottom" align="start" sideOffset={8} collisionPadding={16} onOpenAutoFocus={event => event.preventDefault()} onCloseAutoFocus={event => event.preventDefault()} onInteractOutside={event => { if (event.target instanceof Node && anchor.current?.contains(event.target)) event.preventDefault(); }} aria-label="Подсказки поиска">
         <Command.List className="command-results" label="Подсказки поиска">
           <Command.Item value="search-query" onSelect={() => select(value.trim())} className="command-search-all"><Search size={18} aria-hidden="true" /><span>{normalized ? `Искать «${value.trim()}»` : hasFilters ? "Показать предложения с этими фильтрами" : "Показать все предложения"}</span><ArrowUpLeft size={16} aria-hidden="true" /></Command.Item>
           {!normalized && history.length > 0 && <Command.Group heading="Недавние запросы">{history.map(query => <Command.Item key={query} value={`history-${query}`} onSelect={() => select(query)} className="command-recent"><History size={18} aria-hidden="true" /><span>{query}</span><ArrowUpLeft size={16} aria-hidden="true" /></Command.Item>)}</Command.Group>}

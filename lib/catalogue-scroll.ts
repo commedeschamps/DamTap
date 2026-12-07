@@ -15,14 +15,15 @@ export function canonicalCataloguePath(path: string) {
 
 export function readCataloguePosition(raw: string | null, now: number): CataloguePosition | null {
   try {
-    const value = JSON.parse(raw ?? "null") as Partial<CataloguePosition> | null;
-    if (!value || typeof value.path !== "string" || canonicalCataloguePath(value.path) !== value.path ||
+    const value: unknown = JSON.parse(raw ?? "null");
+    if (!value || typeof value !== "object" || !("path" in value) || !("offerId" in value) ||
+      !("scrollY" in value) || !("cardTop" in value) || !("width" in value) || !("savedAt" in value) || typeof value.path !== "string" || canonicalCataloguePath(value.path) !== value.path ||
       typeof value.offerId !== "string" || !value.offerId || value.offerId.length > 100 ||
       typeof value.scrollY !== "number" || !Number.isFinite(value.scrollY) || value.scrollY < 0 ||
       !(value.cardTop === null || typeof value.cardTop === "number" && Number.isFinite(value.cardTop)) ||
       typeof value.width !== "number" || !Number.isFinite(value.width) || value.width <= 0 ||
       typeof value.savedAt !== "number" || !Number.isFinite(value.savedAt) || value.savedAt > now || now - value.savedAt > lifetime) return null;
-    return value as CataloguePosition;
+    return { path: value.path, offerId: value.offerId, scrollY: value.scrollY, cardTop: value.cardTop, width: value.width, savedAt: value.savedAt };
   } catch { return null; }
 }
 
