@@ -1,0 +1,5 @@
+title = "DamTap secret scanning"
+[extend]
+useDefault = true
+# No blanket fixture/source exclusions. Any future allowlist needs exact location,
+# technical evidence and a review/expiry recorded in SECURITY_SCANNING.md.

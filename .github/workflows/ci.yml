@@ -2,35 +2,79 @@ name: DamTap Frontend CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, refactor/backend-foundation, chore/code-quality-infrastructure]
   pull_request:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '25 4 * * 1'
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   frontend-checks:
     name: Lint and production build
     runs-on: ubuntu-latest
     timeout-minutes: 15
-
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
-
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
-          cache: 'npm'
-
-      - name: Install dependencies
+          cache: npm
+      - name: Install locked dependencies
         run: npm ci
-
-      - name: Run ESLint
-        run: npm run lint
-
+      - name: Prepare report directory
+        run: mkdir -p .cache/quality
+      - name: Run ESLint without warnings
+        run: npm run lint -- --format json --output-file .cache/quality/eslint.json
+      - name: Type check application and generated route types
+        run: npm run typecheck
+      - name: Test frontend behavior
+        run: npm run test:ci --silent > .cache/quality/frontend-tests.xml
       - name: Build Next.js application
         run: npm run build
+      - name: Audit npm dependencies
+        run: npm audit --audit-level=info
+      - name: Ensure checks did not modify source
+        run: git diff --exit-code
+      - name: Upload frontend reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: frontend-quality
+          include-hidden-files: true
+          path: |
+            .cache/quality/eslint.json
+            .cache/quality/frontend-tests.xml
+  repository-checks:
+    name: Repository security and workflow checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check YAML, workflows and non-ignored working files for secrets
+        run: python3 scripts/quality.py repository
+      - name: Scan full Git history with redaction
+        run: python3 scripts/quality.py secrets-history
+      - name: Ensure checks did not modify source
+        run: git diff --exit-code
+      - name: Upload redacted secret-scan reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: repository-security
+          include-hidden-files: true
+          path: .cache/quality/gitleaks-*.json
