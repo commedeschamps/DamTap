@@ -8,9 +8,9 @@ export const catalogueCategories: { id: OfferCategory; label: string; image?: st
   { id: "soups", label: "Супы", image: "/images/food/tom-yum.webp" },
   { id: "sushi", label: "Роллы", image: "/images/food/sushi-rolls.webp" },
   { id: "salads", label: "Салаты", image: "/images/food/vegetable-quinoa-salad.webp" },
-  { id: "fruits", label: "Фрукты и овощи" }, { id: "dairy", label: "Молочные продукты" },
-  { id: "meat", label: "Мясо и рыба" }, { id: "groceries", label: "Бакалея" },
-  { id: "drinks", label: "Напитки" },
+  { id: "fruits", label: "Фрукты и овощи", image: "/images/food/seasonal-fruit-box.webp" }, { id: "dairy", label: "Молочные продукты", image: "/images/food/yogurt-cottage-cheese-set.webp" },
+  { id: "meat", label: "Мясо и рыба", image: "/images/food/beef-dinner-set.webp" }, { id: "groceries", label: "Бакалея", image: "/images/food/pantry-groceries-set.webp" },
+  { id: "drinks", label: "Напитки", image: "/images/food/fruit-juice-set.webp" },
 ];
 export const sortOptions: { value: OfferSort; label: string; description: string }[] = [
   { value: "recommended", label: "По умолчанию", description: "При поиске — сначала самые близкие совпадения" },
