@@ -16,8 +16,8 @@ backend:
 	cd backend && ./mvnw -B -ntp $(MAVEN_ARGS) clean verify
 
 frontend:
-	npm run lint
 	npm run typecheck
+	npm run lint
 	npm test
 	npm run build
 
@@ -30,8 +30,8 @@ format:
 
 lint: repository
 	cd backend && ./mvnw -B -ntp $(MAVEN_ARGS) compile spotless:check spotbugs:check pmd:check pmd:cpd-check
-	npm run lint
 	npm run typecheck
+	npm run lint
 
 test:
 	cd backend && ./mvnw -B -ntp $(MAVEN_ARGS) test
