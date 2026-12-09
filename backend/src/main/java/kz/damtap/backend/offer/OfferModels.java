@@ -23,13 +23,47 @@ public final class OfferModels {
       @NotNull Instant pickupStartsAt,
       @NotBlank @Size(max = 1000) String pickupInstructions,
       @NotNull @Min(0) @Max(10000) Integer quantityLeft,
-      @NotNull @Size(max = 20) List<@NotBlank @Size(max = 80) String> allergens) {
+      @NotNull @Size(max = 20) List<@NotBlank @Size(max = 80) String> allergens,
+      @Min(1) @Max(1_000_000) Integer minimumPrice) {
     public OfferInput {
       // Preserve nulls for Bean Validation while preventing caller-owned list mutations.
       allergens =
           allergens == null
               ? null
               : java.util.Collections.unmodifiableList(new java.util.ArrayList<>(allergens));
+    }
+
+    public OfferInput(
+        String title,
+        String venue,
+        String category,
+        String district,
+        String address,
+        String image,
+        Double distanceKm,
+        Integer price,
+        Integer oldPrice,
+        Instant endsAt,
+        Instant pickupStartsAt,
+        String pickupInstructions,
+        Integer quantityLeft,
+        List<String> allergens) {
+      this(
+          title,
+          venue,
+          category,
+          district,
+          address,
+          image,
+          distanceKm,
+          price,
+          oldPrice,
+          endsAt,
+          pickupStartsAt,
+          pickupInstructions,
+          quantityLeft,
+          allergens,
+          null);
     }
   }
 

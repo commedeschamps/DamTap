@@ -63,8 +63,11 @@ public class Offer {
   protected Offer() {}
 
   public Offer(String id, OfferInput input, Instant now) {
+    int effectiveMinimum = input.minimumPrice() == null ? input.price() : input.minimumPrice();
     if (input.price() < 1
         || input.oldPrice() < input.price()
+        || effectiveMinimum < 1
+        || effectiveMinimum > input.price()
         || input.price() > 1_000_000
         || input.oldPrice() > 1_000_000
         || input.quantityLeft() < 0
@@ -82,7 +85,7 @@ public class Offer {
     price = input.price();
     oldPrice = input.oldPrice();
     initialMarketplacePrice = price;
-    minimumPrice = price; // Static pricing until a partner-approved floor and policy are designed.
+    minimumPrice = effectiveMinimum;
     initialQuantity = input.quantityLeft();
     endsAt = input.endsAt();
     pickupStartsAt = input.pickupStartsAt();
@@ -179,6 +182,7 @@ public class Offer {
             : java.util.OptionalInt.of(initialMarketplacePrice),
         price,
         minimumPrice == null ? price : minimumPrice,
+        pickupStartsAt,
         endsAt,
         initialQuantity == null
             ? java.util.OptionalInt.empty()

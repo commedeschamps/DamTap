@@ -58,6 +58,9 @@ public class OfferService {
     if (input.oldPrice() < input.price()) {
       throw error(HttpStatus.BAD_REQUEST, "Старая цена не может быть ниже новой.");
     }
+    if (input.minimumPrice() != null && input.minimumPrice() > input.price()) {
+      throw error(HttpStatus.BAD_REQUEST, "Минимальная цена не может быть выше цены предложения.");
+    }
     if (!input.endsAt().isAfter(clock.instant())
         || !input.pickupStartsAt().isBefore(input.endsAt())) {
       throw error(HttpStatus.BAD_REQUEST, "Проверьте начало и окончание выдачи.");

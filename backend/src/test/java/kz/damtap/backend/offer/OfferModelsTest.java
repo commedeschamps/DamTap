@@ -137,4 +137,78 @@ class OfferModelsTest {
     assertThatThrownBy(() -> new Offer("bad", invalidWindow, original.pickupStartsAt()))
         .isInstanceOf(IllegalArgumentException.class);
   }
+
+  @Test
+  void optionalMinimumPriceDefaultsToPriceAndValidatesBounds() {
+    var original = input(List.of());
+    Instant now = original.pickupStartsAt();
+
+    var defaulted = new Offer("default-floor", original, now);
+    assertThat(defaulted.pricingContext().minimumPrice()).isEqualTo(750);
+
+    var explicitInput =
+        new OfferModels.OfferInput(
+            original.title(),
+            original.venue(),
+            original.category(),
+            original.district(),
+            original.address(),
+            original.image(),
+            1.0,
+            750,
+            1500,
+            original.endsAt(),
+            now,
+            "Pickup",
+            3,
+            List.of(),
+            500);
+    var explicit = new Offer("explicit-floor", explicitInput, now);
+    assertThat(explicit.pricingContext().minimumPrice()).isEqualTo(500);
+
+    try (var factory = Validation.buildDefaultValidatorFactory()) {
+      var validator = factory.getValidator();
+      var zeroMinimum =
+          new OfferModels.OfferInput(
+              original.title(),
+              original.venue(),
+              original.category(),
+              original.district(),
+              original.address(),
+              original.image(),
+              1.0,
+              750,
+              1500,
+              original.endsAt(),
+              now,
+              "Pickup",
+              3,
+              List.of(),
+              0);
+      assertThat(validator.validate(zeroMinimum))
+          .anyMatch(v -> v.getPropertyPath().toString().equals("minimumPrice"));
+    }
+
+    for (int invalidMin : new int[] {0, 751}) {
+      var invalid =
+          new OfferModels.OfferInput(
+              original.title(),
+              original.venue(),
+              original.category(),
+              original.district(),
+              original.address(),
+              original.image(),
+              1.0,
+              750,
+              1500,
+              original.endsAt(),
+              now,
+              "Pickup",
+              3,
+              List.of(),
+              invalidMin);
+      assertThatThrownBy(() -> new Offer("bad-floor", invalid, now))
+          .isInstanceOf(IllegalArgumentException.class);
+    }
+  }
 }
