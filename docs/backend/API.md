@@ -8,8 +8,11 @@ Base `/api`. UTF-8 JSON, ISO-8601 timestamps, string identifiers, whole KZT pric
 | GET | /offers | public | 200 OfferView[] (legacy, unbounded) |
 | GET | /v2/offers | public | 200 PageResponse<OfferView> |
 | GET | /offers/{id} | public | 200 OfferView; expired detail remains readable |
+| GET | /reservations | owner bearer JWT | 200 ReservationView[] |
 | POST | /reservations | verified bearer JWT | 201 ReservationView, Location header |
 | GET | /reservations/{uuid} | owner bearer JWT | 200 ReservationView; 404 for missing/other owner |
+| POST | /reservations/{uuid}/cancel | owner bearer JWT | 200 ReservationView (`CANCELLED`, restores stock) |
+| POST | /admin/reservations/{uuid}/pickup | X-Admin-Key | 200 ReservationView (`PICKED_UP`) |
 | POST | /partner-applications | bearer JWT + matching verified email | 201 PartnerReceipt (repeat returns same receipt) |
 | POST | /admin/offers | X-Admin-Key | 201 OfferView, Location header |
 | POST | /admin/offers/{id}/pricing | X-Admin-Key | 200 OfferView (records OfferPriceHistory) |
@@ -21,7 +24,7 @@ Catalogue query: `q` up to 200 characters (literal case-insensitive substring ov
 
 Paged routes add `page` (zero-based, 0..100000; default 0) and `size` (1..100; default 20). Envelope: `{"items":[],"page":0,"size":20,"totalElements":0}`. Arrays are deliberately retained for compatibility; migrate clients to v2 before retiring them. Concurrent writes/expiry can affect count and results at read-committed isolation; these are catalogue pages, not inventory guarantees.
 
-Reservation input: `{"offerId":"1","quantity":1}`. Unknown fields, including client price, are rejected. Response fields: id, offerId, title, venue, address, quantity, unitPrice, totalPrice, quantityLeft, pickupStartsAt, endsAt, createdAt. Quantity is requested as 1..10 for compatibility, but cumulative per-customer quota is 3; stock/expiry errors take precedence as before. Price is authoritative server data and is snapshotted on creation. Current venue/address/remaining-stock values are read from the offer; only confirmed unit price is historical.
+Reservation input: `{"offerId":"1","quantity":1}`. Unknown fields, including client price, are rejected. Response fields: id, offerId, title, venue, address, quantity, unitPrice, totalPrice, quantityLeft, pickupStartsAt, endsAt, createdAt, status (`ACTIVE`, `CANCELLED`, `PICKED_UP`), cancelledAt, pickedUpAt. Quantity is requested as 1..10 for compatibility, but cumulative active/picked-up per-customer quota is 3; cancelling an `ACTIVE` reservation before `endsAt` under the offer row lock sets `CANCELLED`, restores reserved portions back into `quantityLeft`, and frees the customer's quota. Stock/expiry errors take precedence as before. Price is authoritative server data and is snapshotted on creation. Current venue/address/remaining-stock values are read from the offer; only confirmed unit price is historical.
 
 Partner input: venue (1..100 nonblank), email (valid, up to 254). Receipt includes only id and createdAt. Admin view adds venue/email. A verified email does not prove business ownership. Offer input fields and limits are documented in generated OpenAPI; `POST /api/admin/offers` also accepts optional `minimumPrice` (`1..price`, defaulting to `price`), and `app.pricing.strategy` (`static` by default, or `dynamic` for time-and-inventory markdown) controls reservation price calculation and live `OfferView.price` quotes in catalogue/detail responses (expired or sold-out detail responses retain their stored price). `POST /api/admin/offers/{id}/pricing` updates base `price` and optional `minimumPrice` under the offer row lock and records an immutable audit entry in `offer_price_history` readable via `GET /api/admin/offers/{id}/price-history`. The image path accepts only local `/images/<filename>` or `/images/food/<filename>` raster assets. No remote URL, arbitrary folder or path traversal is accepted.
 

@@ -22,7 +22,10 @@ public final class ReservationModels {
       int quantityLeft,
       Instant pickupStartsAt,
       Instant endsAt,
-      Instant createdAt) {
+      Instant createdAt,
+      String status,
+      Instant cancelledAt,
+      Instant pickedUpAt) {
     static ReservationView from(Reservation reservation) {
       Offer offer = reservation.offer();
       return new ReservationView(
@@ -37,7 +40,10 @@ public final class ReservationModels {
           offer.quantityLeft(),
           offer.pickupStartsAt(),
           offer.endsAt(),
-          reservation.createdAt());
+          reservation.createdAt(),
+          reservation.status().name(),
+          reservation.cancelledAt(),
+          reservation.pickedUpAt());
     }
   }
 }

@@ -23,7 +23,7 @@
     <!-- Informational endpoint inventory, not a defect. Admin/verified-email checks have behavioral tests. -->
     <Match><Class name="kz.damtap.backend.partner.PartnerController"/><Method name="~(apply|partnerApplications|page)"/><Bug pattern="SPRING_ENDPOINT"/></Match>
     <!-- Informational endpoint inventory. Signature/ownership/stock/price behavior is tested on HTTP and PostgreSQL. -->
-    <Match><Class name="kz.damtap.backend.reservation.ReservationController"/><Method name="~(reserve|reservation)"/><Bug pattern="SPRING_ENDPOINT"/></Match>
+    <Match><Class name="kz.damtap.backend.reservation.ReservationController"/><Method name="~(reserve|reservation|list|cancel|markPickedUp)"/><Bug pattern="SPRING_ENDPOINT"/></Match>
     <!-- Intentional public static compatibility health endpoint; detailed monitoring remains disabled. -->
     <Match><Class name="kz.damtap.backend.shared.HealthController"/><Method name="health"/><Bug pattern="SPRING_ENDPOINT"/></Match>
 </FindBugsFilter>
