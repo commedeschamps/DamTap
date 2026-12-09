@@ -11,7 +11,8 @@ class PricingServiceTest {
   private final Clock clock = Clock.fixed(now, ZoneOffset.UTC);
 
   private PricingContext context(Instant end, int stock) {
-    return new PricingContext(1500, OptionalInt.of(750), 750, 500, end, OptionalInt.of(3), stock);
+    return new PricingContext(
+        1500, OptionalInt.of(750), 750, 500, now.minusSeconds(60), end, OptionalInt.of(3), stock);
   }
 
   @Test
@@ -46,11 +47,32 @@ class PricingServiceTest {
   void legacyHistoryMayStayUnknownButAmountsMustBeValid() {
     var legacy =
         new PricingContext(
-            1500, OptionalInt.empty(), 750, 750, now.plusSeconds(60), OptionalInt.empty(), 3);
+            1500,
+            OptionalInt.empty(),
+            750,
+            750,
+            now.minusSeconds(60),
+            now.plusSeconds(60),
+            OptionalInt.empty(),
+            3);
     assertThat(new PricingService(new StaticPricingStrategy(), clock).quote(legacy).unitPrice())
         .isEqualTo(750);
     assertThatThrownBy(
-            () -> new PricingContext(100, OptionalInt.empty(), -1, 0, now, OptionalInt.empty(), 1))
+            () ->
+                new PricingContext(
+                    100,
+                    OptionalInt.empty(),
+                    -1,
+                    0,
+                    now.minusSeconds(60),
+                    now,
+                    OptionalInt.empty(),
+                    1))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(
+            () ->
+                new PricingContext(
+                    100, OptionalInt.empty(), 100, 50, now, now, OptionalInt.empty(), 1))
         .isInstanceOf(IllegalArgumentException.class);
   }
 

@@ -9,6 +9,7 @@ public record PricingContext(
     OptionalInt initialMarketplacePrice,
     int currentPrice,
     int minimumPrice,
+    Instant pickupStartsAt,
     Instant endsAt,
     OptionalInt initialInventory,
     int remainingInventory) {
@@ -20,7 +21,10 @@ public record PricingContext(
         || minimumPrice > currentPrice
         || remainingInventory < 0)
       throw new IllegalArgumentException("Invalid server pricing context");
+    java.util.Objects.requireNonNull(pickupStartsAt);
     java.util.Objects.requireNonNull(endsAt);
+    if (!pickupStartsAt.isBefore(endsAt))
+      throw new IllegalArgumentException("Invalid pickup window");
     java.util.Objects.requireNonNull(initialMarketplacePrice);
     java.util.Objects.requireNonNull(initialInventory);
     if (initialMarketplacePrice.isPresent()
