@@ -211,4 +211,50 @@ class OfferModelsTest {
           .isInstanceOf(IllegalArgumentException.class);
     }
   }
+
+  @Test
+  void offerPricingUpdatesAndHistoryEntriesEnforceBounds() {
+    var original = input(List.of());
+    Instant now = original.pickupStartsAt();
+    var offer = new Offer("priced", original, now);
+
+    offer.updatePricing(650, 450);
+    assertThat(offer.price()).isEqualTo(650);
+    assertThat(offer.effectiveMinimumPrice()).isEqualTo(450);
+
+    assertThatThrownBy(() -> offer.updatePricing(0, 1))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> offer.updatePricing(1501, 450))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> offer.updatePricing(650, 0))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> offer.updatePricing(650, 651))
+        .isInstanceOf(IllegalArgumentException.class);
+
+    var entry =
+        OfferPriceHistory.record(
+            "priced", 750, 650, 750, 450, "dynamic-markdown-v1", "Вечерняя уценка", now);
+    assertThat(entry.id()).isNotNull();
+    assertThat(entry.offerId()).isEqualTo("priced");
+    assertThat(entry.previousPrice()).isEqualTo(750);
+    assertThat(entry.newPrice()).isEqualTo(650);
+    assertThat(entry.previousMinimumPrice()).isEqualTo(750);
+    assertThat(entry.newMinimumPrice()).isEqualTo(450);
+    assertThat(entry.strategy()).isEqualTo("dynamic-markdown-v1");
+    assertThat(entry.reason()).isEqualTo("Вечерняя уценка");
+    assertThat(entry.recordedAt()).isEqualTo(now);
+
+    assertThatThrownBy(
+            () -> OfferPriceHistory.record(" ", 750, 650, 750, 450, "static", "reason", now))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(
+            () -> OfferPriceHistory.record("priced", 750, 650, 750, 450, " ", "reason", now))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(
+            () -> OfferPriceHistory.record("priced", 750, 650, 750, 450, "static", " ", now))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(
+            () -> OfferPriceHistory.record("priced", 750, 650, 750, 651, "static", "reason", now))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
 }

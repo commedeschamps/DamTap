@@ -55,6 +55,12 @@ class PostgresIntegrationIT extends ApiIntegrationTest {
                 jdbc.update(
                     "insert into offer_allergens(offer_id,allergen_order,allergen) values ('missing',0,'test')"))
         .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+    assertThatThrownBy(
+            () ->
+                jdbc.update(
+                    "insert into offer_price_history(id,offer_id,previous_price,new_price,previous_minimum_price,new_minimum_price,strategy,reason,recorded_at) "
+                        + "values (gen_random_uuid(),'pg-test',750,700,750,701,'static','bad',now())"))
+        .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
     assertThat(offers.findById("pg-test").orElseThrow().quantityLeft()).isEqualTo(3);
   }
 
@@ -104,7 +110,7 @@ class PostgresIntegrationIT extends ApiIntegrationTest {
               .defaultSchema(schema)
               .locations("classpath:db/migration/postgresql")
               .load();
-      assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(1);
+      assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(2);
       upgraded.validate();
       assertThat(
               jdbc.queryForObject(

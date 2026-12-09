@@ -92,4 +92,51 @@ class PricingServiceTest {
                 .unitPrice())
         .isEqualTo(1500);
   }
+
+  @Test
+  void effectivePriceReflectsActiveQuoteRetainsStoredPriceWhenInactiveAndReportsStrategyName() {
+    var dynamic = new DynamicMarkdownPricingStrategy();
+    var service = new PricingService(dynamic, clock);
+    var active =
+        new PricingContext(
+            2000,
+            OptionalInt.of(1000),
+            1000,
+            500,
+            now.minusSeconds(190 * 60),
+            now.plusSeconds(50 * 60),
+            OptionalInt.of(4),
+            4);
+    assertThat(service.effectivePrice(active)).isEqualTo(600);
+    assertThat(service.strategyName()).isEqualTo("dynamic-markdown-v1");
+
+    var expired =
+        new PricingContext(
+            2000,
+            OptionalInt.of(1000),
+            1000,
+            500,
+            now.minusSeconds(100),
+            now,
+            OptionalInt.of(4),
+            4);
+    assertThat(service.effectivePrice(expired)).isEqualTo(1000);
+
+    var soldOut =
+        new PricingContext(
+            2000,
+            OptionalInt.of(1000),
+            1000,
+            500,
+            now.minusSeconds(100),
+            now.plusSeconds(100),
+            OptionalInt.of(4),
+            0);
+    assertThat(service.effectivePrice(soldOut)).isEqualTo(1000);
+
+    assertThat(new PricingService(new StaticPricingStrategy(), clock).strategyName())
+        .isEqualTo("static");
+    assertThat(new PricingService((input, time) -> input.currentPrice(), clock).strategyName())
+        .isEqualTo("custom");
+  }
 }

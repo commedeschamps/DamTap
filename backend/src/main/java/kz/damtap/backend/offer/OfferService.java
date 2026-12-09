@@ -5,6 +5,7 @@ import static kz.damtap.backend.shared.BusinessErrors.*;
 import java.time.Clock;
 import java.util.*;
 import kz.damtap.backend.offer.OfferModels.*;
+import kz.damtap.backend.pricing.PricingService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,18 +16,27 @@ public class OfferService {
   private static final Set<String> CATEGORIES =
       Set.of("all", "ready", "bakery", "fruits", "dairy", "meat", "groceries", "drinks");
   private final OfferRepository offers;
+  private final OfferPriceHistoryRepository priceHistory;
+  private final PricingService pricing;
   private final Clock clock;
   private final OfferCatalogue catalogue;
 
-  public OfferService(OfferRepository offers, Clock clock, OfferCatalogue catalogue) {
+  public OfferService(
+      OfferRepository offers,
+      OfferPriceHistoryRepository priceHistory,
+      PricingService pricing,
+      Clock clock,
+      OfferCatalogue catalogue) {
     this.offers = offers;
+    this.priceHistory = priceHistory;
+    this.pricing = pricing;
     this.clock = clock;
     this.catalogue = catalogue;
   }
 
   public List<OfferView> offers(String query, String category, String sort) {
     validateFilters(category, sort);
-    return catalogue.search(query, category, sort, null).stream().map(OfferView::from).toList();
+    return catalogue.search(query, category, sort, null).stream().map(this::toView).toList();
   }
 
   public kz.damtap.backend.shared.PageResponse<OfferView> page(
@@ -34,7 +44,7 @@ public class OfferService {
     validateFilters(category, sort);
     var request = org.springframework.data.domain.PageRequest.of(page, size);
     var items =
-        catalogue.search(query, category, sort, request).stream().map(OfferView::from).toList();
+        catalogue.search(query, category, sort, request).stream().map(this::toView).toList();
     return new kz.damtap.backend.shared.PageResponse<>(
         items, page, size, catalogue.count(query, category));
   }
@@ -47,7 +57,7 @@ public class OfferService {
   }
 
   public OfferView offer(String id) {
-    return OfferView.from(
+    return toView(
         offers
             .findById(id)
             .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Предложение не найдено.")));
@@ -65,8 +75,50 @@ public class OfferService {
         || !input.pickupStartsAt().isBefore(input.endsAt())) {
       throw error(HttpStatus.BAD_REQUEST, "Проверьте начало и окончание выдачи.");
     }
-    return OfferView.from(
-        offers.save(new Offer(UUID.randomUUID().toString(), input, clock.instant())));
+    return toView(offers.save(new Offer(UUID.randomUUID().toString(), input, clock.instant())));
+  }
+
+  @Transactional
+  public OfferView updatePricing(String id, OfferPriceUpdate input) {
+    Offer offer =
+        offers
+            .findForReservation(id)
+            .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Предложение не найдено."));
+    int previousPrice = offer.price();
+    int previousMin = offer.effectiveMinimumPrice();
+    int newPrice = input.price();
+    int newMin = input.minimumPrice() == null ? previousMin : input.minimumPrice();
+    if (newPrice > offer.oldPrice()) {
+      throw error(HttpStatus.BAD_REQUEST, "Цена предложения не может быть выше старой цены.");
+    }
+    if (newMin > newPrice) {
+      throw error(HttpStatus.BAD_REQUEST, "Минимальная цена не может быть выше цены предложения.");
+    }
+    offer.updatePricing(newPrice, newMin);
+    priceHistory.save(
+        OfferPriceHistory.record(
+            offer.id(),
+            previousPrice,
+            newPrice,
+            previousMin,
+            newMin,
+            pricing.strategyName(),
+            input.reason().strip(),
+            clock.instant()));
+    return toView(offer);
+  }
+
+  public List<OfferPriceHistoryView> priceHistory(String id) {
+    if (!offers.existsById(id)) {
+      throw error(HttpStatus.NOT_FOUND, "Предложение не найдено.");
+    }
+    return priceHistory.findByOfferIdOrderByRecordedAtDescIdDesc(id).stream()
+        .map(OfferPriceHistoryView::from)
+        .toList();
+  }
+
+  private OfferView toView(Offer offer) {
+    return OfferView.from(offer, pricing.effectivePrice(offer.pricingContext()));
   }
 
   // Requires the caller's write transaction; lock lives until its commit/rollback.

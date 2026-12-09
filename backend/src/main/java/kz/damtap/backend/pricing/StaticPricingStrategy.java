@@ -10,4 +10,9 @@ final class StaticPricingStrategy implements PricingStrategy {
   public int unitPrice(PricingContext context, Instant evaluatedAt) {
     return context.currentPrice();
   }
+
+  @Override
+  public String name() {
+    return "static";
+  }
 }

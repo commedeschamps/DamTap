@@ -151,6 +151,22 @@ public class Offer {
     return quantityLeft;
   }
 
+  public int effectiveMinimumPrice() {
+    return minimumPrice == null ? price : minimumPrice;
+  }
+
+  public void updatePricing(int newPrice, int newMinimumPrice) {
+    if (newPrice < 1
+        || newPrice > 1_000_000
+        || newPrice > oldPrice
+        || newMinimumPrice < 1
+        || newMinimumPrice > newPrice) {
+      throw new IllegalArgumentException("Invalid offer pricing bounds");
+    }
+    this.price = newPrice;
+    this.minimumPrice = newMinimumPrice;
+  }
+
   public Instant createdAt() {
     return createdAt;
   }

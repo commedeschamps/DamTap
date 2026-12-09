@@ -19,7 +19,7 @@
     <!-- Stateless bearer/header-key authentication, no cookie authentication. Anonymous/cookie-only writes fail closed; revisit before adding cookie auth. -->
     <Match><Class name="kz.damtap.backend.security.CustomerSecurity"/><Method name="disableCsrfForBearerAuthentication"/><Bug pattern="SPRING_CSRF_PROTECTION_DISABLED"/></Match>
     <!-- Informational endpoint inventory, not a defect. Routes are documented via OpenAPI; auth/validation gates remain enabled. -->
-    <Match><Class name="kz.damtap.backend.offer.OfferController"/><Method name="~(offers|offer|page|createOffer)"/><Bug pattern="SPRING_ENDPOINT"/></Match>
+    <Match><Class name="kz.damtap.backend.offer.OfferController"/><Method name="~(offers|offer|page|createOffer|updatePricing|priceHistory)"/><Bug pattern="SPRING_ENDPOINT"/></Match>
     <!-- Informational endpoint inventory, not a defect. Admin/verified-email checks have behavioral tests. -->
     <Match><Class name="kz.damtap.backend.partner.PartnerController"/><Method name="~(apply|partnerApplications|page)"/><Bug pattern="SPRING_ENDPOINT"/></Match>
     <!-- Informational endpoint inventory. Signature/ownership/stock/price behavior is tested on HTTP and PostgreSQL. -->

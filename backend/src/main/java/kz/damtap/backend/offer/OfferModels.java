@@ -88,7 +88,7 @@ public final class OfferModels {
       allergens = List.copyOf(allergens);
     }
 
-    static OfferView from(Offer offer) {
+    static OfferView from(Offer offer, int effectivePrice) {
       return new OfferView(
           offer.id(),
           offer.title(),
@@ -98,13 +98,42 @@ public final class OfferModels {
           offer.address(),
           offer.image(),
           offer.distanceKm(),
-          offer.price(),
+          effectivePrice,
           offer.oldPrice(),
           offer.endsAt(),
           offer.pickupStartsAt(),
           offer.pickupInstructions(),
           offer.quantityLeft(),
           List.copyOf(offer.allergens()));
+    }
+  }
+
+  public record OfferPriceUpdate(
+      @NotNull @Min(1) @Max(1_000_000) Integer price,
+      @Min(1) @Max(1_000_000) Integer minimumPrice,
+      @NotBlank @Size(max = 200) String reason) {}
+
+  public record OfferPriceHistoryView(
+      java.util.UUID id,
+      String offerId,
+      int previousPrice,
+      int newPrice,
+      int previousMinimumPrice,
+      int newMinimumPrice,
+      String strategy,
+      String reason,
+      Instant recordedAt) {
+    static OfferPriceHistoryView from(OfferPriceHistory entry) {
+      return new OfferPriceHistoryView(
+          entry.id(),
+          entry.offerId(),
+          entry.previousPrice(),
+          entry.newPrice(),
+          entry.previousMinimumPrice(),
+          entry.newMinimumPrice(),
+          entry.strategy(),
+          entry.reason(),
+          entry.recordedAt());
     }
   }
 }
