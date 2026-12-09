@@ -35,10 +35,10 @@ jobs:
         run: npm ci
       - name: Prepare report directory
         run: mkdir -p .cache/quality
-      - name: Run ESLint without warnings
-        run: npm run lint -- --format json --output-file .cache/quality/eslint.json
       - name: Type check application and generated route types
         run: npm run typecheck
+      - name: Run ESLint without warnings
+        run: npm run lint -- --format json --output-file .cache/quality/eslint.json
       - name: Test frontend behavior
         run: npm run test:ci --silent > .cache/quality/frontend-tests.xml
       - name: Build Next.js application
