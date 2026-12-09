@@ -28,12 +28,13 @@ export default function HomeExperience({ offers, initialNow }: { offers: Offer[]
   useDemoRefresh(offers, now);
   const available = offers.filter(offer => Date.parse(offer.endsAt) > now && offer.quantityLeft > 0);
   const returnFocus = useRef<HTMLElement | null>(null);
+  const featured = sort === "recommended" ? available.toReversed() : sortOffers(available, sort);
   return <>
     <Header onFavorites={() => router.push("/offers?favorites=true")} favoritesOnly={false} favoriteCount={favorites.length} />
     <main id="main">
       <Hero query={query} onQueryChange={setQuery} onSearch={() => { remember(query); router.push(`/offers${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ""}`); }} />
       <CategoryRow offers={available} selected="all" onSelect={category => router.push(`/offers${category === "all" ? "" : `?category=${category}`}`)} />
-      <OfferStrip offers={sortOffers(available, sort).slice(0, 6)} referenceNow={now} totalCount={available.length} sort={sort} onSort={setSort} favoriteIds={favorites} onFavorite={favorite} />
+      <OfferStrip offers={featured.slice(0, 6)} referenceNow={now} totalCount={available.length} sort={sort} onSort={setSort} favoriteIds={favorites} onFavorite={favorite} />
       <HowItWorks /><BusinessBanner onPartner={() => { returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setBusinessOpen(true); }} />
     </main><Footer />
     <Dialog.Root open={businessOpen} onOpenChange={setBusinessOpen}><Dialog.Portal><Dialog.Overlay className="filter-overlay" /><Dialog.Content className="business-dialog" onCloseAutoFocus={event => { event.preventDefault(); returnFocus.current?.focus(); }}>

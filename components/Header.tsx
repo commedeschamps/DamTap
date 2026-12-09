@@ -36,11 +36,12 @@ export default function Header({ onFavorites, favoritesOnly, favoriteCount }: Pr
           </Popover.Root>
           <span className="header-city"><MapPin size={18} aria-hidden="true" />Астана</span>
           <div className="header-actions">
-            <a className="icon-button search-link" href={pathname === "/offers" ? "#catalogue-search" : isCatalogue ? "/offers#catalogue-search" : "#food-search"} onClick={event => {
+            <Link className="icon-button search-link" href={favoritesOnly && favoriteCount === 0 ? "/offers#catalogue-search" : pathname === "/offers" ? "#catalogue-search" : isCatalogue ? "/offers#catalogue-search" : "#food-search"} onClick={event => {
+              if (favoritesOnly && favoriteCount === 0) return;
               if (pathname !== "/offers" && pathname !== "/") return;
               const input = document.querySelector<HTMLInputElement>(pathname === "/" ? "#food-search" : "#catalogue-search input");
               if (input) { event.preventDefault(); input.focus(); input.scrollIntoView({ block: "center" }); }
-            }} aria-label="Поиск продуктов"><Search aria-hidden="true" /></a>
+            }} aria-label="Поиск продуктов"><Search aria-hidden="true" /></Link>
             <button className="icon-button favorites-control" onClick={onFavorites} aria-label={`Избранное: ${favoriteCount}`} aria-pressed={favoritesOnly}><Heart aria-hidden="true" fill={favoritesOnly ? "currentColor" : "none"} />{favoriteCount > 0 && <span className="favorite-count">{favoriteCount}</span>}</button>
           </div>
         </div>

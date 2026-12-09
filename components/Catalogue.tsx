@@ -2,6 +2,8 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import Image from "next/image";
+import favoritesArt from "@/public/images/step-3.webp";
 import { Drawer } from "vaul";
 import { useQueryStates } from "nuqs";
 import { AnimatePresence, motion } from "motion/react";
@@ -33,6 +35,7 @@ export default function Catalogue({ offers, initialNow }: { offers: Offer[]; ini
   const [filters, setFilters] = useQueryStates(catalogueParsers, { history: "push", shallow: true });
   const [favorites, toggleFavorite] = useFavorites(offers);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const firstFavorite = filters.favorites && favorites.length === 0;
   const now = useOfferClock(initialNow, offers);
   useDemoRefresh(offers, now);
   const available = offers.filter(offer => Date.parse(offer.endsAt) > now && offer.quantityLeft > 0);
@@ -72,9 +75,10 @@ export default function Catalogue({ offers, initialNow }: { offers: Offer[]; ini
 
   return <>
     <Header onFavorites={() => update({ favorites: !filters.favorites })} favoritesOnly={filters.favorites} favoriteCount={favorites.length} />
-    <main id="main" className="catalogue-page page-container">
+    <main id="main" className={`catalogue-page page-container${firstFavorite ? " catalogue-first-favorite" : ""}`}>
       <nav className="breadcrumbs" aria-label="Хлебные крошки"><Link href="/">Главная</Link><span aria-hidden="true">/</span><span aria-current="page">Предложения</span></nav>
       <div className="catalogue-heading"><div><h1>{filters.favorites ? "Ваше избранное" : "Вкусное в Астане"}</h1><p>{filters.favorites ? "Сохранённые блюда, к которым хочется вернуться." : "Любимые блюда по приятной цене. Выбирайте и забирайте сами."}</p></div><span className="catalogue-location"><MapPin size={18} aria-hidden="true" />Астана · самовывоз</span></div>
+      {!firstFavorite && <>
       <OfferSearch offers={suggestions} query={filters.q} hasFilters={hasSearchFilters} onSearch={q => update({ q })} />
       <CatalogueCategories offers={categoryOffers} selected={filters.category} onSelect={category => update({ category })} />
       <div className="quick-filters" aria-label="Быстрые фильтры">
@@ -82,10 +86,11 @@ export default function Catalogue({ offers, initialNow }: { offers: Offer[]; ini
         <button aria-pressed={filters.soon} onClick={() => update({ soon: !filters.soon })}>Закончатся за 2 часа</button>
         <button className="quick-favorites" aria-pressed={filters.favorites} onClick={() => update({ favorites: !filters.favorites })}><Heart size={16} aria-hidden="true" />Избранное</button>
       </div>
+      </>}
       <div className="catalogue-layout">
-        <aside className="catalogue-sidebar" aria-label="Фильтры предложений"><h2><SlidersHorizontal size={18} aria-hidden="true" />Фильтры</h2>{panel}</aside>
+        {!firstFavorite && <aside className="catalogue-sidebar" aria-label="Фильтры предложений"><h2><SlidersHorizontal size={18} aria-hidden="true" />Фильтры</h2>{panel}</aside>}
         <section className="catalogue-results" aria-labelledby="catalogue-results-title">
-          <div className="catalogue-toolbar">
+          {firstFavorite ? <h2 id="catalogue-results-title" className="sr-only">Избранные предложения</h2> : <div className="catalogue-toolbar">
             <h2 id="catalogue-results-title" className="result-count" tabIndex={-1}><span role="status" aria-atomic="true">Найдено: <AnimatedNumber value={results.length} /></span></h2>
             <Drawer.Root open={drawerOpen} onOpenChange={setDrawerOpen} handleOnly shouldScaleBackground={false}>
               <Drawer.Trigger className="button button-outline mobile-filter-trigger"><SlidersHorizontal size={18} />Фильтры{chips.length > 0 ? ` · ${chips.length}` : ""}</Drawer.Trigger>
@@ -100,11 +105,11 @@ export default function Catalogue({ offers, initialNow }: { offers: Offer[]; ini
             <div className="catalogue-sort" data-active={filters.sort !== "recommended"}><SelectControl label="Сортировка" triggerLabel={`Сортировка: ${sortOptions.find(option => option.value === filters.sort)?.label}`} value={filters.sort} onValueChange={sort => update({ sort })} options={sortOptions} icon={<ArrowDownUp size={18} />} /></div>
             <div className="view-switch" aria-label="Вид предложений"><Hint label="Показать карточки"><button aria-label="Список предложений" aria-pressed={filters.view === "list"} onClick={() => void setFilters({ view: "list" })}>{filters.view === "list" && <motion.span className="view-switch-indicator" layoutId="catalogue-view-indicator" transition={layoutTransition} />}<LayoutGrid size={19} /></button></Hint><Hint label="Посмотреть на карте"><button aria-label="Предложения на карте" aria-pressed={filters.view === "map"} onClick={() => void setFilters({ view: "map" })}>{filters.view === "map" && <motion.span className="view-switch-indicator" layoutId="catalogue-view-indicator" transition={layoutTransition} />}<Map size={19} /></button></Hint></div>
             <button className="mobile-view-toggle" aria-label={filters.view === "map" ? "Показать карточки" : "Показать карту"} onClick={() => void setFilters({ view: filters.view === "map" ? "list" : "map" })}>{filters.view === "map" ? <LayoutGrid size={19} aria-hidden="true" /> : <Map size={19} aria-hidden="true" />}</button>
-          </div>
-          {chips.length > 0 && <div className="active-filters" aria-label="Применённые фильтры"><AnimatePresence initial={false} mode="popLayout">{chips.map(chip => <FilterChip key={chip.key} label={chip.label} onRemove={chip.clear} />)}</AnimatePresence><button className="text-link clear-filters" onClick={reset}>Сбросить все</button></div>}
-          <p className="demo-note catalogue-demo-note"><span>Демо-каталог.</span> Цены, адреса и наличие — примеры. Заказ недоступен.</p>
-          {filters.favorites && <p className="favorites-note">Сохранено: {favorites.length} · Доступно: {availableFavoriteCount}. {favorites.length > availableFavoriteCount && "Остальные — в архиве ниже. "}Избранное хранится только в этом браузере.</p>}
-          {results.length === 0 ? <div className={`catalogue-empty${filters.favorites && favorites.length ? " catalogue-empty-with-archive" : ""}`}>{filters.favorites ? <Heart size={32} aria-hidden="true" /> : <SearchX size={32} aria-hidden="true" />}<h3>{empty.title}</h3><p>{empty.description}</p>{!available.length && <RefreshDemoButton />}{empty.action && (empty.action === "filters" || available.length > 0) && <button className="button button-primary" onClick={empty.action === "filters" ? () => update({ q: "", category: "all", district: "", max: PRICE_LIMIT, soon: false }) : reset}>{empty.action === "filters" ? "Сбросить фильтры избранного" : "Посмотреть все предложения"}</button>}</div> : filters.view === "map" ? <OfferMap offers={results} hrefFor={hrefFor} /> :
+          </div>}
+          {!firstFavorite && chips.length > 0 && <div className="active-filters" aria-label="Применённые фильтры"><AnimatePresence initial={false} mode="popLayout">{chips.map(chip => <FilterChip key={chip.key} label={chip.label} onRemove={chip.clear} />)}</AnimatePresence><button className="text-link clear-filters" onClick={reset}>Сбросить все</button></div>}
+          {!firstFavorite && <p className="demo-note catalogue-demo-note"><span>Демо-каталог.</span> Цены, адреса и наличие — примеры. Заказ недоступен.</p>}
+          {filters.favorites && !firstFavorite && <p className="favorites-note">Сохранено: {favorites.length} · Доступно: {availableFavoriteCount}. {favorites.length > availableFavoriteCount && "Остальные — в архиве ниже. "}Избранное хранится только в этом браузере.</p>}
+          {results.length === 0 ? <div className={`catalogue-empty${filters.favorites && favorites.length ? " catalogue-empty-with-archive" : ""}`}>{filters.favorites && favorites.length === 0 ? <Image className="empty-favorites-art" src={favoritesArt} alt="" width={180} height={120} sizes="180px" /> : filters.favorites ? <Heart size={32} aria-hidden="true" /> : <SearchX size={32} aria-hidden="true" />}<h3>{empty.title}</h3><p>{empty.description}</p>{!available.length && <RefreshDemoButton />}{empty.action && (empty.action === "filters" || available.length > 0) && <button className="button button-primary" onClick={empty.action === "filters" ? () => update({ q: "", category: "all", district: "", max: PRICE_LIMIT, soon: false }) : reset}>{empty.action === "filters" ? "Сбросить фильтры избранного" : "Посмотреть все предложения"}</button>}</div> : filters.view === "map" ? <OfferMap offers={results} hrefFor={hrefFor} /> :
             <div className="catalogue-grid"><AnimatePresence initial={false} mode="popLayout">{results.map(offer => <CatalogueCard key={offer.id} offer={offer} referenceNow={now} favorite={favorites.includes(offer.id)} onFavorite={() => toggleFavorite(offer.id)} href={hrefFor(offer)} />)}</AnimatePresence></div>}
           {filters.favorites && <FavoritesArchive offers={offers} favoriteIds={favorites} now={now} hrefFor={hrefFor} onRemove={toggleFavorite} />}
         </section>

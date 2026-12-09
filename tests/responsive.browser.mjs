@@ -9,7 +9,7 @@ const output = new URL('../output/playwright/', import.meta.url);
 const viewports = [[320, 568], [360, 800], [375, 812], [390, 844], [430, 932], [768, 1024], [1024, 768], [1440, 900]];
 
 async function ready(page) {
-  await page.locator('main').waitFor();
+  await page.locator('main#main').waitFor();
   await page.evaluate(() => document.fonts.ready);
   if (await page.locator('[role="timer"]').count()) {
     await page.waitForFunction(() => !document.querySelector('[role="timer"]').textContent.includes('--'));
@@ -21,6 +21,8 @@ async function overflow(page) {
 async function screenshot(page, name) {
   // Scroll through lazy illustrations before the full-page capture.
   for (const image of await page.locator('main img').all()) {
+    const inViewHorizontally = await image.evaluate(img => { const rect = img.getBoundingClientRect(); return rect.right > 0 && rect.left < window.innerWidth; });
+    if (!inViewHorizontally) continue;
     await image.evaluate(img => window.scrollTo(0, img.getBoundingClientRect().top + window.scrollY));
     await image.evaluate(img => img.decode());
   }
@@ -84,7 +86,7 @@ test('responsive marketplace in the rendered browser', { timeout: 240_000 }, asy
           assert.ok(bottom.y >= 64 && bottom.y + bottom.height <= nav.y + 1, 'Focused footer link is above fixed navigation');
         }
         // Every category remains reachable through the horizontal scroller.
-        const lastCategory = page.getByRole('button', { name: 'Салаты 1 предложение', exact: true });
+        const lastCategory = page.getByRole('button', { name: 'Напитки 2 предложения', exact: true });
         await lastCategory.scrollIntoViewIfNeeded();
         await lastCategory.focus();
         await overflow(page);
@@ -126,9 +128,9 @@ test('responsive marketplace in the rendered browser', { timeout: 240_000 }, asy
       assert.equal(await page.getByRole('button', { name: 'Сохранить в избранное', exact: true }).getAttribute('aria-pressed'), 'false');
       await page.goto(origin);
       await ready(page);
-      await page.getByRole('button', { name: 'Выпечка 3 предложения', exact: true }).click();
+      await page.getByRole('button', { name: 'Выпечка 4 предложения', exact: true }).click();
       await page.waitForURL(url => url.searchParams.get('category') === 'bakery');
-      await page.waitForFunction(() => document.querySelectorAll('.catalogue-grid .offer-card').length === 3);
+      await page.waitForFunction(() => document.querySelectorAll('.catalogue-grid .offer-card').length === 4);
       await overflow(page);
       await page.goto(`${origin}/offers`);
       await ready(page);
@@ -184,6 +186,77 @@ test('responsive marketplace in the rendered browser', { timeout: 240_000 }, asy
       await overflow(page);
       await currentNav(page, '/');
     });
+    await t.test('new examples are discoverable and generated-photo badges are absent', async () => {
+      await page.goto(`${origin}/offers`);
+      await ready(page);
+      assert.equal(await page.locator('.catalogue-grid .offer-card').count(), 20);
+      assert.equal(await page.getByText('ИИ-фото', { exact: true }).count(), 0);
+      assert.equal(await page.locator('.catalogue-grid .image-caption').count(), 0);
+      await page.goto(`${origin}/offers/15`);
+      await page.getByRole('heading', { name: 'Молочный набор для завтрака', exact: true }).waitFor();
+      await overflow(page);
+    });
+    await t.test('route content animates without moving navigation and honors reduced motion', async () => {
+      await page.goto(origin);
+      await ready(page);
+      assert.equal(await page.locator('main#main').evaluate(el => getComputedStyle(el).animationName), 'none');
+      const animated = await browser.newContext({ reducedMotion: 'no-preference', viewport: { width: 430, height: 932 } });
+      const animatedPage = await animated.newPage();
+      try {
+        await animatedPage.goto(`${origin}/offers`);
+        await ready(animatedPage);
+        assert.equal(await animatedPage.locator('main#main').evaluate(el => getComputedStyle(el).animationName), 'route-content-enter');
+        assert.equal(await animatedPage.locator('.mobile-nav').evaluate(el => getComputedStyle(el).animationName), 'none');
+        const link = animatedPage.locator('.catalogue-grid h3 a').first();
+        await link.click();
+        await animatedPage.locator('.detail-summary').waitFor();
+        assert.equal(await animatedPage.locator('main#main').evaluate(el => getComputedStyle(el).animationName), 'route-content-enter');
+        await animatedPage.getByRole('link', { name: 'К предложениям', exact: true }).click();
+        await animatedPage.locator('.catalogue-grid').waitFor();
+        await overflow(animatedPage);
+      } finally { await animated.close(); }
+    });
+    await t.test('category rail controls and active category stay reachable', async () => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(origin);
+      await ready(page);
+      const rail = page.getByRole('navigation', { name: 'Категории продуктов', exact: true });
+      await page.getByRole('button', { name: 'Следующие категории', exact: true }).click();
+      assert.ok(await rail.evaluate(el => el.scrollLeft > 0));
+      await page.getByRole('button', { name: 'Предыдущие категории', exact: true }).click();
+      assert.equal(await rail.evaluate(el => el.scrollLeft), 0);
+      await page.setViewportSize({ width: 430, height: 932 });
+      await page.goto(`${origin}/offers?category=drinks`);
+      await ready(page);
+      const categories = page.getByRole('navigation', { name: 'Категории предложений', exact: true });
+      const selected = categories.locator('[aria-pressed="true"]');
+      const selectedBounds = await selected.boundingBox();
+      const railBounds = await categories.boundingBox();
+      assert.ok(selectedBounds.x >= railBounds.x - 1 && selectedBounds.x + selectedBounds.width <= railBounds.x + railBounds.width + 1);
+      await overflow(page);
+    });
+    await t.test('card actions preserve filters and show actual low stock', async () => {
+      await page.goto(`${origin}/offers?category=bakery&max=1000`);
+      await ready(page);
+      const card = page.locator('.catalogue-grid .offer-card').first();
+      await card.locator('.offer-open').click();
+      await page.locator('.detail-summary').waitFor();
+      assert.ok(new URL(page.url()).searchParams.get('returnTo').includes('category=bakery'));
+      await page.getByRole('link', { name: 'К предложениям', exact: true }).click();
+      await page.locator('.catalogue-grid').waitFor();
+      assert.equal(new URL(page.url()).searchParams.get('max'), '1000');
+      await page.goto(origin);
+      await ready(page);
+      await page.goto(`${origin}/offers`);
+      await ready(page);
+      assert.equal(await page.locator('#offer-4 .card-stock').innerText(), 'Осталось 2 порции');
+      await page.goto(origin);
+      await ready(page);
+      await page.getByRole('link', { name: 'Открыть каталог', exact: true }).click();
+      await page.locator('.catalogue-grid').waitFor();
+      assert.equal(await page.locator('.catalogue-grid .offer-card').count(), 20);
+      await overflow(page);
+    });
     await t.test('long Russian and Kazakh content reflows without clipping', async () => {
       await page.goto(origin);
       await ready(page);
@@ -201,7 +274,12 @@ test('responsive marketplace in the rendered browser', { timeout: 240_000 }, asy
       await currentNav(page, null);
       assert.equal(await page.locator('.catalogue-grid .offer-card').count(), 0);
       await overflow(page);
+      assert.equal(await page.locator('.catalogue-toolbar').count(), 0);
+      assert.equal(await page.locator('.catalogue-search').count(), 0);
       await screenshot(page, 'after-empty-favorites-320.png');
+      await page.getByRole('link', { name: 'Поиск продуктов', exact: true }).click();
+      await page.locator('.catalogue-grid').waitFor();
+      assert.equal(new URL(page.url()).searchParams.has('favorites'), false);
       for (const path of ['/missing-page', '/offers/missing-offer']) {
         await page.goto(origin + path);
         await page.getByRole('heading', { level: 1 }).waitFor();
