@@ -257,4 +257,21 @@ class OfferModelsTest {
             () -> OfferPriceHistory.record("priced", 750, 650, 750, 651, "static", "reason", now))
         .isInstanceOf(IllegalArgumentException.class);
   }
+
+  @Test
+  void offerRestoreRevertsReservedInventoryWithinInitialBounds() {
+    var original = input(List.of());
+    Instant now = original.pickupStartsAt();
+    var offer = new Offer("restore-offer", original, now);
+
+    offer.reserve(2, now);
+    assertThat(offer.quantityLeft()).isEqualTo(1);
+
+    offer.restore(2);
+    assertThat(offer.quantityLeft()).isEqualTo(3);
+
+    assertThatThrownBy(() -> offer.restore(0)).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> offer.restore(1)).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> offer.restore(10000)).isInstanceOf(IllegalArgumentException.class);
+  }
 }

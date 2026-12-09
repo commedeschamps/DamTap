@@ -61,6 +61,12 @@ class PostgresIntegrationIT extends ApiIntegrationTest {
                     "insert into offer_price_history(id,offer_id,previous_price,new_price,previous_minimum_price,new_minimum_price,strategy,reason,recorded_at) "
                         + "values (gen_random_uuid(),'pg-test',750,700,750,701,'static','bad',now())"))
         .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+    assertThatThrownBy(
+            () ->
+                jdbc.update(
+                    "insert into reservations(id,offer_id,customer_id,quantity,unit_price,created_at,status,cancelled_at,picked_up_at) "
+                        + "values (gen_random_uuid(),'pg-test','c1',1,750,now(),'CANCELLED',null,null)"))
+        .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
     assertThat(offers.findById("pg-test").orElseThrow().quantityLeft()).isEqualTo(3);
   }
 
@@ -110,7 +116,7 @@ class PostgresIntegrationIT extends ApiIntegrationTest {
               .defaultSchema(schema)
               .locations("classpath:db/migration/postgresql")
               .load();
-      assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(2);
+      assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(3);
       upgraded.validate();
       assertThat(
               jdbc.queryForObject(
@@ -156,6 +162,41 @@ class PostgresIntegrationIT extends ApiIntegrationTest {
       assertThat(results).filteredOn(code -> code == 409).hasSize(9);
       assertThat(reservations.count()).isEqualTo(3);
       assertThat(offers.findById("pg-test").orElseThrow().quantityLeft()).isZero();
+    } finally {
+      pool.shutdownNow();
+    }
+  }
+
+  @Test
+  void concurrentCancellationsRestoreStockExactlyOnce() throws Exception {
+    seed();
+    var created =
+        service.reserve(new ReservationModels.ReservationInput("pg-test", 2), "cancel-customer");
+    java.util.UUID reservationId = java.util.UUID.fromString(created.id());
+    var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+    var start = new java.util.concurrent.CountDownLatch(1);
+    var attempts = new java.util.ArrayList<java.util.concurrent.Future<Integer>>();
+    try {
+      for (int i = 0; i < 2; i++) {
+        attempts.add(
+            pool.submit(
+                () -> {
+                  if (!start.await(5, java.util.concurrent.TimeUnit.SECONDS))
+                    throw new IllegalStateException("start timeout");
+                  try {
+                    service.cancel(reservationId, "cancel-customer");
+                    return 200;
+                  } catch (org.springframework.web.server.ResponseStatusException failure) {
+                    return failure.getStatusCode().value();
+                  }
+                }));
+      }
+      start.countDown();
+      var results = new java.util.ArrayList<Integer>();
+      for (var attempt : attempts)
+        results.add(attempt.get(15, java.util.concurrent.TimeUnit.SECONDS));
+      assertThat(results).containsExactlyInAnyOrder(200, 409);
+      assertThat(offers.findById("pg-test").orElseThrow().quantityLeft()).isEqualTo(3);
     } finally {
       pool.shutdownNow();
     }

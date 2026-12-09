@@ -190,6 +190,14 @@ public class Offer {
     quantityLeft -= quantity;
   }
 
+  public void restore(int quantity) {
+    if (quantity < 1 || quantityLeft + quantity > 10000)
+      throw new IllegalArgumentException("Invalid restored quantity");
+    if (initialQuantity != null && quantityLeft + quantity > initialQuantity)
+      throw new IllegalArgumentException("Restored quantity exceeds initial inventory");
+    quantityLeft += quantity;
+  }
+
   public kz.damtap.backend.pricing.PricingContext pricingContext() {
     return new kz.damtap.backend.pricing.PricingContext(
         oldPrice,
