@@ -13,6 +13,11 @@ final class DynamicMarkdownPricingStrategy implements PricingStrategy {
   private static final int ROUNDING_STEP_KZT = 10;
 
   @Override
+  public String name() {
+    return "dynamic-markdown-v1";
+  }
+
+  @Override
   public int unitPrice(PricingContext context, Instant evaluatedAt) {
     if (context.currentPrice() == context.minimumPrice()
         || !evaluatedAt.isAfter(context.pickupStartsAt())) {

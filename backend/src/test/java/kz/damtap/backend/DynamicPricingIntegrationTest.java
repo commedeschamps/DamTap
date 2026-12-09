@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import kz.damtap.backend.offer.OfferPriceHistoryRepository;
 import kz.damtap.backend.offer.OfferRepository;
 import kz.damtap.backend.reservation.ReservationRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,11 +36,13 @@ class DynamicPricingIntegrationTest {
   @Autowired MockMvc mvc;
   @Autowired ObjectMapper mapper;
   @Autowired OfferRepository offers;
+  @Autowired OfferPriceHistoryRepository priceHistory;
   @Autowired ReservationRepository reservations;
 
   @BeforeEach
   void reset() {
     reservations.deleteAll();
+    priceHistory.deleteAll();
     offers.deleteAll();
   }
 
@@ -48,6 +51,16 @@ class DynamicPricingIntegrationTest {
     Instant now = Instant.now();
     String offerId =
         createOffer(1000, 2000, 500, 4, now.minusSeconds(11_400), now.plusSeconds(3_000));
+
+    mvc.perform(get("/api/offers"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[0].price").value(600));
+    mvc.perform(get("/api/v2/offers"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items[0].price").value(600));
+    mvc.perform(get("/api/offers/" + offerId))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.price").value(600));
 
     String firstJson =
         mvc.perform(
@@ -64,6 +77,10 @@ class DynamicPricingIntegrationTest {
             .getContentAsString();
     String firstId = mapper.readTree(firstJson).get("id").asText();
 
+    mvc.perform(get("/api/offers/" + offerId))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.price").value(700));
+
     mvc.perform(
             post("/api/reservations")
                 .with(jwt().jwt(j -> j.subject("customer-2")))
@@ -78,6 +95,79 @@ class DynamicPricingIntegrationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.unitPrice").value(600))
         .andExpect(jsonPath("$.totalPrice").value(1200));
+  }
+
+  @Test
+  void adminPricingUpdateLocksOfferRecordsHistoryAndPreservesSnapshots() throws Exception {
+    Instant now = Instant.now();
+    String offerId =
+        createOffer(1000, 2000, 500, 4, now.minusSeconds(11_400), now.plusSeconds(3_000));
+
+    String reservationJson =
+        mvc.perform(
+                post("/api/reservations")
+                    .with(jwt().jwt(j -> j.subject("customer-1")))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"offerId\":\"" + offerId + "\",\"quantity\":1}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.unitPrice").value(600))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String reservationId = mapper.readTree(reservationJson).get("id").asText();
+
+    mvc.perform(
+            post("/api/admin/offers/" + offerId + "/pricing")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"price\":900,\"minimumPrice\":400,\"reason\":\"Late evening floor\"}"))
+        .andExpect(status().isUnauthorized());
+
+    mvc.perform(
+            post("/api/admin/offers/" + offerId + "/pricing")
+                .header("X-Admin-Key", KEY)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"price\":2500,\"minimumPrice\":400,\"reason\":\"Too high\"}"))
+        .andExpect(status().isBadRequest());
+
+    mvc.perform(
+            post("/api/admin/offers/" + offerId + "/pricing")
+                .header("X-Admin-Key", KEY)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"price\":900,\"minimumPrice\":950,\"reason\":\"Invalid floor\"}"))
+        .andExpect(status().isBadRequest());
+
+    mvc.perform(
+            post("/api/admin/offers/" + offerId + "/pricing")
+                .header("X-Admin-Key", KEY)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"price\":900,\"minimumPrice\":400,\"reason\":\"Late evening markdown floor\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.price").value(550));
+
+    mvc.perform(get("/api/admin/offers/" + offerId + "/price-history").header("X-Admin-Key", KEY))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[0].offerId").value(offerId))
+        .andExpect(jsonPath("$[0].previousPrice").value(1000))
+        .andExpect(jsonPath("$[0].newPrice").value(900))
+        .andExpect(jsonPath("$[0].previousMinimumPrice").value(500))
+        .andExpect(jsonPath("$[0].newMinimumPrice").value(400))
+        .andExpect(jsonPath("$[0].strategy").value("dynamic-markdown-v1"))
+        .andExpect(jsonPath("$[0].reason").value("Late evening markdown floor"));
+
+    mvc.perform(
+            get("/api/reservations/" + reservationId).with(jwt().jwt(j -> j.subject("customer-1"))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.unitPrice").value(600));
+
+    mvc.perform(
+            post("/api/admin/offers/missing-id/pricing")
+                .header("X-Admin-Key", KEY)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"price\":900,\"reason\":\"Missing\"}"))
+        .andExpect(status().isNotFound());
+    mvc.perform(get("/api/admin/offers/missing-id/price-history").header("X-Admin-Key", KEY))
+        .andExpect(status().isNotFound());
   }
 
   @Test
