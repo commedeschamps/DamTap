@@ -1,3 +1,40 @@
+# Frontend Foundation & API Integration — 9 December 2026
+
+The frontend now reads Spring Boot data. Start the backend before using the UI;
+API failures show retry states, without a mock fallback. Authentication/reservations
+remain unavailable. Development seed venues and stock are unverified examples.
+
+`npm run dev` starts only Next.js. Keep the backend terminal running as well:
+frontend on port 3000 and Spring Boot on port 8080 must both be available. If Spring
+is stopped, the interface shows an error; restarting only Next.js does not restore
+the catalogue. After starting Spring, use “Повторить загрузку” or reload the page.
+
+```sh
+npm ci
+# Terminal 1, Java 17; creates a fresh in-memory development dataset explicitly:
+cd backend
+SEED_DEMO=true DB_URL='jdbc:h2:mem:damtap-dev;DB_CLOSE_DELAY=-1' ./mvnw spring-boot:run
+# Terminal 2, repository root:
+BACKEND_URL=http://127.0.0.1:8080 npm run dev
+# Production build/start also require BACKEND_URL (trusted service origin).
+```
+
+On macOS select Java 17 with `export JAVA_HOME=$(/usr/libexec/java_home -v 17)`.
+PostgreSQL/prod configuration and OIDC requirements remain in [backend development](docs/backend/DEVELOPMENT.md).
+Do not point test runners at a user database. Seeds only run on an empty dev database;
+restarting never renews stock or deadlines.
+
+```sh
+BACKEND_URL=http://127.0.0.1:18080 make check
+# Above creates production frontend/backend builds for this isolated browser harness:
+npm run test:integration
+make integration # real disposable PostgreSQL, see backend testing documentation
+```
+
+[Engineering report](docs/frontend/REPORT.md) · [Architecture](docs/frontend/ARCHITECTURE.md) ·
+[API and freshness](docs/frontend/API_INTEGRATION.md) · [Testing](docs/frontend/TESTING.md).
+The earlier implementation notes below describe the pre-integration prototype.
+
 # DamTap
 
 DamTap — маркетплейс еды по выгодным ценам в Астане. Находите блюда по вкусу,
