@@ -67,4 +67,22 @@ class OfferController {
     OfferView result = service.createOffer(input);
     return ResponseEntity.created(URI.create("/api/offers/" + result.id())).body(result);
   }
+
+  @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "adminKey")
+  @PostMapping("/admin/offers/{id}/pricing")
+  OfferView updatePricing(
+      @PathVariable String id,
+      @Valid @RequestBody OfferPriceUpdate input,
+      @RequestHeader(value = "X-Admin-Key", required = false) String key) {
+    admin.require(key);
+    return service.updatePricing(id, input);
+  }
+
+  @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "adminKey")
+  @GetMapping("/admin/offers/{id}/price-history")
+  List<OfferPriceHistoryView> priceHistory(
+      @PathVariable String id, @RequestHeader(value = "X-Admin-Key", required = false) String key) {
+    admin.require(key);
+    return service.priceHistory(id);
+  }
 }

@@ -50,14 +50,16 @@ late completion. Details revalidate the RSC route after 60 seconds while visible
 on focus/visibility if overdue. No per-card requests. API outages replace cards with
 retry state; timestamps are never renewed. Counts are snapshots, not reservations.
 
-PricingService now supplies active listing/detail prices, as it already did for
-reservations. Current tree contains only StaticPricingStrategy; there is no
-DynamicMarkdownPricingStrategy or configuration switch to enable. No algorithm or
-global policy was added. SQL price/discount sorting/filtering currently uses stored
-price and matches that static strategy. A future dynamic strategy must align SQL
-filter/order and effective price before enabling it; do not enable an arbitrary
-replacement and assume this contract remains correct. Expired/sold-out details show
-last stored price because no purchasable quote exists.
+PricingService supplies listing/detail prices through `effectivePrice`, as it does
+for reservation quotes. Integrating main on 2026-12-10 adds its existing
+DynamicMarkdownPricingStrategy and price audit history. `PRICING_STRATEGY=static`
+remains the default; `dynamic` opts into the existing time/inventory strategy.
+No pricing algorithm was introduced or changed by conflict resolution.
+SQL price/discount ordering and maxPrice predicates still use stored base prices;
+this inherited limitation must be addressed before claiming effective-price budget
+or ordering semantics under the dynamic strategy. Default static behavior is aligned.
+Expired/sold-out details retain stored prices, without attempting a purchase quote.
+Admin pricing updates retain locking and immutable price-history records.
 
 V2 also includes `districts`: distinct districts across all currently active offers,
 independent of the current result page or selected filters. District controls use

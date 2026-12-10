@@ -125,11 +125,12 @@ server-wide suggestion search is not approximated by one loaded page. Existing a
 provenance is supported, but merchant-supplied provenance/venue verification needs a
 future persistent contract. Arbitrary loaded photos do not become verified food.
 
-Blocked by absent implementation: DynamicMarkdownPricingStrategy/configuration does
-not exist in this actual tree. No switch can enable it. Do not invent instructions
-or add an algorithm in this phase. Future dynamic policy must align SQL price-based
-filters/order with effective prices before enabling it. Current static quotes agree
-with SQL predicates. Expired rows display last stored price, not a purchasable quote.
+The initial audit found no DynamicMarkdownPricingStrategy. Integrating main on
+2026-12-10 resolves that earlier blocker: the existing strategy, price-history audit,
+and reservation lifecycle are retained. Static remains the default. SQL price-based
+filter/order semantics still use stored base prices and need separate alignment for
+effective-price catalogue semantics under dynamic pricing. No pricing algorithm or
+global policy was changed by merge resolution. Expired rows retain stored price.
 
 Not verified remotely: GitHub Actions execution, deployed OIDC/provider behavior,
 production security/load/accessibility certification. CI now includes reproducible
@@ -278,3 +279,23 @@ browser network-policy requirement. No browser configuration was modified; the
 visible user tab must be reloaded manually. Verification used HTTP checks and the
 repository's isolated automated browser suites. Temporary test servers were stopped;
 the local preview backend on 8080 was left running.
+
+## Merge with main — 2026-12-10
+
+Integrated main at f091adf into the frontend feature branch. OfferService was the
+only textual conflict. The resolution retains the filtered CataloguePage envelope,
+category counts and district options, while using main's single PricingService
+injection and shared toView/effectivePrice mapping. Admin price changes, immutable
+price audit, offer locking and the reservation lifecycle remain from main.
+No pricing formula, default strategy, security check or quality threshold changed.
+
+Extended the dynamic pricing regression to exercise district/category/budget/soon/ID
+filters and the page's totals/facets together with the effective-price response.
+The stored-base-price SQL filtering/order limitation under dynamic pricing remains
+explicit in API_INTEGRATION.md; static stays the default.
+
+Verification: full make check passed (80 ordinary backend tests, 36 frontend tests,
+format/static/security/architecture/coverage checks and production build). Real
+PostgreSQL make integration passed 31 integration tests on a fresh disposable cluster,
+also rerunning the 80 ordinary backend tests. No conflict markers or unresolved
+index entries remain. Frontend UI files were unchanged by the merge.

@@ -57,8 +57,43 @@ public class ReservationService {
   public ReservationView reservation(UUID id, String customerId) {
     requireCustomer(customerId);
     return ReservationView.from(
-        reservations
-            .findOwned(id, customerId)
-            .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Бронь не найдена.")));
+        reservations.findOwned(id, customerId).orElseThrow(ReservationService::notFound));
+  }
+
+  public List<ReservationView> listOwned(String customerId) {
+    requireCustomer(customerId);
+    return reservations.findAllOwned(customerId).stream().map(ReservationView::from).toList();
+  }
+
+  @Transactional
+  public ReservationView cancel(UUID id, String customerId) {
+    metrics.track();
+    requireCustomer(customerId);
+    String offerId =
+        reservations.findOwnedOfferId(id, customerId).orElseThrow(ReservationService::notFound);
+    Offer offer = offers.lockForReservation(offerId);
+    Reservation reservation =
+        reservations.findOwned(id, customerId).orElseThrow(ReservationService::notFound);
+    Instant now = clock.instant();
+    if (!offer.endsAt().isAfter(now)) {
+      throw error(HttpStatus.CONFLICT, "Срок предложения уже истёк.");
+    }
+    reservation.cancel(now);
+    offer.restore(reservation.quantity());
+    return ReservationView.from(reservation);
+  }
+
+  @Transactional
+  public ReservationView markPickedUp(UUID id) {
+    String offerId = reservations.findOfferId(id).orElseThrow(ReservationService::notFound);
+    offers.lockForReservation(offerId);
+    Reservation reservation =
+        reservations.findWithOffer(id).orElseThrow(ReservationService::notFound);
+    reservation.markPickedUp(clock.instant());
+    return ReservationView.from(reservation);
+  }
+
+  private static RuntimeException notFound() {
+    return error(HttpStatus.NOT_FOUND, "Бронь не найдена.");
   }
 }

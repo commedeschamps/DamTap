@@ -63,8 +63,11 @@ public class Offer {
   protected Offer() {}
 
   public Offer(String id, OfferInput input, Instant now) {
+    int effectiveMinimum = input.minimumPrice() == null ? input.price() : input.minimumPrice();
     if (input.price() < 1
         || input.oldPrice() < input.price()
+        || effectiveMinimum < 1
+        || effectiveMinimum > input.price()
         || input.price() > 1_000_000
         || input.oldPrice() > 1_000_000
         || input.quantityLeft() < 0
@@ -82,7 +85,7 @@ public class Offer {
     price = input.price();
     oldPrice = input.oldPrice();
     initialMarketplacePrice = price;
-    minimumPrice = price; // Static pricing until a partner-approved floor and policy are designed.
+    minimumPrice = effectiveMinimum;
     initialQuantity = input.quantityLeft();
     endsAt = input.endsAt();
     pickupStartsAt = input.pickupStartsAt();
@@ -148,6 +151,22 @@ public class Offer {
     return quantityLeft;
   }
 
+  public int effectiveMinimumPrice() {
+    return minimumPrice == null ? price : minimumPrice;
+  }
+
+  public void updatePricing(int newPrice, int newMinimumPrice) {
+    if (newPrice < 1
+        || newPrice > 1_000_000
+        || newPrice > oldPrice
+        || newMinimumPrice < 1
+        || newMinimumPrice > newPrice) {
+      throw new IllegalArgumentException("Invalid offer pricing bounds");
+    }
+    this.price = newPrice;
+    this.minimumPrice = newMinimumPrice;
+  }
+
   public Instant createdAt() {
     return createdAt;
   }
@@ -171,6 +190,14 @@ public class Offer {
     quantityLeft -= quantity;
   }
 
+  public void restore(int quantity) {
+    if (quantity < 1 || quantityLeft + quantity > 10000)
+      throw new IllegalArgumentException("Invalid restored quantity");
+    if (initialQuantity != null && quantityLeft + quantity > initialQuantity)
+      throw new IllegalArgumentException("Restored quantity exceeds initial inventory");
+    quantityLeft += quantity;
+  }
+
   public kz.damtap.backend.pricing.PricingContext pricingContext() {
     return new kz.damtap.backend.pricing.PricingContext(
         oldPrice,
@@ -179,6 +206,7 @@ public class Offer {
             : java.util.OptionalInt.of(initialMarketplacePrice),
         price,
         minimumPrice == null ? price : minimumPrice,
+        pickupStartsAt,
         endsAt,
         initialQuantity == null
             ? java.util.OptionalInt.empty()

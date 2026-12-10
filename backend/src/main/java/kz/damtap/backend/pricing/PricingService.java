@@ -3,6 +3,7 @@ package kz.damtap.backend.pricing;
 import static kz.damtap.backend.shared.BusinessErrors.error;
 
 import java.time.Clock;
+import java.time.Instant;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -20,9 +21,25 @@ public class PricingService {
     var now = clock.instant();
     if (!context.endsAt().isAfter(now) || context.remainingInventory() == 0)
       throw error(HttpStatus.CONFLICT, "Предложение недоступно для покупки.");
+    return new PricingResult(validatedUnitPrice(context, now), now);
+  }
+
+  public int effectivePrice(PricingContext context) {
+    var now = clock.instant();
+    if (!context.endsAt().isAfter(now) || context.remainingInventory() == 0) {
+      return context.currentPrice();
+    }
+    return validatedUnitPrice(context, now);
+  }
+
+  public String strategyName() {
+    return strategy.name();
+  }
+
+  private int validatedUnitPrice(PricingContext context, Instant now) {
     int price = strategy.unitPrice(context, now);
     if (price < context.minimumPrice() || price > context.retailPrice() || price > 1_000_000)
       throw new IllegalStateException("Pricing strategy violated price constraints");
-    return new PricingResult(price, now);
+    return price;
   }
 }

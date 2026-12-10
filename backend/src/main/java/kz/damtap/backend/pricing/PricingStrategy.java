@@ -7,4 +7,8 @@ import java.time.Instant;
  */
 public interface PricingStrategy {
   int unitPrice(PricingContext context, Instant evaluatedAt);
+
+  default String name() {
+    return "custom";
+  }
 }

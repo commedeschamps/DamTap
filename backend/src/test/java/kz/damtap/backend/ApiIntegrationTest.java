@@ -41,6 +41,7 @@ class ApiIntegrationTest {
   @Autowired MockMvc mvc;
   @Autowired ObjectMapper mapper;
   @Autowired OfferRepository offers;
+  @Autowired OfferPriceHistoryRepository priceHistory;
   @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
   @Autowired ReservationRepository reservations;
   @Autowired PartnerApplicationRepository partners;
@@ -48,6 +49,7 @@ class ApiIntegrationTest {
   @BeforeEach
   void reset() {
     reservations.deleteAll();
+    priceHistory.deleteAll();
     partners.deleteAll();
     offers.deleteAll();
   }
