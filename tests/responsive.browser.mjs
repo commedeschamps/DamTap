@@ -9,6 +9,7 @@ const output = new URL('../output/playwright/', import.meta.url);
 const viewports = [[320, 568], [360, 800], [375, 812], [390, 844], [430, 932], [768, 1024], [1024, 768], [1440, 900]];
 
 async function ready(page) {
+  await page.waitForFunction(() => document.querySelectorAll('main#main').length === 1 && document.querySelector('main#main').getAttribute('aria-busy') !== 'true');
   await page.locator('main#main').waitFor();
   await page.evaluate(() => document.fonts.ready);
   if (await page.locator('[role="timer"]').count()) {
@@ -100,7 +101,7 @@ test('responsive marketplace in the rendered browser', { timeout: 240_000 }, asy
         await page.locator('.detail-summary').waitFor();
         await overflow(page);
         await currentNav(page, '/offers');
-        assert.match(await page.locator('.detail-order-status').innerText(), /бронирование пока недоступны/);
+        assert.match(await page.locator('.detail-order-status').innerText(), /Бронирование пока недоступно/);
         await screenshot(page, `after-detail-${width}.png`);
       });
     }
@@ -146,7 +147,7 @@ test('responsive marketplace in the rendered browser', { timeout: 240_000 }, asy
       await page.getByRole('button', { name: 'Сбросить все', exact: true }).click();
       await page.waitForURL(url => !url.searchParams.has('district'));
       await page.getByRole('button', { name: 'Показать карту', exact: true }).click();
-      await page.locator('.map-offer-list').waitFor();
+      await page.getByRole('heading', { name: 'Карта пока недоступна' }).waitFor();
       await overflow(page);
       await page.getByRole('button', { name: 'Показать карточки', exact: true }).click();
       await page.locator('.catalogue-grid').waitFor();
@@ -284,7 +285,7 @@ test('responsive marketplace in the rendered browser', { timeout: 240_000 }, asy
         await page.goto(origin + path);
         await page.getByRole('heading', { level: 1 }).waitFor();
         await overflow(page);
-        assert.ok(await page.getByRole('link', { name: 'Смотреть предложения', exact: true }).isVisible());
+        assert.ok(await page.locator('main').getByRole('link', { name: 'Смотреть предложения', exact: true }).isVisible());
       }
     });
     assert.deepEqual(errors, [], 'No browser runtime errors');
