@@ -33,13 +33,24 @@ class OfferController {
   }
 
   @GetMapping("/v2/offers")
-  kz.damtap.backend.shared.PageResponse<OfferView> page(
+  CataloguePage page(
       @RequestParam(defaultValue = "") @Size(max = 200) String q,
       @RequestParam(defaultValue = "all") String category,
       @RequestParam(defaultValue = "recommended") String sort,
       @RequestParam(defaultValue = "0") @Min(0) @Max(100000) int page,
-      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-    return service.page(q, category, sort, page, size);
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+      @RequestParam(defaultValue = "") @Size(max = 100) String district,
+      @RequestParam(defaultValue = "1000000") @Min(0) @Max(1000000) int maxPrice,
+      @RequestParam(defaultValue = "false") boolean soon,
+      @RequestParam(defaultValue = "") @Size(max = 100) List<@Size(max = 36) String> ids,
+      @RequestParam(defaultValue = "false") boolean includeUnavailable) {
+    return service.page(
+        q,
+        category,
+        sort,
+        page,
+        size,
+        new CatalogueFilters(district, maxPrice, soon, ids, includeUnavailable));
   }
 
   @GetMapping("/offers/{id}")

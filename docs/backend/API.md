@@ -1,6 +1,6 @@
 # REST API contracts
 
-Base `/api`. UTF-8 JSON, ISO-8601 timestamps, string identifiers, whole KZT prices. The frontend remains a mock-data application; refactoring does not connect authentication, checkout or the partner form. Existing `data/offers.ts` and `lib/api.ts` contracts remain compatible. Optional frontend subcategory/generated-image metadata still has no backend equivalent.
+Base `/api`. UTF-8 JSON, ISO-8601 timestamps, string identifiers, whole KZT prices. The frontend consumes public catalogue/detail endpoints; authentication, checkout and partner submission remain disconnected. Domain types live in `features/offers/model/offer.ts`. Optional frontend subcategory/generated-image metadata still has no backend equivalent.
 
 | Method | Path | Authentication | Success |
 |---|---|---|---|
@@ -26,3 +26,25 @@ Partner input: venue (1..100 nonblank), email (valid, up to 254). Receipt includ
 Errors use RFC 9457 Problem Details with type/title/status/detail and a top-level stable `code` equal to the HTTP status name (for example BAD_REQUEST, CONFLICT, SERVICE_UNAVAILABLE). Field validation adds an `errors` object. Existing detail/status consumers still work. 400 covers invalid JSON/fields/query; 401 invalid/missing auth when configured; 403 email/CORS rejection; 404 missing/other owner; 409 stock/expiry/uniqueness/lock conflicts; 413 oversized body; 429 quotas/rate admission; 503 disabled identity/admin operations. Rate-admission 429 includes Retry-After: 60; the business lifetime portion quota does not imply a one-minute reset. Unexpected failures return generic 500 without exception messages. Framework CORS rejection uses its standard 403 response, not the application Problem Details envelope.
 
 Development OpenAPI: `/v3/api-docs`, Swagger UI `/swagger-ui/index.html`. They are disabled in postgres/prod by default and intentionally describe separate customer bearer/admin-key schemes. OpenAPI is generated from actual DTOs/routes; business errors and provider claims are additionally described here. `/actuator/health`, `/actuator/health/liveness`, `/actuator/health/readiness` are public, detail-free probes outside `/api`. `/api/health` stays a compatibility liveness response and is not a DB readiness test.
+
+## Frontend integration extension — 2026-12-09
+
+V2 adds optional district (exact, <=100 chars), maxPrice (0..1000000 integer KZT),
+soon (end within 7200s), ids (CSV, <=100 entries of <=36 chars), includeUnavailable
+(boolean, default false). All predicates are SQL predicates before count/page.
+includeUnavailable supports local favorites archive; it does not authorize a purchase.
+Envelope adds categoryCounts (all and seven broad categories) under other active
+predicates, excluding the selected category. Existing envelope fields are retained.
+
+Active prices come through PricingService; unavailable details retain stored price.
+The only installed strategy is StaticPricingStrategy. Price/discount SQL order and
+budget predicates use the stored price, matching this strategy. Introducing dynamic
+pricing requires aligning these database predicates with its effective prices first.
+No dynamic strategy/configuration was introduced by frontend integration.
+No schema migrations were needed; persistent offer fields and production security
+are unchanged. Unverified development seed expands to the established 20 examples
+only in an empty explicitly seeded development database, never in postgres/prod.
+
+V2 also includes `districts`: distinct districts across all currently active offers,
+independent of the current result page or selected filters. District controls use
+this authoritative vocabulary rather than inferring options from one loaded page.

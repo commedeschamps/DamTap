@@ -20,10 +20,15 @@ class OfferCatalogue {
   }
 
   List<Offer> search(String query, String category, String sort, Pageable page) {
+    return search(query, category, sort, page, CatalogueFilters.defaults());
+  }
+
+  List<Offer> search(
+      String query, String category, String sort, Pageable page, CatalogueFilters extra) {
     var cb = entityManager.getCriteriaBuilder();
     var criteria = cb.createQuery(Offer.class);
     var offer = criteria.from(Offer.class);
-    criteria.where(filters(cb, offer, query, category));
+    criteria.where(filters(cb, offer, query, category, extra));
     Expression<?> key =
         switch (sort) {
           case "price" -> offer.get("price");
@@ -41,15 +46,35 @@ class OfferCatalogue {
   }
 
   long count(String query, String category) {
+    return count(query, category, CatalogueFilters.defaults());
+  }
+
+  long count(String query, String category, CatalogueFilters extra) {
     var cb = entityManager.getCriteriaBuilder();
     var criteria = cb.createQuery(Long.class);
     var offer = criteria.from(Offer.class);
-    criteria.select(cb.count(offer)).where(filters(cb, offer, query, category));
+    criteria.select(cb.count(offer)).where(filters(cb, offer, query, category, extra));
     return entityManager.createQuery(criteria).getSingleResult();
   }
 
+  List<String> districts() {
+    var cb = entityManager.getCriteriaBuilder();
+    var criteria = cb.createQuery(String.class);
+    var offer = criteria.from(Offer.class);
+    criteria
+        .select(offer.get("district"))
+        .distinct(true)
+        .where(filters(cb, offer, "", "all", CatalogueFilters.defaults()))
+        .orderBy(cb.asc(offer.get("district")));
+    return entityManager.createQuery(criteria).getResultList();
+  }
+
   private Predicate[] filters(
-      CriteriaBuilder cb, Root<Offer> offer, String query, String category) {
+      CriteriaBuilder cb,
+      Root<Offer> offer,
+      String query,
+      String category,
+      CatalogueFilters extra) {
     // Escape SQL wildcards to preserve the legacy literal substring search contract.
     String search =
         query
@@ -69,8 +94,18 @@ class OfferCatalogue {
             offer.get("address"));
     text = cb.concat(text, " Астана");
     return new Predicate[] {
-      cb.greaterThan(offer.get("quantityLeft"), 0),
-      cb.greaterThan(offer.get("endsAt"), clock.instant()),
+      extra.includeUnavailable() ? cb.conjunction() : cb.greaterThan(offer.get("quantityLeft"), 0),
+      extra.includeUnavailable()
+          ? cb.conjunction()
+          : cb.greaterThan(offer.get("endsAt"), clock.instant()),
+      extra.district().isEmpty()
+          ? cb.conjunction()
+          : cb.equal(offer.get("district"), extra.district()),
+      cb.lessThanOrEqualTo(offer.get("price"), extra.maxPrice()),
+      extra.soon()
+          ? cb.lessThanOrEqualTo(offer.get("endsAt"), clock.instant().plusSeconds(7200))
+          : cb.conjunction(),
+      extra.ids().isEmpty() ? cb.conjunction() : offer.get("id").in(extra.ids()),
       category.equals("all") ? cb.conjunction() : cb.equal(offer.get("category"), category),
       cb.like(cb.lower(text), "%" + search + "%", '!')
     };

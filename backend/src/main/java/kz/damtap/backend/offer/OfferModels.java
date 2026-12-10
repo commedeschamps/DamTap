@@ -33,6 +33,20 @@ public final class OfferModels {
     }
   }
 
+  public record CataloguePage(
+      List<OfferView> items,
+      int page,
+      int size,
+      long totalElements,
+      java.util.Map<String, Long> categoryCounts,
+      List<String> districts) {
+    public CataloguePage {
+      items = List.copyOf(items);
+      categoryCounts = java.util.Map.copyOf(categoryCounts);
+      districts = List.copyOf(districts);
+    }
+  }
+
   // Field names and string IDs match data/offers.ts in the existing frontend.
   public record OfferView(
       String id,

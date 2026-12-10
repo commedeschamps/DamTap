@@ -17,26 +17,59 @@ public class OfferService {
   private final OfferRepository offers;
   private final Clock clock;
   private final OfferCatalogue catalogue;
+  private final kz.damtap.backend.pricing.PricingService pricing;
 
-  public OfferService(OfferRepository offers, Clock clock, OfferCatalogue catalogue) {
+  public OfferService(
+      OfferRepository offers,
+      Clock clock,
+      OfferCatalogue catalogue,
+      kz.damtap.backend.pricing.PricingService pricing) {
     this.offers = offers;
     this.clock = clock;
     this.catalogue = catalogue;
+    this.pricing = pricing;
   }
 
   public List<OfferView> offers(String query, String category, String sort) {
     validateFilters(category, sort);
-    return catalogue.search(query, category, sort, null).stream().map(OfferView::from).toList();
+    return catalogue.search(query, category, sort, null).stream().map(this::view).toList();
   }
 
-  public kz.damtap.backend.shared.PageResponse<OfferView> page(
-      String query, String category, String sort, int page, int size) {
+  public CataloguePage page(
+      String query, String category, String sort, int page, int size, CatalogueFilters extra) {
     validateFilters(category, sort);
     var request = org.springframework.data.domain.PageRequest.of(page, size);
     var items =
-        catalogue.search(query, category, sort, request).stream().map(OfferView::from).toList();
-    return new kz.damtap.backend.shared.PageResponse<>(
-        items, page, size, catalogue.count(query, category));
+        catalogue.search(query, category, sort, request, extra).stream().map(this::view).toList();
+    var counts = new java.util.HashMap<String, Long>();
+    for (String key : CATEGORIES) counts.put(key, catalogue.count(query, key, extra));
+    return new CataloguePage(
+        items, page, size, catalogue.count(query, category, extra), counts, catalogue.districts());
+  }
+
+  private OfferView view(Offer offer) {
+    OfferView stored = OfferView.from(offer);
+    // Unavailable detail remains readable; there is no purchasable quote for it.
+    int effective =
+        offer.quantityLeft() > 0 && offer.endsAt().isAfter(clock.instant())
+            ? pricing.quote(offer.pricingContext()).unitPrice()
+            : offer.price();
+    return new OfferView(
+        stored.id(),
+        stored.title(),
+        stored.venue(),
+        stored.category(),
+        stored.district(),
+        stored.address(),
+        stored.image(),
+        stored.distanceKm(),
+        effective,
+        stored.oldPrice(),
+        stored.endsAt(),
+        stored.pickupStartsAt(),
+        stored.pickupInstructions(),
+        stored.quantityLeft(),
+        stored.allergens());
   }
 
   private static void validateFilters(String category, String sort) {
@@ -47,7 +80,7 @@ public class OfferService {
   }
 
   public OfferView offer(String id) {
-    return OfferView.from(
+    return view(
         offers
             .findById(id)
             .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Предложение не найдено.")));
@@ -62,8 +95,7 @@ public class OfferService {
         || !input.pickupStartsAt().isBefore(input.endsAt())) {
       throw error(HttpStatus.BAD_REQUEST, "Проверьте начало и окончание выдачи.");
     }
-    return OfferView.from(
-        offers.save(new Offer(UUID.randomUUID().toString(), input, clock.instant())));
+    return view(offers.save(new Offer(UUID.randomUUID().toString(), input, clock.instant())));
   }
 
   // Requires the caller's write transaction; lock lives until its commit/rollback.
