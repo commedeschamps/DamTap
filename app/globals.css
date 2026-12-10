@@ -557,6 +557,9 @@ h1, h2, h3 { text-wrap: balance; }
 .catalogue-loading, .catalogue-error { padding-block: var(--section-space); min-height: 65dvh; }
 .catalogue-loading h1, .catalogue-error h1 { font-size: var(--type-page); line-height: var(--leading-heading); letter-spacing: -.025em; }
 .catalogue-loading > p, .catalogue-error > p { margin-top: 16px; max-width: 60ch; color: var(--color-muted-readable); }
+.api-unavailable { display: grid; place-items: center; }
+.api-unavailable-content { display: grid; justify-items: center; gap: var(--space-6); max-width: 40rem; text-align: center; }
+.api-unavailable-content > p { max-width: 52ch; color: var(--color-muted-readable); }
 .recovery-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
 .loading-offer-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--content-gap); margin-top: 32px; }
 .loading-offer { padding-bottom: 24px; overflow: hidden; border-radius: var(--radius-card); background: var(--color-white); }

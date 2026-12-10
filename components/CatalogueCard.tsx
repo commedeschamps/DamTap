@@ -2,7 +2,7 @@
 
 import { forwardRef } from "react";
 import { motion, useIsPresent, useReducedMotion } from "motion/react";
-import type { Offer } from "@/data/offers";
+import type { Offer } from "@/features/offers/model/offer";
 import { layoutTransition } from "@/lib/motion";
 import OfferCard from "./OfferCard";
 

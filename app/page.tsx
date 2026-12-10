@@ -1,10 +1,13 @@
+import { Suspense } from "react";
+import OffersLoading from "@/components/OffersLoading";
 import HomeExperience from "@/components/HomeExperience";
-import { getSessionOfferSnapshot } from "@/lib/server-offers";
-
-// Сроки едины для главной, каталога и деталей в рамках сессии браузера.
+import ApiUnavailable from "@/components/ApiUnavailable";
+import { getCatalogue } from "@/features/offers/api/server";
 export const dynamic = "force-dynamic";
-
-export default async function Home() {
-  const { offers, initialNow } = await getSessionOfferSnapshot();
-  return <HomeExperience offers={offers} initialNow={initialNow} />;
+async function HomeData() {
+  const page = await getCatalogue("page=0&size=6").catch(() => null);
+  if (!page) return <ApiUnavailable />;
+  return <HomeExperience initialPage={page} initialNow={page.initialNow} />;
 }
+
+export default function Home() { return <Suspense fallback={<OffersLoading />}><HomeData /></Suspense>; }

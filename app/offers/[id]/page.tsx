@@ -1,19 +1,19 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { getOffers } from "@/data/offers";
-import { getSessionOfferSnapshot } from "@/lib/server-offers";
+import { getOffer } from "@/features/offers/api/server";
+import { ApiError } from "@/shared/api/client";
+import ApiUnavailable from "@/components/ApiUnavailable";
 import OfferPage from "@/components/OfferPage";
-
 export const dynamic = "force-dynamic";
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const offer = getOffers().find(item => item.id === id);
-  return { title: offer ? `${offer.title} — DamTap` : "Предложение не найдено — DamTap" };
+type Props = { params: Promise<{ id: string }> };
+export async function generateMetadata({ params }: Props) {
+  try { const offer = await getOffer((await params).id); return { title: `${offer.title} — DamTap` }; }
+  catch { return { title: "Предложение — DamTap" }; }
 }
-export default async function DetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function DetailPage({ params }: Props) {
   const { id } = await params;
-  const { offers, initialNow } = await getSessionOfferSnapshot();
-  const offer = offers.find(item => item.id === id);
-  if (!offer) notFound();
-  return <Suspense fallback={<main className="page-container route-loading" aria-busy="true">Загружаем предложение…</main>}><OfferPage offer={offer} initialNow={initialNow} /></Suspense>;
+  const result = await getOffer(id).then(offer => ({ offer, error: null }), (error: unknown) => ({ offer: null, error }));
+  if (result.error instanceof ApiError && result.error.status === 404) notFound();
+  if (!result.offer) return <ApiUnavailable />;
+  return <Suspense fallback={<main id="main" className="page-container route-loading" aria-busy="true">Загружаем предложение…</main>}><OfferPage offer={result.offer} initialNow={result.offer.initialNow} /></Suspense>;
 }

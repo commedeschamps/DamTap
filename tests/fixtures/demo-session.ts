@@ -1,4 +1,4 @@
-import { DEMO_SESSION_LIFETIME_MS } from "../data/offers";
+import { DEMO_SESSION_LIFETIME_MS } from "./offers";
 
 export const DEMO_SESSION_COOKIE = "damtap-demo-start";
 export const DEMO_SESSION_HEADER = "x-damtap-demo-start";

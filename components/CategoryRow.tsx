@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { Offer, OfferCategory } from "@/data/offers";
+import type { Offer, OfferCategory } from "@/features/offers/model/offer";
 import { categoryCounts } from "@/lib/catalogue";
 import { offerImageProps } from "@/lib/offer-images";
 
@@ -12,7 +12,7 @@ const countWords = { one: "предложение", few: "предложения
 
 export { catalogueCategories as categories } from "@/lib/catalogue";
 
-export default function CategoryRow({ offers, selected, onSelect }: { offers: Offer[]; selected: OfferCategory | "all"; onSelect: (id: OfferCategory | "all") => void }) {
+export default function CategoryRow({ offers, counts, selected, onSelect }: { offers: Offer[]; counts?: Record<string, number>; selected: OfferCategory | "all"; onSelect: (id: OfferCategory | "all") => void }) {
   const rail = useRef<HTMLElement>(null);
   const [navigation, setNavigation] = useState({ previous: false, next: false });
   useEffect(() => {
@@ -29,7 +29,7 @@ export default function CategoryRow({ offers, selected, onSelect }: { offers: Of
     const element = rail.current;
     if (element) element.scrollBy({ left: direction * element.clientWidth * .8, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }
-  const categories = categoryCounts(offers);
+  const categories = categoryCounts(offers).map(item => ({ ...item, count: counts ? counts[item.id] ?? 0 : item.count }));
   const featured = categories.filter((category): category is typeof category & { image: string } => !!category.image);
   const unavailable = categories.filter(category => !category.image && category.count === 0);
   return <section className="category-discovery page-container" aria-labelledby="category-title">

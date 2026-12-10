@@ -14,7 +14,7 @@ type Props = { onFavorites: () => void; favoritesOnly: boolean; favoriteCount: n
 
 export default function Header({ onFavorites, favoritesOnly, favoriteCount }: Props) {
   const pathname = usePathname();
-  const isCatalogue = pathname.startsWith("/offers");
+  const isCatalogue = pathname === "/offers" || pathname.startsWith("/offers/");
   const [menuOpen, setMenuOpen] = useState(false);
   const mobileActive = isCatalogue ? (favoritesOnly ? "favorites" : "offers") : "home";
 
@@ -26,12 +26,12 @@ export default function Header({ onFavorites, favoritesOnly, favoriteCount }: Pr
           <Link href="/" className="brand" aria-label="DamTap — на главную"><Logo priority /></Link>
           <nav className="desktop-menu" aria-label="Основная навигация">
             <Link href="/offers" aria-current={isCatalogue ? "page" : undefined}>Предложения</Link><Link href="/#how-it-works">Как это работает</Link>
-            <Link href="/#business">Для заведений</Link><a href="#about">О DamTap</a>
+            <Link href="/#business">Для заведений</Link><Link href="/#about">О DamTap</Link>
           </nav>
           <Popover.Root open={menuOpen} onOpenChange={setMenuOpen}>
             <Popover.Trigger className="tablet-menu-trigger icon-button" aria-label="Меню навигации">{menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}</Popover.Trigger>
             <Popover.Portal><Popover.Content className="tablet-menu-panel" sideOffset={12} align="end" collisionPadding={16}>
-              <nav aria-label="Навигация на планшете"><Link href="/offers" onClick={() => setMenuOpen(false)}>Предложения</Link><Link href="/#how-it-works" onClick={() => setMenuOpen(false)}>Как это работает</Link><Link href="/#business" onClick={() => setMenuOpen(false)}>Для заведений</Link><a href="#about" onClick={() => setMenuOpen(false)}>О DamTap</a></nav>
+              <nav aria-label="Навигация на планшете"><Link href="/offers" onClick={() => setMenuOpen(false)}>Предложения</Link><Link href="/#how-it-works" onClick={() => setMenuOpen(false)}>Как это работает</Link><Link href="/#business" onClick={() => setMenuOpen(false)}>Для заведений</Link><Link href="/#about" onClick={() => setMenuOpen(false)}>О DamTap</Link></nav>
             </Popover.Content></Popover.Portal>
           </Popover.Root>
           <span className="header-city"><MapPin size={18} aria-hidden="true" />Астана</span>
@@ -47,10 +47,10 @@ export default function Header({ onFavorites, favoritesOnly, favoriteCount }: Pr
         </div>
       </header>
       <nav className="mobile-nav" aria-label="Мобильная навигация">
-        <Link href="/" aria-label="Главная" aria-current={!isCatalogue ? "page" : undefined}>{mobileActive === "home" && <motion.span className="mobile-nav-indicator" layoutId="mobile-nav-indicator" transition={navigationSpring} />}<Logo symbolOnly /><span>Главная</span></Link>
+        <Link href="/" aria-label="Главная" aria-current={pathname === "/" ? "page" : undefined}>{mobileActive === "home" && <motion.span className="mobile-nav-indicator" layoutId="mobile-nav-indicator" transition={navigationSpring} />}<Logo symbolOnly /><span>Главная</span></Link>
         <Link href="/offers" aria-current={isCatalogue && !favoritesOnly ? "page" : undefined}>{mobileActive === "offers" && <motion.span className="mobile-nav-indicator" layoutId="mobile-nav-indicator" transition={navigationSpring} />}<Utensils size={23} aria-hidden="true" /><span>Каталог</span></Link>
         <button onClick={onFavorites} aria-label={`Избранное: ${favoriteCount}`} aria-pressed={favoritesOnly} aria-current={isCatalogue && favoritesOnly ? "location" : undefined}>{mobileActive === "favorites" && <motion.span className="mobile-nav-indicator" layoutId="mobile-nav-indicator" transition={navigationSpring} />}<Heart size={23} aria-hidden="true" fill={favoritesOnly ? "currentColor" : "none"} /><span>Избранное</span>{favoriteCount > 0 && <span className="mobile-favorite-count" aria-hidden="true">{favoriteCount}</span>}</button>
-        <a href="#about"><Info size={23} aria-hidden="true" /><span>О DamTap</span></a>
+        <Link href="/#about"><Info size={23} aria-hidden="true" /><span>О DamTap</span></Link>
       </nav>
     </>
   );

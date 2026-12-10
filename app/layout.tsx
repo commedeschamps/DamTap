@@ -1,3 +1,4 @@
+import ApplicationShell from "@/components/ApplicationShell";
 import type { Metadata } from "next";
 import "./fonts.css";
 import Providers from "@/components/Providers";
@@ -16,7 +17,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <link rel="preload" href="/fonts/manrope-latin-variable.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="preload" href="/fonts/manrope-cyrillic-variable.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       </head>
-      <body><Providers>{children}</Providers></body>
+      <body><Providers><ApplicationShell>{children}</ApplicationShell></Providers></body>
     </html>
   );
 }

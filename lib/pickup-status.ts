@@ -1,4 +1,4 @@
-import type { Offer } from "../data/offers";
+import type { Offer } from "../features/offers/model/offer";
 
 const plural = new Intl.PluralRules("ru");
 const minuteWords: Record<string, string> = { one: "минуту", few: "минуты" };

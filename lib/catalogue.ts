@@ -1,4 +1,4 @@
-import { sortOffers, type Offer, type OfferCategory, type OfferSort } from "../data/offers";
+import { sortOffers, type Offer, type OfferCategory, type OfferSort } from "../features/offers/model/offer";
 import { searchOffers } from "./offer-search";
 
 export const catalogueCategories: { id: OfferCategory; label: string; image?: string }[] = [
@@ -17,11 +17,8 @@ export const sortOptions: { value: OfferSort; label: string; description: string
   { value: "price", label: "Сначала дешевле", description: "От меньшей цены к большей" }, { value: "ending", label: "Скоро закончатся", description: "По времени окончания предложения" },
   { value: "discount", label: "Больше скидка", description: "От большей скидки к меньшей" },
 ];
-export const PRICE_LIMIT = 3000;
-export type CatalogueFilters = {
-  q: string; category: string; district: string; max: number;
-  sort: OfferSort; favorites: boolean; soon: boolean;
-};
+import { PRICE_LIMIT, type CatalogueFilters } from "../features/catalogue/model/filters";
+export { PRICE_LIMIT, type CatalogueFilters } from "../features/catalogue/model/filters";
 
 /** A dish stays in its broad category and can also appear in a specific section. */
 export function matchesOfferCategory(offer: Offer, category: string) {
@@ -57,7 +54,7 @@ export function catalogueEmptyState(offers: Offer[], filters: CatalogueFilters, 
     if (!available.some(offer => favorites.includes(offer.id))) return { title: "Сохранённые предложения недоступны", description: "Завершённые и недоступные предложения находятся в архиве ниже. Их можно посмотреть или удалить из избранного.", action: "all" as const };
     return { title: "Избранное не подходит под фильтры", description: "В избранном есть доступные блюда. Уберите ограничения поиска, бюджета, района или категории, чтобы увидеть их.", action: "filters" as const };
   }
-  if (!available.length) return { title: "Демо-каталог обновляется", description: "Этот демо-набор закончился. Если новые предложения не появились автоматически, обновите каталог кнопкой ниже.", action: null };
+  if (!available.length) return { title: "Пока нет доступных предложений", description: "Предложения закончились или не подходят под фильтры. Попробуйте изменить условия поиска.", action: null };
   return { title: "Ничего не нашлось", description: filters.q ? `По запросу «${filters.q}» с выбранными фильтрами нет предложений. Попробуйте другое название или уберите одно из условий.` : "Попробуйте увеличить бюджет или выбрать другой район.", action: "all" as const };
 }
 

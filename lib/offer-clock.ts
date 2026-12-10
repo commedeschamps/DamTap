@@ -1,4 +1,4 @@
-import type { Offer } from "../data/offers";
+import type { Offer } from "../features/offers/model/offer";
 import { nextAstanaMidnight } from "./pickup-time";
 
 /** Wake only when a visible label or availability can change. */

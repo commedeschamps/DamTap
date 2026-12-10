@@ -5,9 +5,9 @@ import { Command } from "cmdk";
 import * as Popover from "@radix-ui/react-popover";
 import { ArrowUpLeft, History, Search, Store, X } from "lucide-react";
 import { forwardRef, useEffect, useRef, useState, type ComponentPropsWithoutRef } from "react";
-import type { Offer } from "@/data/offers";
+import type { Offer } from "@/features/offers/model/offer";
 import { searchOffers } from "@/lib/offer-search";
-import { formatPrice } from "./OfferCard";
+import { formatPrice } from "@/features/offers/model/price";
 import useSearchHistory from "./useSearchHistory";
 import { offerImageProps } from "@/lib/offer-images";
 

@@ -2,6 +2,7 @@ import { parseAsBoolean, parseAsInteger, parseAsString, parseAsStringLiteral } f
 import { PRICE_LIMIT } from "./catalogue";
 
 export const catalogueParsers = {
+  page: parseAsInteger.withDefault(0),
   q: parseAsString.withDefault(""),
   category: parseAsStringLiteral(["all", "ready", "bakery", "desserts", "soups", "sushi", "salads", "fruits", "dairy", "meat", "groceries", "drinks"] as const).withDefault("all"),
   district: parseAsString.withDefault(""),

@@ -9,13 +9,13 @@ const testDirectory = path.dirname(fileURLToPath(import.meta.url));
 // Compile the real pure modules into a temporary directory; no browser or framework mock.
 const output = fs.mkdtempSync(path.join(os.tmpdir(), 'damtap-test-'));
 fs.symlinkSync(path.join(testDirectory, '..', 'node_modules'), path.join(output, 'node_modules'), 'dir');
-for (const name of ['data/offers', 'data/search-aliases', 'lib/catalogue', 'lib/offer-search', 'lib/favorites', 'lib/demo-session', 'lib/offer-clock', 'lib/map-loading', 'lib/pickup-time', 'lib/pickup-status', 'lib/search-history', 'lib/catalogue-scroll']) {
+for (const name of ['features/catalogue/model/filters', 'features/offers/model/offer', 'tests/fixtures/offers', 'data/search-aliases', 'lib/catalogue', 'lib/offer-search', 'lib/favorites', 'tests/fixtures/demo-session', 'lib/offer-clock', 'lib/map-loading', 'lib/pickup-time', 'lib/pickup-status', 'lib/search-history', 'lib/catalogue-scroll']) {
   const source = fs.readFileSync(path.join(testDirectory, '..', `${name}.ts`), 'utf8');
   const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS, esModuleInterop: true } }).outputText;
   fs.mkdirSync(path.dirname(path.join(output, `${name}.js`)), { recursive: true });
   fs.writeFileSync(path.join(output, `${name}.js`), compiled);
 }
-const { getOffers, DEMO_SESSION_LIFETIME_MS } = await import(pathToFileURL(path.join(output, 'data/offers.js')).href);
+const { getOffers, DEMO_SESSION_LIFETIME_MS } = await import(pathToFileURL(path.join(output, 'tests/fixtures/offers.js')).href);
 const { filterOffers, matchesOfferQuery, categoryCounts, offersForCategories, catalogueReturnPath, catalogueEmptyState, PRICE_LIMIT } = await import(pathToFileURL(path.join(output, 'lib/catalogue.js')).href);
 const { canonicalCataloguePath, readCataloguePosition, catalogueRestoreY } = await import(pathToFileURL(path.join(output, 'lib/catalogue-scroll.js')).href);
 const { searchOffers } = await import(pathToFileURL(path.join(output, 'lib/offer-search.js')).href);
@@ -25,7 +25,7 @@ const { readSearchHistory, withRecentSearch, SEARCH_HISTORY_LIMIT } = await impo
 const { archivedFavorites } = await import(pathToFileURL(path.join(output, 'lib/favorites.js')).href);
 const { nextOfferChange } = await import(pathToFileURL(path.join(output, 'lib/offer-clock.js')).href);
 const { observeMapLoading } = await import(pathToFileURL(path.join(output, 'lib/map-loading.js')).href);
-const { demoSessionStart } = await import(pathToFileURL(path.join(output, 'lib/demo-session.js')).href);
+const { demoSessionStart } = await import(pathToFileURL(path.join(output, 'tests/fixtures/demo-session.js')).href);
 const { readFavoriteIds, withFavoriteMembership } = await import(pathToFileURL(path.join(output, 'lib/favorites.js')).href);
 after(() => fs.rmSync(output, { recursive: true, force: true }));
 const now = Date.parse('2026-11-06T12:00:00Z');
