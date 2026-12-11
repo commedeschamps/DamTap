@@ -8,6 +8,18 @@ export const offerSearchAliases: Record<string, string> = {
   "6": "samsa beef pastries",
   "7": "vegetable salad quinoa",
   "8": "seafood soup",
+  "9": "fruit box",
+  "10": "yogurt cottage cheese dairy",
+  "11": "meat dinner set",
+  "12": "groceries pantry set",
+  "13": "fruit drinks",
+  "14": "vegetables dinner",
+  "15": "milk breakfast dairy",
+  "16": "lunch beverages drinks",
+  "17": "margherita pizza mozzarella basil",
+  "18": "creamy chicken mushroom pasta penne",
+  "19": "classic cheesecake dessert",
+  "20": "red lentil soup vegetarian",
 };
 
 export const categorySearchAliases: Record<string, string> = {

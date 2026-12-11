@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import businessBanner from "@/public/images/business-banner.webp";
+import businessBanner from "@/public/images/mascot-business.webp";
 import { ArrowRight, Heart, Leaf } from "lucide-react";
 
 const benefits = [
@@ -16,8 +16,9 @@ export default function BusinessBanner({ onPartner }: { onPartner: () => void })
         <Image
           src={businessBanner}
           fill
-          alt="Пекарь передаёт парню в голубом свитшоте пакет еды у окна пекарни в Астане"
-          sizes="(max-width: 767px) calc(100vw - 64px), 50vw"
+          placeholder="blur"
+          alt="Пекарь в бирюзовом фартуке передаёт парню в зелёном худи пакет еды у окна пекарни в Астане"
+          sizes="(max-width: 767px) calc(100vw - 64px), (max-width: 1247px) calc((100vw - 48px) / 2), 600px"
         />
       </div>
       <div className="business-content">

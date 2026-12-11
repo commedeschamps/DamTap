@@ -1,0 +1,15 @@
+{
+  "generator": "OpenAI built-in image_gen",
+  "useCase": "illustration-story / identity-preserve",
+  "canonicalReference": "public/images/hero-detailed.webp",
+  "prompt": "Use case: illustration-story, identity-preserve and style-transfer. ONE standalone production-ready landscape 3:2 illustration for DamTap business section. Image 1 is canonical hero: copy its exact young Kazakh green-hoodie character and its sophisticated hand-painted anime visual style. Image 2 is scene reference ONLY: retain the friendly middle-aged Kazakh male merchant's identity (dark moustache, dark hair, teal embroidered skullcap, cream shirt, deep teal apron) and idea of food handoff, but redraw his face and whole scene in image 1's detailed anime-inspired style. Replace image 2's blue-sweater customer entirely with EXACT image 1 young man: messy parted dark brown wavy hair, warm tan skin, same slender youthful face and eyebrows, forest-green hoodie and black backpack. Friendly smiling interaction at a local bakery pickup window; merchant left hands kraft bag of fresh bread and leafy greens to green-hoodie customer right, both naturally holding bag during exchange. Teal wood trim, cream and mint awning, few bread loaves in warm bakery, subtle distant Astana Baiterek on sky-blue background. Detailed yet calm, not cluttered, soft natural sunlight and painterly cel shading exactly like hero, natural proportions, precise fine outlines (NOT flat thick-outlined children's cartoon). IMPORTANT crop safety: Both faces, hands and bag together in center 65% width and middle 55% height, with generous room above heads and below hands for responsive wide 2:1 and narrower crops. Chest-up composition with both faces around upper-middle, bag at center-middle. All text is external HTML: NO embedded text, no sign lettering, no logos, no watermark, no border. Clothing must match hero customer and merchant reference. Fill full 3:2 rectangular canvas.",
+  "transparentBackground": false,
+  "output": {
+    "width": 1440,
+    "height": 960,
+    "format": "webp",
+    "quality": 84,
+    "effort": 6
+  },
+  "cropSafety": "Central square on mobile for steps; business contains full scene at 768–1023px."
+}

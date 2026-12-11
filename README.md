@@ -1,3 +1,57 @@
+# Frontend Foundation & API Integration — 9 December 2026
+
+The frontend now reads Spring Boot data. Start the backend before using the UI;
+API failures show retry states, without a mock fallback. Authentication/reservations
+remain unavailable. Development seed venues and stock are unverified examples.
+
+Start both services from the repository root:
+
+```sh
+npm run dev:all
+# Short alias:
+make dev
+```
+
+The launcher selects Java 17 automatically on macOS, starts Spring Boot on 8080,
+waits for readiness, then starts Next.js on 3000. Ctrl+C stops both process trees;
+if either service exits, the other is stopped too. Occupied ports are reported
+without stopping existing processes. On other systems, select Java 17 with JAVA_HOME.
+Override backend port with PORT (or an exported local HTTP BACKEND_URL), and frontend
+port with FRONTEND_PORT, e.g. `PORT=8081 FRONTEND_PORT=3001 npm run dev:all`.
+Existing database/profile/seed environment settings are passed to Spring unchanged.
+The default dev database is persistent H2 in backend/data; restart does not renew
+expired offers or replenish inventory.
+
+`npm run dev` still starts only Next.js. For separate terminals or an external
+backend, use the manual commands below. Both services must be available; after
+starting Spring, use “Повторить загрузку” or reload the page.
+
+```sh
+npm ci
+# Terminal 1, Java 17; creates a fresh in-memory development dataset explicitly:
+cd backend
+SEED_DEMO=true DB_URL='jdbc:h2:mem:damtap-dev;DB_CLOSE_DELAY=-1' ./mvnw spring-boot:run
+# Terminal 2, repository root:
+BACKEND_URL=http://127.0.0.1:8080 npm run dev
+# Production build/start also require BACKEND_URL (trusted service origin).
+```
+
+On macOS select Java 17 with `export JAVA_HOME=$(/usr/libexec/java_home -v 17)`.
+PostgreSQL/prod configuration and OIDC requirements remain in [backend development](docs/backend/DEVELOPMENT.md).
+Do not point test runners at a user database. Seeds only run on an empty dev database;
+restarting never renews stock or deadlines.
+
+```sh
+BACKEND_URL=http://127.0.0.1:18080 make check
+# Above creates production frontend/backend builds for this isolated browser harness:
+npm run test:integration
+make integration # real disposable PostgreSQL, see backend testing documentation
+```
+
+[Engineering report](docs/frontend/REPORT.md) · [Architecture](docs/frontend/ARCHITECTURE.md) ·
+[API and freshness](docs/frontend/API_INTEGRATION.md) · [Testing](docs/frontend/TESTING.md).
+The earlier implementation notes below describe the pre-integration prototype.
+
 # DamTap
 
 DamTap — маркетплейс еды по выгодным ценам в Астане. Находите блюда по вкусу,
@@ -28,10 +82,12 @@ DamTap — маркетплейс еды по выгодным ценам в А�
 старая cookie больше не оставляет каталог пустым. Пока набор активен, сроки
 не сбрасываются при переходах или перезагрузке. Избранное и история сохраняются.
 
-Все восемь изображений блюд сгенерированы встроенным OpenAI image_gen для демо.
-У каждого предложения своё изображение в `public/images/food/` (WebP,
-1536×1024). Промпты и происхождение сохранены в `generation.json` в этой папке.
-Карточки отмечены «ИИ-фото»; это примеры подачи, не фотографии заведений.
+В демо-каталоге 20 предложений, каждое со своей сгенерированной фотографией.
+Файлы WebP 1536×1024 находятся в `public/images/food/`; промпты и происхождение —
+в `generation.json` в той же папке. Происхождение изображений указано в деталях
+блюда. Это примеры подачи для демо, не фотографии заведений.
+На главной первыми показаны последние добавленные предложения; сортировки
+по цене, скидке и сроку продолжают работать по соответствующим значениям.
 
 ## Разработка
 

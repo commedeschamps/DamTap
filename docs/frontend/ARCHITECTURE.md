@@ -1,0 +1,27 @@
+# Frontend architecture
+
+Public routes remain `/`, `/offers`, `/offers/[id]`. Route modules orchestrate direct
+Spring reads. Shared layout owns Header/Footer via ApplicationShell. Existing UI,
+CSS tokens, brand assets, local fonts, Radix/Vaul/Motion controls are retained.
+
+- `features/offers/model/offer.ts`: domain model, availability and pure sorting.
+- `features/offers/api/decoder.ts`: validated transport DTO and domain mapper.
+- `features/offers/api/server.ts`: server-only reads; React request memoization
+  deduplicates detail/metadata, without sharing cached inventory between requests.
+- `features/catalogue/model/filters.ts`: catalogue filter types.
+- `features/catalogue/api`: bounded query serialization and abortable client reads.
+- `features/favorites/useFavorites.ts`: browser persistence boundary, unchanged
+  storage key and undo semantics; component facade preserves existing imports.
+- `shared/api/client.ts`: decoder-required HTTP, structured errors and bounded retry.
+- `shared/api/server.ts`: server-only trusted service-origin adapter.
+- `shared/api/config.ts`: server/config-only environment validation, also used by
+  Next rewrites. Never import it into browser code.
+- `components`: established visual components; no speculative auth/merchant modules.
+- `lib`: existing pure presentation/search/time/storage helpers retained gradually.
+- `tests/fixtures`: legacy prototype data/session utilities, isolated from runtime.
+
+No state library, schema library or generated-code dependency was added. Existing
+small manual decoders enforce the actual REST contract at the unknown JSON boundary.
+No barrel mixes server and client exports. Backend does filtering/counting before
+paging; clients never search/sort an individual catalogue page as a global dataset.
+See API_INTEGRATION.md for contract limits and DATA_FLOW.md for flow.

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { backendUrl } from "./shared/api/config";
 
 const nextConfig: NextConfig = {
   devIndicators: false,
@@ -7,7 +8,7 @@ const nextConfig: NextConfig = {
     agentUpgrade: "security",
   },
   rewrites() {
-    const backend = (process.env.BACKEND_URL || "http://127.0.0.1:8080").replace(/\/+$/, "");
+    const backend = backendUrl();
     return Promise.resolve([{ source: "/api/:path*", destination: `${backend}/api/:path*` }]);
   },
 };

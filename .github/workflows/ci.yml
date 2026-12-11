@@ -21,6 +21,8 @@ jobs:
     name: Lint and production build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      BACKEND_URL: http://127.0.0.1:8080
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -78,3 +80,38 @@ jobs:
           name: repository-security
           include-hidden-files: true
           path: .cache/quality/gitleaks-*.json
+
+  frontend-integration:
+    name: Spring Boot and browser integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BACKEND_URL: http://127.0.0.1:18080
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - run: npm ci
+      - name: Package and verify actual backend
+        working-directory: backend
+        run: ./mvnw -B -ntp verify
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Responsive, full integration and stopped-backend checks
+        run: npm run test:integration
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: frontend-integration
+          path: output/playwright/

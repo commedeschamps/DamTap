@@ -4,7 +4,7 @@ import Image from "next/image";
 import Zoom from "react-medium-image-zoom";
 import { X, ZoomIn } from "lucide-react";
 import "react-medium-image-zoom/dist/styles.css";
-import type { Offer } from "@/data/offers";
+import type { Offer } from "@/features/offers/model/offer";
 import { offerImageProps } from "@/lib/offer-images";
 
 export default function OfferPhoto({ offer }: { offer: Offer }) {

@@ -1,13 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import ts from "typescript";
-
-const source = readFileSync(new URL("../lib/api.ts", import.meta.url), "utf8");
-const compiled = ts.transpileModule(source, {
-  compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ESNext },
-}).outputText;
-const { postApi, readReservation } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
+import { loadTs } from "./load-ts.mjs";
+const { postApi, readReservation } = await loadTs("lib/api");
+const { ApiError } = await loadTs("shared/api/client");
 const receipt = {
   id: "reservation-id", offerId: "offer-id", title: "Блюдо", venue: "Кафе", address: "Адрес",
   quantity: 2, unitPrice: 750, totalPrice: 1500, quantityLeft: 1,
@@ -34,12 +29,12 @@ test("API responses are decoded before success, and decoding rejects corrupted s
   assert.equal(options.method, "POST");
   assert.deepEqual(JSON.parse(options.body), { offerId: "offer-id", quantity: 2 });
   fetch.mock.mockImplementation(async () => Response.json({ ...receipt, totalPrice: 0 }));
-  await assert.rejects(postApi("reservations", {}, readReservation), /некорректные данные/);
+  await assert.rejects(postApi("reservations", {}, readReservation), error => error instanceof ApiError && error.kind === "schema");
 });
 
 test("Problem Details and transport failures remain useful errors instead of false success", async t => {
   const fetch = t.mock.method(globalThis, "fetch", async () => Response.json({ detail: "Требуется токен" }, { status: 401 }));
-  await assert.rejects(postApi("reservations", {}, readReservation), /Требуется токен/);
+  await assert.rejects(postApi("reservations", {}, readReservation), error => error instanceof ApiError && error.status === 401 && error.problem.detail === "Требуется токен" && !error.message.includes("Требуется токен"));
   fetch.mock.mockImplementation(async () => { throw new TypeError("network unavailable"); });
   await assert.rejects(postApi("reservations", {}, readReservation), /Не удалось связаться/);
 });

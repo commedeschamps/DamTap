@@ -1,9 +1,0 @@
-{
-  "generator": "OpenAI built-in image_gen",
-  "prompt": "Edit this illustration only to remove its entire light blue background, replacing the empty space with genuine transparent alpha. Preserve EXACTLY this friendly moustached Kazakh male baker, his embroidered teal cap, cream shirt, teal apron, facial features, hands, kraft food bag, bread, counter, awning corner and small clock, along with the current polished cartoon linework and colors. This artwork will sit on a single CSS mint background shared with two other illustrations. No residual blue field, no white field, no background rectangle, no gradient, no haze or glow. Keep landscape 3:2 framing. Do not redraw the baker into a different person. No text, logos or watermark.",
-  "transparentBackground": true,
-  "references": [
-    "public/images/step-2.webp (previous version)"
-  ],
-  "backgroundToken": "--color-green-soft"
-}

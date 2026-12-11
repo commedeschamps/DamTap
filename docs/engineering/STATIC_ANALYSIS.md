@@ -50,3 +50,10 @@ ESLint flat config combines ESLint recommended, existing Next TypeScript/Core We
 Twelve initial/newly enabled diagnostics were addressed: Promise handler intent, removal of JSON.parse roundtrip for map marker inputs via typed Effect Event, Promise-returning rewrites without fake async, typed Select values/category parsing, safe DOM narrowing, runtime validation of stored scroll data and server reservation response decoding. The generic API helper now requires a decoder rather than asserting arbitrary T. Four API boundary tests reject malformed/negative/fractional/inconsistent receipts and preserve Problem Details/transport errors. UI layout, styles/assets and mock-only frontend product scope remain unchanged.
 
 References: [SpotBugs Maven usage](https://spotbugs.github.io/spotbugs-maven-plugin/usage.html), [FindSecBugs Maven integration](https://github.com/find-sec-bugs/find-sec-bugs/wiki/Maven-configuration), [Maven PMD](https://maven.apache.org/plugins/maven-pmd-plugin/), [typed linting](https://typescript-eslint.io/getting-started/typed-linting/).
+
+## Frontend integration — 2026-12-09
+
+Type-aware ESLint scope now also includes `features/**/*.{ts,tsx}` and `shared/**/*.ts`.
+No rule suppression or coverage threshold changes were introduced. Decoders and
+structured HTTP failures are tested at external trust boundaries. Backend catalogue
+predicates, page DTO and PricingService read integration pass the existing gates.

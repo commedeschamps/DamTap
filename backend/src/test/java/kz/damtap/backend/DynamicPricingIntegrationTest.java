@@ -58,6 +58,20 @@ class DynamicPricingIntegrationTest {
     mvc.perform(get("/api/v2/offers"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.items[0].price").value(600));
+    mvc.perform(
+            get("/api/v2/offers")
+                .param("category", "ready")
+                .param("district", "Есиль")
+                .param("maxPrice", "1000")
+                .param("soon", "true")
+                .param("ids", offerId)
+                .param("size", "1"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items[0].id").value(offerId))
+        .andExpect(jsonPath("$.items[0].price").value(600))
+        .andExpect(jsonPath("$.totalElements").value(1))
+        .andExpect(jsonPath("$.categoryCounts.ready").value(1))
+        .andExpect(jsonPath("$.districts[0]").value("Есиль"));
     mvc.perform(get("/api/offers/" + offerId))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.price").value(600));

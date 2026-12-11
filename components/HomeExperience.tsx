@@ -4,38 +4,38 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowRight, X } from "lucide-react";
-import { sortOffers, type Offer, type OfferSort } from "@/data/offers";
-import Header from "./Header";
+import { type OfferSort } from "@/features/offers/model/offer";
 import Hero from "./Hero";
 import CategoryRow from "./CategoryRow";
 import OfferStrip from "./OfferStrip";
 import HowItWorks from "./HowItWorks";
 import BusinessBanner from "./BusinessBanner";
-import Footer from "./Footer";
 import useFavorites from "./useFavorites";
 import useOfferClock from "./useOfferClock";
 import useSearchHistory from "./useSearchHistory";
-import useDemoRefresh from "./useDemoRefresh";
+import useCatalogue from "@/features/catalogue/api/useCatalogue";
+import type { OfferPageData } from "@/features/offers/api/decoder";
 
-export default function HomeExperience({ offers, initialNow }: { offers: Offer[]; initialNow: number }) {
+export default function HomeExperience({ initialPage, initialNow }: { initialPage: OfferPageData; initialNow: number }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const { remember } = useSearchHistory();
   const [sort, setSort] = useState<OfferSort>("recommended");
+  const { data, loading, refreshing, error, retry } = useCatalogue(`page=0&size=6${sort === "recommended" ? "" : `&sort=${sort}`}`, "page=0&size=6", initialPage);
+  const offers = data.items;
   const [favorites, favorite] = useFavorites(offers);
   const [businessOpen, setBusinessOpen] = useState(false);
   const now = useOfferClock(initialNow, offers);
-  useDemoRefresh(offers, now);
   const available = offers.filter(offer => Date.parse(offer.endsAt) > now && offer.quantityLeft > 0);
   const returnFocus = useRef<HTMLElement | null>(null);
+  const featured = available;
   return <>
-    <Header onFavorites={() => router.push("/offers?favorites=true")} favoritesOnly={false} favoriteCount={favorites.length} />
-    <main id="main">
+    <main id="main" aria-busy={loading || refreshing}>
       <Hero query={query} onQueryChange={setQuery} onSearch={() => { remember(query); router.push(`/offers${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ""}`); }} />
-      <CategoryRow offers={available} selected="all" onSelect={category => router.push(`/offers${category === "all" ? "" : `?category=${category}`}`)} />
-      <OfferStrip offers={sortOffers(available, sort).slice(0, 6)} referenceNow={now} totalCount={available.length} sort={sort} onSort={setSort} favoriteIds={favorites} onFavorite={favorite} />
+      <CategoryRow counts={data.categoryCounts} offers={available} selected="all" onSelect={category => router.push(`/offers${category === "all" ? "" : `?category=${category}`}`)} />
+      {loading ? <p role="status" className="page-container">Обновляем предложения…</p> : error ? <div className="page-container" role="alert"><p>Не удалось загрузить предложения. {error}</p><button className="button button-primary" onClick={retry}>Повторить</button></div> : <OfferStrip offers={featured.slice(0, 6)} referenceNow={now} totalCount={data.totalElements} sort={sort} onSort={setSort} favoriteIds={favorites} onFavorite={favorite} />}
       <HowItWorks /><BusinessBanner onPartner={() => { returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setBusinessOpen(true); }} />
-    </main><Footer />
+    </main>
     <Dialog.Root open={businessOpen} onOpenChange={setBusinessOpen}><Dialog.Portal><Dialog.Overlay className="filter-overlay" /><Dialog.Content className="business-dialog" onCloseAutoFocus={event => { event.preventDefault(); returnFocus.current?.focus(); }}>
       <Dialog.Close className="dialog-close icon-button" aria-label="Закрыть окно"><X size={20} /></Dialog.Close>
       <Dialog.Title>Подключение заведений</Dialog.Title><Dialog.Description>Сейчас мы не принимаем заявки на подключение. Оставлять контактные данные не нужно.</Dialog.Description>

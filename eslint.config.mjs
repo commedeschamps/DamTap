@@ -4,7 +4,7 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import tseslint from "typescript-eslint";
 
-const typedFiles = ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "data/**/*.ts", "lib/**/*.ts", "proxy.ts", "next.config.ts"];
+const typedFiles = ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "data/**/*.ts", "features/**/*.{ts,tsx}", "shared/**/*.ts", "lib/**/*.ts", "proxy.ts", "next.config.ts"];
 
 export default defineConfig([
   globalIgnores([

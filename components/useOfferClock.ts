@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import type { Offer } from "@/data/offers";
+import type { Offer } from "@/features/offers/model/offer";
 import { nextOfferChange } from "@/lib/offer-clock";
 
 export default function useOfferClock(initialNow: number, offers: Offer | Offer[]) {

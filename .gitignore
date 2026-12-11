@@ -83,6 +83,7 @@ Thumbs.db
 
 # Repository quality tools and reports (local only)
 .cache/
+/graphify-out/
 .venv/
 __pycache__/
 *.pyc

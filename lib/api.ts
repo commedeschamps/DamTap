@@ -1,3 +1,4 @@
+import { requestApi } from "../shared/api/client";
 export type Reservation = {
   id: string;
   offerId: string;
@@ -15,25 +16,9 @@ export type Reservation = {
 
 export type PartnerReceipt = { id: string; createdAt: string };
 
-// Browser requests stay on the Next.js origin; rewrites forward them to Spring.
-export async function postApi<T>(path: string, body: unknown, decode: (payload: unknown) => T): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(`/api/${path}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(10_000),
-    });
-  } catch {
-    throw new Error("Не удалось связаться с сервером. Попробуйте позже.");
-  }
-  const payload: unknown = await response.json().catch(() => null);
-  if (!response.ok || payload === null) {
-    const detail = payload && typeof payload === "object" && "detail" in payload ? payload.detail : null;
-    throw new Error(typeof detail === "string" ? detail : "Сервис временно недоступен. Попробуйте позже.");
-  }
-  return decode(payload);
+// Browser requests use the existing same-origin rewrite. No credentials are invented.
+export function postApi<T>(path: string, body: unknown, decode: (payload: unknown) => T): Promise<T> {
+  return requestApi(`/api/${path}`, decode, { method: "POST", body });
 }
 
 /** Validate a server receipt before presenting a successful reservation. No client-supplied price is trusted. */

@@ -1,4 +1,4 @@
-import type { Offer } from "../data/offers";
+import type { Offer } from "../features/offers/model/offer";
 
 export function readFavoriteIds(raw: string): string[] {
   try {

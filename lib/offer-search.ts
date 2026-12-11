@@ -1,5 +1,5 @@
 import Fuse from "fuse.js";
-import type { Offer } from "../data/offers";
+import type { Offer } from "../features/offers/model/offer";
 import { categorySearchAliases, offerSearchAliases } from "../data/search-aliases";
 
 const latinLetters: Record<string, string> = {

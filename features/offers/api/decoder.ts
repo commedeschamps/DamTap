@@ -1,0 +1,43 @@
+import generatedImages from "../model/generated-images.json";
+import type { Offer, OfferCategory } from "../model/offer";
+import { record } from "../../../shared/api/client";
+const categories: readonly string[] = ["ready", "bakery", "fruits", "dairy", "meat", "groceries", "drinks"];
+function text(value: unknown): string { if (typeof value !== "string" || !value.trim()) throw new Error("Expected text"); return value; }
+function integer(value: unknown, minimum = 0, maximum = 1_000_000): number { if (typeof value !== "number" || !Number.isSafeInteger(value) || value < minimum || value > maximum) throw new Error("Expected integer"); return value; }
+function timestamp(value: unknown): string { const result = text(value); if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(result) || !Number.isFinite(Date.parse(result))) throw new Error("Expected ISO timestamp"); return result; }
+function category(value: unknown): OfferCategory {
+  switch (value) { case "ready": case "bakery": case "fruits": case "dairy": case "meat": case "groceries": case "drinks": return value; default: throw new Error("Unknown category"); }
+}
+/** Transport is validated as unknown before mapping; geographic distance is not user-relative. */
+export type OfferDto = {
+  id: string; title: string; venue: string; category: OfferCategory; district: string; address: string;
+  image: string; distanceKm: number; price: number; oldPrice: number; pickupStartsAt: string;
+  endsAt: string; pickupInstructions: string; quantityLeft: number; allergens: string[];
+};
+function readOfferDto(payload: unknown): OfferDto {
+  if (!record(payload)) throw new Error("Expected offer");
+  const image = text(payload.image);
+  if (!/^\/images\/(?:food\/)?[a-zA-Z0-9_-][a-zA-Z0-9._-]*\.(webp|png|jpe?g)$/.test(image)) throw new Error("Unsafe image");
+  if (!Array.isArray(payload.allergens) || !payload.allergens.every((item: unknown): item is string => typeof item === "string")) throw new Error("Invalid allergens");
+  const price = integer(payload.price, 1), oldPrice = integer(payload.oldPrice, 1);
+  const pickupStartsAt = timestamp(payload.pickupStartsAt), endsAt = timestamp(payload.endsAt);
+  if (oldPrice < price || Date.parse(pickupStartsAt) >= Date.parse(endsAt)) throw new Error("Invalid price/window");
+  if (typeof payload.distanceKm !== "number" || !Number.isFinite(payload.distanceKm) || payload.distanceKm < 0 || payload.distanceKm > 1000) throw new Error("Invalid stored distance");
+  return { id: text(payload.id), title: text(payload.title), venue: text(payload.venue), category: category(payload.category), district: text(payload.district), address: text(payload.address), image,
+    distanceKm: payload.distanceKm, price, oldPrice, pickupStartsAt, endsAt, pickupInstructions: text(payload.pickupInstructions), quantityLeft: integer(payload.quantityLeft), allergens: [...payload.allergens] };
+}
+export function offerFromDto(dto: OfferDto): Offer {
+  return { ...dto, allergens: [...dto.allergens], imageIsGenerated: generatedImages.includes(dto.image) };
+}
+export function readOffer(payload: unknown): Offer { return offerFromDto(readOfferDto(payload)); }
+export type OfferPageData = { items: Offer[]; page: number; size: number; totalElements: number; categoryCounts: Record<string, number>; districts: string[] };
+export function readOfferPage(payload: unknown): OfferPageData {
+  if (!record(payload) || !Array.isArray(payload.items) || !record(payload.categoryCounts)) throw new Error("Expected page");
+  if (!Array.isArray(payload.districts)) throw new Error("Expected districts");
+  const districts = payload.districts.map(text);
+  const counts: Record<string, number> = {};
+  for (const key of ["all", ...categories]) counts[key] = integer(payload.categoryCounts[key], 0, Number.MAX_SAFE_INTEGER);
+  const page = integer(payload.page), size = integer(payload.size, 1), totalElements = integer(payload.totalElements, 0, Number.MAX_SAFE_INTEGER);
+  if (size > 100 || payload.items.length > size || payload.items.length > totalElements) throw new Error("Invalid page bounds");
+  return { items: payload.items.map(readOffer), page, size, totalElements, categoryCounts: counts, districts };
+}

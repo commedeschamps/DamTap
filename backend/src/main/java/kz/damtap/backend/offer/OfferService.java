@@ -39,14 +39,16 @@ public class OfferService {
     return catalogue.search(query, category, sort, null).stream().map(this::toView).toList();
   }
 
-  public kz.damtap.backend.shared.PageResponse<OfferView> page(
-      String query, String category, String sort, int page, int size) {
+  public CataloguePage page(
+      String query, String category, String sort, int page, int size, CatalogueFilters extra) {
     validateFilters(category, sort);
     var request = org.springframework.data.domain.PageRequest.of(page, size);
     var items =
-        catalogue.search(query, category, sort, request).stream().map(this::toView).toList();
-    return new kz.damtap.backend.shared.PageResponse<>(
-        items, page, size, catalogue.count(query, category));
+        catalogue.search(query, category, sort, request, extra).stream().map(this::toView).toList();
+    var counts = new java.util.HashMap<String, Long>();
+    for (String key : CATEGORIES) counts.put(key, catalogue.count(query, key, extra));
+    return new CataloguePage(
+        items, page, size, catalogue.count(query, category, extra), counts, catalogue.districts());
   }
 
   private static void validateFilters(String category, String sort) {

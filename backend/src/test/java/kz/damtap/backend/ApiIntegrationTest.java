@@ -266,6 +266,49 @@ class ApiIntegrationTest {
   }
 
   @Test
+  void frontendFiltersAndFacetsPrecedePagingAndArchiveResolvesUnavailableIds() throws Exception {
+    String cheap = createOffer("Дешевый хлеб", "bakery", 500, 2);
+    String ready = createOffer("Суп", "ready", 600, 3);
+    String sold = createOffer("Распродан", "bakery", 450, 0);
+    jdbc.update("update offers set district = ? where id = ?", "Другой район", ready);
+    mvc.perform(get("/api/v2/offers").param("maxPrice", "550").param("size", "1"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(1))
+        .andExpect(jsonPath("$.items[0].id").value(cheap))
+        .andExpect(jsonPath("$.categoryCounts.bakery").value(1))
+        .andExpect(jsonPath("$.districts", org.hamcrest.Matchers.hasItem("Другой район")));
+    mvc.perform(get("/api/v2/offers").param("district", "Другой район").param("category", "bakery"))
+        .andExpect(jsonPath("$.totalElements").value(0))
+        .andExpect(jsonPath("$.categoryCounts.ready").value(1));
+    mvc.perform(get("/api/v2/offers").param("ids", sold).param("includeUnavailable", "true"))
+        .andExpect(jsonPath("$.items[0].quantityLeft").value(0));
+    mvc.perform(
+            get("/api/v2/offers")
+                .param("ids", cheap + "," + ready)
+                .param("size", "1")
+                .param("page", "1"))
+        .andExpect(jsonPath("$.totalElements").value(2))
+        .andExpect(jsonPath("$.items", hasSize(1)));
+    mvc.perform(get("/api/v2/offers").param("ids", "unknown"))
+        .andExpect(jsonPath("$.totalElements").value(0));
+    jdbc.update(
+        "update offers set ends_at = ? where id = ?",
+        java.sql.Timestamp.from(Instant.now().plusSeconds(14400)),
+        ready);
+    jdbc.update(
+        "update offers set ends_at = ? where id = ?",
+        java.sql.Timestamp.from(Instant.now().plusSeconds(3600)),
+        cheap);
+    mvc.perform(get("/api/v2/offers").param("soon", "true"))
+        .andExpect(jsonPath("$.totalElements").value(1));
+    jdbc.update("update offers set price = ?, quantity_left = ? where id = ?", 525, 1, cheap);
+    mvc.perform(get("/api/offers/" + cheap))
+        .andExpect(jsonPath("$.price").value(525))
+        .andExpect(jsonPath("$.quantityLeft").value(1));
+    mvc.perform(get("/api/v2/offers").param("maxPrice", "-1")).andExpect(status().isBadRequest());
+  }
+
+  @Test
   void searchTreatsSqlWildcardsLiterallyAndSupportsDiscountSort() throws Exception {
     createOffer("100% хлеб", "bakery", 800, 2);
     createOffer("Обычный хлеб", "bakery", 600, 2);

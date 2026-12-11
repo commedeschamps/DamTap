@@ -9,13 +9,13 @@ const testDirectory = path.dirname(fileURLToPath(import.meta.url));
 // Compile the real pure modules into a temporary directory; no browser or framework mock.
 const output = fs.mkdtempSync(path.join(os.tmpdir(), 'damtap-test-'));
 fs.symlinkSync(path.join(testDirectory, '..', 'node_modules'), path.join(output, 'node_modules'), 'dir');
-for (const name of ['data/offers', 'data/search-aliases', 'lib/catalogue', 'lib/offer-search', 'lib/favorites', 'lib/demo-session', 'lib/offer-clock', 'lib/map-loading', 'lib/pickup-time', 'lib/pickup-status', 'lib/search-history', 'lib/catalogue-scroll']) {
+for (const name of ['features/catalogue/model/filters', 'features/offers/model/offer', 'tests/fixtures/offers', 'data/search-aliases', 'lib/catalogue', 'lib/offer-search', 'lib/favorites', 'tests/fixtures/demo-session', 'lib/offer-clock', 'lib/map-loading', 'lib/pickup-time', 'lib/pickup-status', 'lib/search-history', 'lib/catalogue-scroll']) {
   const source = fs.readFileSync(path.join(testDirectory, '..', `${name}.ts`), 'utf8');
   const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS, esModuleInterop: true } }).outputText;
   fs.mkdirSync(path.dirname(path.join(output, `${name}.js`)), { recursive: true });
   fs.writeFileSync(path.join(output, `${name}.js`), compiled);
 }
-const { getOffers, DEMO_SESSION_LIFETIME_MS } = await import(pathToFileURL(path.join(output, 'data/offers.js')).href);
+const { getOffers, DEMO_SESSION_LIFETIME_MS } = await import(pathToFileURL(path.join(output, 'tests/fixtures/offers.js')).href);
 const { filterOffers, matchesOfferQuery, categoryCounts, offersForCategories, catalogueReturnPath, catalogueEmptyState, PRICE_LIMIT } = await import(pathToFileURL(path.join(output, 'lib/catalogue.js')).href);
 const { canonicalCataloguePath, readCataloguePosition, catalogueRestoreY } = await import(pathToFileURL(path.join(output, 'lib/catalogue-scroll.js')).href);
 const { searchOffers } = await import(pathToFileURL(path.join(output, 'lib/offer-search.js')).href);
@@ -25,7 +25,7 @@ const { readSearchHistory, withRecentSearch, SEARCH_HISTORY_LIMIT } = await impo
 const { archivedFavorites } = await import(pathToFileURL(path.join(output, 'lib/favorites.js')).href);
 const { nextOfferChange } = await import(pathToFileURL(path.join(output, 'lib/offer-clock.js')).href);
 const { observeMapLoading } = await import(pathToFileURL(path.join(output, 'lib/map-loading.js')).href);
-const { demoSessionStart } = await import(pathToFileURL(path.join(output, 'lib/demo-session.js')).href);
+const { demoSessionStart } = await import(pathToFileURL(path.join(output, 'tests/fixtures/demo-session.js')).href);
 const { readFavoriteIds, withFavoriteMembership } = await import(pathToFileURL(path.join(output, 'lib/favorites.js')).href);
 after(() => fs.rmSync(output, { recursive: true, force: true }));
 const now = Date.parse('2026-11-06T12:00:00Z');
@@ -202,7 +202,8 @@ test('soon means the next two hours and excludes expired or empty offers', () =>
 test('malformed price extremes are bounded and empty categories stay empty', () => {
   assert.equal(filterOffers(offers, { ...base, max: -50 }, [], now).length, 0);
   assert.equal(filterOffers(offers, { ...base, max: 999999 }, [], now).length, offers.length);
-  assert.equal(filterOffers(offers, { ...base, category: 'fruits' }, [], now).length, 0);
+  const withoutFruitStock = offers.map(offer => offer.category === 'fruits' ? { ...offer, quantityLeft: 0 } : offer);
+  assert.equal(filterOffers(withoutFruitStock, { ...base, category: 'fruits' }, [], now).length, 0);
 });
 test('search suggestions remain selectable under retained constraints', () => {
   const filters = { ...base, max: 1500, favorites: true, district: 'Есильский район', q: 'старый запрос' };
@@ -216,21 +217,21 @@ test('search suggestions remain selectable under retained constraints', () => {
   }
 });
 test('category availability changes with inventory instead of promising empty choices', () => {
-  assert.deepEqual(categoryCounts(offers).filter(category => category.count > 0).map(category => [category.id, category.count]), [['ready', 5], ['bakery', 3], ['desserts', 1], ['soups', 2], ['sushi', 1], ['salads', 1]]);
+  assert.deepEqual(categoryCounts(offers).filter(category => category.count > 0).map(category => [category.id, category.count]), [['ready', 8], ['bakery', 4], ['desserts', 2], ['soups', 3], ['sushi', 1], ['salads', 1], ['fruits', 2], ['dairy', 2], ['meat', 1], ['groceries', 1], ['drinks', 2]]);
   assert.equal(categoryCounts([]).every(category => category.count === 0), true);
 });
 
 test('specific food sections preserve broad categories and intersect with catalogue filters', () => {
-  for (const [category, ids] of [['desserts', ['5']], ['soups', ['3', '8']], ['sushi', ['4']], ['salads', ['7']]]) {
+  for (const [category, ids] of [['desserts', ['5', '19']], ['soups', ['3', '8', '20']], ['sushi', ['4']], ['salads', ['7']]]) {
     assert.deepEqual(filterOffers(offers, { ...base, category }, [], now).map(offer => offer.id), ids);
   }
-  assert.deepEqual(filterOffers(offers, { ...base, category: 'ready' }, [], now).map(offer => offer.id), ['2', '3', '4', '7', '8']);
-  assert.deepEqual(filterOffers(offers, { ...base, category: 'bakery' }, [], now).map(offer => offer.id), ['1', '5', '6']);
-  assert.deepEqual(filterOffers(offers, { ...base, category: 'soups', q: 'soups', max: 1600 }, [], now).map(offer => offer.id), ['3']);
+  assert.deepEqual(filterOffers(offers, { ...base, category: 'ready' }, [], now).map(offer => offer.id), ['2', '3', '4', '7', '8', '17', '18', '20']);
+  assert.deepEqual(filterOffers(offers, { ...base, category: 'bakery' }, [], now).map(offer => offer.id), ['1', '5', '6', '19']);
+  assert.deepEqual(filterOffers(offers, { ...base, category: 'soups', q: 'soups', max: 1600 }, [], now).map(offer => offer.id), ['3', '20']);
   assert.deepEqual(filterOffers(offers, { ...base, category: 'soups', district: 'Алматинский район', favorites: true }, ['8'], now).map(offer => offer.id), ['8']);
   assert.equal(filterOffers(offers, { ...base, category: 'soups', district: 'Алматинский район', favorites: true }, ['3'], now).length, 0);
   const remaining = offersForCategories(offers, { ...base, category: 'soups' }, [], now + 90 * 60_000);
-  assert.equal(categoryCounts(remaining).find(category => category.id === 'soups').count, 1);
+  assert.equal(categoryCounts(remaining).find(category => category.id === 'soups').count, 2);
   assert.equal(categoryCounts(remaining).find(category => category.id === 'sushi').count, 0);
 });
 test('demo deadlines stay stable while active and renew after the final offer expires', () => {
@@ -261,4 +262,38 @@ test('favorite undo preserves unrelated changes and remains idempotent', () => {
   assert.deepEqual(withFavoriteMembership(addedSecond, '1', true), ['1', '2']);
   assert.deepEqual(readFavoriteIds('["1", "1", 12, null, "2"]'), ['1', '2']);
   assert.deepEqual(readFavoriteIds('broken'), []);
+});
+
+
+test('expanded demo catalogue has complete valid offers across the new categories', () => {
+  assert.equal(offers.length, 20);
+  assert.equal(new Set(offers.map(offer => offer.id)).size, offers.length);
+  for (const offer of offers) {
+    assert.ok(Number.isInteger(offer.price) && offer.price > 0 && offer.price <= offer.oldPrice);
+    assert.ok(offer.quantityLeft > 0 && Number.isInteger(offer.quantityLeft));
+    assert.ok(Date.parse(offer.pickupStartsAt) < Date.parse(offer.endsAt));
+    assert.ok(Date.parse(offer.endsAt) <= now + DEMO_SESSION_LIFETIME_MS);
+    assert.ok(fs.existsSync(path.join(testDirectory, '..', 'public', offer.image)));
+    assert.ok(offer.title && offer.venue && offer.address && offer.pickupInstructions);
+  }
+  const dairy = filterOffers(offers, { ...base, category: 'dairy', max: 1300 }, [], now);
+  assert.deepEqual(dairy.map(offer => offer.id), ['15']);
+  assert.deepEqual(filterOffers(offers, { ...base, category: 'drinks', sort: 'price' }, [], now).map(offer => offer.id), ['13', '16']);
+});
+
+
+test('every demo offer uses a distinct generated photograph with recorded provenance', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(testDirectory, '..', 'public/images/food/generation.json'), 'utf8'));
+  assert.equal(new Set(offers.map(offer => offer.image)).size, offers.length);
+  for (const offer of offers) {
+    assert.equal(offer.imageIsGenerated, true);
+    assert.notEqual(offer.imageIsIllustration, true);
+    assert.ok(offer.image.startsWith('/images/food/'));
+    const asset = manifest.assets.find(asset => asset.offerId === offer.id);
+    assert.ok(asset && offer.image.endsWith('/' + asset.file));
+    assert.ok(asset.prompt.includes('Subject:'));
+  }
+  for (const [query, id] of [['margherita pizza', '17'], ['chicken mushroom pasta', '18'], ['cheesecake', '19'], ['lentil soup', '20']]) {
+    assert.ok(searchOffers(offers, query).some(offer => offer.id === id), query);
+  }
 });
