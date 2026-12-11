@@ -1,0 +1,15 @@
+{
+  "generator": "OpenAI built-in image_gen",
+  "useCase": "illustration-story / identity-preserve",
+  "canonicalReference": "public/images/hero-detailed.webp",
+  "prompt": "Use case: illustration-story, identity-preserve. ONE standalone production landscape 3:2 instructional illustration for DamTap \"Check offer details\". Reference image is the SINGLE canonical art and character. EXACT same young Kazakh man: slightly messy dark brown parted wavy hair, warm tan face, thick dark eyebrows, same youthful slender facial anatomy, forest green hoodie with hood, black backpack straps, natural young adult proportions. Show him waist-up in three-quarter view carefully reading his smartphone, calm interested smile and eyes looking down at it. Phone held angled toward viewer: minimalist pictorial food offer showing a small croissant thumbnail, a clock icon and location pin, simple abstract lines, NO text, letters or numerals. One nearby small kraft bag with bread on a simple cafe table. Minimal soft sky-blue and green backdrop with faint out-of-focus Astana waterfront, no visual clutter. Match reference's sophisticated anime-inspired hand-painted rendering, delicate precise outlines, painterly soft cel shading, warm natural daylight and optimistic atmosphere, green teal sky blue palette. Head face hands and smartphone all clustered within central 60% of canvas for square crop, comfortably away from edges. No giant floating infographic objects, no extra characters, no hearts, no borders, no lettering, no watermark. High rendering detail consistent with reference; avoid flat generic cartoon and chibi anatomy. Fill whole 3:2 rectangular image.",
+  "transparentBackground": false,
+  "output": {
+    "width": 960,
+    "height": 640,
+    "format": "webp",
+    "quality": 84,
+    "effort": 6
+  },
+  "cropSafety": "Central square on mobile for steps; business contains full scene at 768–1023px."
+}

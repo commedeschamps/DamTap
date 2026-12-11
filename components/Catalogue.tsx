@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import favoritesArt from "@/public/images/step-3.webp";
+import favoritesArt from "@/public/images/mascot-favorites.webp";
 import { Drawer } from "vaul";
 import { useQueryStates } from "nuqs";
 import { AnimatePresence, motion } from "motion/react";

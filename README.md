@@ -4,10 +4,27 @@ The frontend now reads Spring Boot data. Start the backend before using the UI;
 API failures show retry states, without a mock fallback. Authentication/reservations
 remain unavailable. Development seed venues and stock are unverified examples.
 
-`npm run dev` starts only Next.js. Keep the backend terminal running as well:
-frontend on port 3000 and Spring Boot on port 8080 must both be available. If Spring
-is stopped, the interface shows an error; restarting only Next.js does not restore
-the catalogue. After starting Spring, use “Повторить загрузку” or reload the page.
+Start both services from the repository root:
+
+```sh
+npm run dev:all
+# Short alias:
+make dev
+```
+
+The launcher selects Java 17 automatically on macOS, starts Spring Boot on 8080,
+waits for readiness, then starts Next.js on 3000. Ctrl+C stops both process trees;
+if either service exits, the other is stopped too. Occupied ports are reported
+without stopping existing processes. On other systems, select Java 17 with JAVA_HOME.
+Override backend port with PORT (or an exported local HTTP BACKEND_URL), and frontend
+port with FRONTEND_PORT, e.g. `PORT=8081 FRONTEND_PORT=3001 npm run dev:all`.
+Existing database/profile/seed environment settings are passed to Spring unchanged.
+The default dev database is persistent H2 in backend/data; restart does not renew
+expired offers or replenish inventory.
+
+`npm run dev` still starts only Next.js. For separate terminals or an external
+backend, use the manual commands below. Both services must be available; after
+starting Spring, use “Повторить загрузку” or reload the page.
 
 ```sh
 npm ci

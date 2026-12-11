@@ -5,9 +5,12 @@ JAVA_HOME ?= $(shell /usr/libexec/java_home -v 17 2>/dev/null)
 export JAVA_HOME
 endif
 
-.PHONY: check repository backend frontend integration format lint test security build quality-probes
+.PHONY: dev check repository backend frontend integration format lint test security build quality-probes
 
 check: repository backend frontend
+
+dev:
+	npm run dev:all
 
 repository:
 	$(PYTHON) scripts/quality.py repository
