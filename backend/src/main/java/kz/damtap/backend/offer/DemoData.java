@@ -19,11 +19,18 @@ public class DemoData implements ApplicationRunner {
   private final OfferRepository offers;
   private final ObjectMapper mapper;
   private final Clock clock;
+  private final long minimumDurationHours;
 
-  DemoData(OfferRepository offers, ObjectMapper mapper, Clock clock) {
+  DemoData(
+      OfferRepository offers,
+      ObjectMapper mapper,
+      Clock clock,
+      @org.springframework.beans.factory.annotation.Value("${app.demo-minimum-duration-hours:720}")
+          long minimumDurationHours) {
     this.offers = offers;
     this.mapper = mapper;
     this.clock = clock;
+    this.minimumDurationHours = Math.max(0, minimumDurationHours);
   }
 
   @Override
@@ -38,8 +45,9 @@ public class DemoData implements ApplicationRunner {
         ObjectNode node = (ObjectNode) item;
         String id = node.remove("id").asText();
         double hours = node.remove("durationHours").asDouble();
-        node.put("pickupStartsAt", now.plusSeconds(15 * 60).toString());
-        node.put("endsAt", now.plusSeconds((long) (hours * 3600)).toString());
+        node.put("pickupStartsAt", now.minusSeconds(60).toString());
+        node.put(
+            "endsAt", now.plusSeconds((long) ((minimumDurationHours + hours) * 3600)).toString());
         offers.save(new Offer(id, mapper.treeToValue(node, OfferInput.class), now));
       }
     }

@@ -13,7 +13,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test:ci": "node --test --test-reporter=junit tests/*.test.mjs",
     "test:responsive": "node --test tests/responsive.browser.mjs",
-    "test:integration": "node tests/run-browser.mjs"
+    "test:integration": "node tests/run-browser.mjs",
+    "demo": "node scripts/demo.mjs"
   },
   "dependencies": {
     "@number-flow/react": "^0.6.2",
