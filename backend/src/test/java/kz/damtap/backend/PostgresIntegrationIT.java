@@ -116,8 +116,16 @@ class PostgresIntegrationIT extends ApiIntegrationTest {
               .defaultSchema(schema)
               .locations("classpath:db/migration/postgresql")
               .load();
-      assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(3);
+      assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(4);
       upgraded.validate();
+      assertThat(
+              jdbc.queryForObject(
+                  "select latitude from " + schema + ".offers where id='legacy'", Double.class))
+          .isNull();
+      assertThat(
+              jdbc.queryForObject(
+                  "select longitude from " + schema + ".offers where id='legacy'", Double.class))
+          .isNull();
       assertThat(
               jdbc.queryForObject(
                   "select price from " + schema + ".offers where id='legacy'", Integer.class))

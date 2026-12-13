@@ -14,7 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class OfferService {
   private static final Set<String> CATEGORIES =
-      Set.of("all", "ready", "bakery", "fruits", "dairy", "meat", "groceries", "drinks");
+      Set.of(
+          "all", "ready", "bakery", "fruits", "dairy", "meat", "groceries", "drinks", "desserts");
   private final OfferRepository offers;
   private final OfferPriceHistoryRepository priceHistory;
   private final PricingService pricing;
@@ -44,11 +45,23 @@ public class OfferService {
     validateFilters(category, sort);
     var request = org.springframework.data.domain.PageRequest.of(page, size);
     var items =
-        catalogue.search(query, category, sort, request, extra).stream().map(this::toView).toList();
+        catalogue.search(query, category, sort, request, extra).stream()
+            .map(
+                offer ->
+                    OfferView.from(
+                        offer, pricing.effectivePrice(offer.pricingContext()), extra.origin()))
+            .toList();
     var counts = new java.util.HashMap<String, Long>();
     for (String key : CATEGORIES) counts.put(key, catalogue.count(query, key, extra));
     return new CataloguePage(
-        items, page, size, catalogue.count(query, category, extra), counts, catalogue.districts());
+        items,
+        page,
+        size,
+        catalogue.count(query, category, extra),
+        counts,
+        catalogue.districts(),
+        catalogue.priceBounds(query, category, extra),
+        catalogue.withoutCoordinates(query, category, extra));
   }
 
   private static void validateFilters(String category, String sort) {

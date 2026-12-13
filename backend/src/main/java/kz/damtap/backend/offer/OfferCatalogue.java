@@ -32,7 +32,10 @@ class OfferCatalogue {
     Expression<?> key =
         switch (sort) {
           case "price" -> offer.get("price");
-          case "distance" -> offer.get("distanceKm");
+          case "distance" ->
+              extra.origin() == null
+                  ? offer.get("distanceKm")
+                  : distance(cb, offer, extra.origin());
           case "ending" -> offer.get("endsAt");
           case "discount" ->
               cb.quot(offer.get("price").as(Double.class), offer.get("oldPrice").as(Double.class));
@@ -69,6 +72,49 @@ class OfferCatalogue {
     return entityManager.createQuery(criteria).getResultList();
   }
 
+  OfferModels.PriceBounds priceBounds(String query, String category, CatalogueFilters extra) {
+    var cb = entityManager.getCriteriaBuilder();
+    var criteria = cb.createQuery(Object[].class);
+    var offer = criteria.from(Offer.class);
+    criteria
+        .multiselect(cb.min(offer.<Integer>get("price")), cb.max(offer.<Integer>get("price")))
+        .where(filters(cb, offer, query, category, extra.withoutPrice()));
+    Object[] bounds = entityManager.createQuery(criteria).getSingleResult();
+    return new OfferModels.PriceBounds((Integer) bounds[0], (Integer) bounds[1]);
+  }
+
+  long withoutCoordinates(String query, String category, CatalogueFilters extra) {
+    var cb = entityManager.getCriteriaBuilder();
+    var criteria = cb.createQuery(Long.class);
+    var offer = criteria.from(Offer.class);
+    criteria
+        .select(cb.count(offer))
+        .where(
+            cb.and(filters(cb, offer, query, category, extra.withoutLocation())),
+            cb.or(cb.isNull(offer.get("latitude")), cb.isNull(offer.get("longitude"))));
+    return entityManager.createQuery(criteria).getSingleResult();
+  }
+
+  private Expression<Double> distance(CriteriaBuilder cb, Root<Offer> offer, GeoPoint origin) {
+    var lat = cb.function("radians", Double.class, offer.get("latitude"));
+    var lng = cb.function("radians", Double.class, offer.get("longitude"));
+    double userLat = Math.toRadians(origin.latitude());
+    var cosine =
+        cb.sum(
+            cb.prod(Math.sin(userLat), cb.function("sin", Double.class, lat)),
+            cb.prod(
+                cb.prod(Math.cos(userLat), cb.function("cos", Double.class, lat)),
+                cb.function(
+                    "cos", Double.class, cb.diff(lng, Math.toRadians(origin.longitude())))));
+    var clamped =
+        cb.function(
+            "least",
+            Double.class,
+            cb.literal(1.0),
+            cb.function("greatest", Double.class, cb.literal(-1.0), cosine));
+    return cb.prod(GeoPoint.EARTH_RADIUS_KM, cb.function("acos", Double.class, clamped));
+  }
+
   private Predicate[] filters(
       CriteriaBuilder cb,
       Root<Offer> offer,
@@ -101,13 +147,39 @@ class OfferCatalogue {
       extra.district().isEmpty()
           ? cb.conjunction()
           : cb.equal(offer.get("district"), extra.district()),
+      extra.origin() == null
+          ? cb.conjunction()
+          : cb.and(
+              cb.isNotNull(offer.get("latitude")),
+              cb.isNotNull(offer.get("longitude")),
+              cb.lessThanOrEqualTo(distance(cb, offer, extra.origin()), (double) extra.radiusKm())),
+      cb.greaterThanOrEqualTo(offer.get("price"), extra.minPrice()),
       cb.lessThanOrEqualTo(offer.get("price"), extra.maxPrice()),
+      extra.availableNow()
+          ? cb.lessThanOrEqualTo(offer.get("pickupStartsAt"), clock.instant())
+          : cb.conjunction(),
       extra.soon()
           ? cb.lessThanOrEqualTo(offer.get("endsAt"), clock.instant().plusSeconds(7200))
           : cb.conjunction(),
       extra.ids().isEmpty() ? cb.conjunction() : offer.get("id").in(extra.ids()),
-      category.equals("all") ? cb.conjunction() : cb.equal(offer.get("category"), category),
+      categoryFilter(cb, offer, category),
       cb.like(cb.lower(text), "%" + search + "%", '!')
     };
+  }
+
+  private Predicate categoryFilter(CriteriaBuilder cb, Root<Offer> offer, String category) {
+    if ("all".equals(category)) return cb.conjunction();
+    if (!"desserts".equals(category)) return cb.equal(offer.get("category"), category);
+
+    // The catalogue stores broad categories only. Keep sweet pastries in bakery as well.
+    Expression<String> title = cb.lower(offer.get("title"));
+    return cb.and(
+        cb.equal(offer.get("category"), "bakery"),
+        cb.or(
+            cb.like(title, "%чизкейк%"),
+            cb.like(cb.concat(cb.concat(" ", title), " "), "% торт %"),
+            cb.like(title, "%десерт%"),
+            cb.like(title, "%пирожное%"),
+            cb.like(title, "%эклер%")));
   }
 }

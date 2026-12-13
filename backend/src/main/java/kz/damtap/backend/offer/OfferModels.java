@@ -24,13 +24,61 @@ public final class OfferModels {
       @NotBlank @Size(max = 1000) String pickupInstructions,
       @NotNull @Min(0) @Max(10000) Integer quantityLeft,
       @NotNull @Size(max = 20) List<@NotBlank @Size(max = 80) String> allergens,
-      @Min(1) @Max(1_000_000) Integer minimumPrice) {
+      @Min(1) @Max(1_000_000) Integer minimumPrice,
+      @DecimalMin("-90") @DecimalMax("90") Double latitude,
+      @DecimalMin("-180") @DecimalMax("180") Double longitude) {
     public OfferInput {
       // Preserve nulls for Bean Validation while preventing caller-owned list mutations.
       allergens =
           allergens == null
               ? null
               : java.util.Collections.unmodifiableList(new java.util.ArrayList<>(allergens));
+    }
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @AssertTrue(message = "Укажите обе координаты заведения")
+    public boolean isLocationValid() {
+      return latitude == null && longitude == null
+          || latitude != null
+              && longitude != null
+              && Double.isFinite(latitude)
+              && Double.isFinite(longitude);
+    }
+
+    public OfferInput(
+        String title,
+        String venue,
+        String category,
+        String district,
+        String address,
+        String image,
+        Double distanceKm,
+        Integer price,
+        Integer oldPrice,
+        Instant endsAt,
+        Instant pickupStartsAt,
+        String pickupInstructions,
+        Integer quantityLeft,
+        List<String> allergens,
+        Integer minimumPrice) {
+      this(
+          title,
+          venue,
+          category,
+          district,
+          address,
+          image,
+          distanceKm,
+          price,
+          oldPrice,
+          endsAt,
+          pickupStartsAt,
+          pickupInstructions,
+          quantityLeft,
+          allergens,
+          minimumPrice,
+          null,
+          null);
     }
 
     public OfferInput(
@@ -73,13 +121,17 @@ public final class OfferModels {
       int size,
       long totalElements,
       java.util.Map<String, Long> categoryCounts,
-      List<String> districts) {
+      List<String> districts,
+      PriceBounds priceBounds,
+      long withoutCoordinates) {
     public CataloguePage {
       items = List.copyOf(items);
       categoryCounts = java.util.Map.copyOf(categoryCounts);
       districts = List.copyOf(districts);
     }
   }
+
+  public record PriceBounds(Integer min, Integer max) {}
 
   // Field names and string IDs match data/offers.ts in the existing frontend.
   public record OfferView(
@@ -97,12 +149,52 @@ public final class OfferModels {
       Instant pickupStartsAt,
       String pickupInstructions,
       int quantityLeft,
-      List<String> allergens) {
+      List<String> allergens,
+      Double userDistanceKm) {
     public OfferView {
       allergens = List.copyOf(allergens);
     }
 
+    public OfferView(
+        String id,
+        String title,
+        String venue,
+        String category,
+        String district,
+        String address,
+        String image,
+        double distanceKm,
+        int price,
+        int oldPrice,
+        Instant endsAt,
+        Instant pickupStartsAt,
+        String pickupInstructions,
+        int quantityLeft,
+        List<String> allergens) {
+      this(
+          id,
+          title,
+          venue,
+          category,
+          district,
+          address,
+          image,
+          distanceKm,
+          price,
+          oldPrice,
+          endsAt,
+          pickupStartsAt,
+          pickupInstructions,
+          quantityLeft,
+          allergens,
+          null);
+    }
+
     static OfferView from(Offer offer, int effectivePrice) {
+      return from(offer, effectivePrice, null);
+    }
+
+    static OfferView from(Offer offer, int effectivePrice, GeoPoint origin) {
       return new OfferView(
           offer.id(),
           offer.title(),
@@ -118,7 +210,10 @@ public final class OfferModels {
           offer.pickupStartsAt(),
           offer.pickupInstructions(),
           offer.quantityLeft(),
-          List.copyOf(offer.allergens()));
+          List.copyOf(offer.allergens()),
+          origin == null || offer.latitude() == null || offer.longitude() == null
+              ? null
+              : origin.distanceTo(offer.latitude(), offer.longitude()));
     }
   }
 
