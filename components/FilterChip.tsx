@@ -10,6 +10,7 @@ const FilterChip = forwardRef<HTMLButtonElement, Props>(function FilterChip({ la
   const present = useIsPresent();
   const reducedMotion = useReducedMotion();
   return <motion.button
+    tabIndex={0}
     ref={ref}
     className="filter-chip motion-pressable"
     layout={reducedMotion ? false : "position"}

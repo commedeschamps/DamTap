@@ -19,6 +19,7 @@ export default function FavoriteButton({ favorite, onToggle, label, className, c
   const heart = useAnimationControls();
   const reducedMotion = useReducedMotion();
   const button = <motion.button
+    tabIndex={0}
     className={`${className} motion-pressable`}
     aria-label={label}
     aria-pressed={favorite}

@@ -12,8 +12,8 @@ export const metadata = { title: "Предложения рядом — DamTap" 
 const load = createLoader(catalogueParsers);
 async function CatalogueData({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const filters = await load(searchParams);
-  if (["desserts", "soups", "sushi", "salads"].includes(filters.category)) return <main id="main" className="page-container route-loading"><h1>Эта категория пока недоступна</h1><p>Сервер пока поддерживает только основные категории.</p><Link className="button button-primary" href="/offers">Смотреть предложения</Link></main>;
-  const query = catalogueQuery(filters);
+  if (["soups", "sushi", "salads"].includes(filters.category)) return <main id="main" className="page-container route-loading"><h1>Эта категория пока недоступна</h1><p>Сервер пока поддерживает только основные категории.</p><Link className="button button-primary" href="/offers">Смотреть предложения</Link></main>;
+  const query = catalogueQuery({ ...filters, nearby: false, sort: filters.sort === "distance" ? "recommended" : filters.sort });
   const page = await getCatalogue(query).catch(() => null);
   if (!page) return <ApiUnavailable />;
   return <Suspense fallback={<main id="main" className="page-container route-loading" aria-busy="true">Загружаем предложения…</main>}><Catalogue initialPage={page} initialQuery={query} initialNow={page.initialNow} /></Suspense>;

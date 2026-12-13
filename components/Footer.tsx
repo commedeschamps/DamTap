@@ -9,8 +9,8 @@ export default function Footer() {
         <p>Еда со скидкой. Больше вкуса, меньше отходов.</p>
         <small>© {new Date().getFullYear()} DamTap</small>
       </div>
-      <nav className="footer-links" aria-label="Покупателям"><h2>Покупателям</h2><Link href="/offers">Смотреть предложения</Link><Link href="/#how-it-works">Как это работает</Link></nav>
-      <nav className="footer-links" aria-label="О сервисе"><h2>О DamTap</h2><Link href="/#business">Для заведений</Link><Link href="/#how-it-works">Меньше пищевых отходов</Link></nav>
+      <nav className="footer-links" aria-label="Покупателям"><h2>Покупателям</h2><Link href="/offers">Смотреть предложения</Link><Link href="/offers?favorites=true">Избранное</Link><Link href="/#how-it-works">Как это работает</Link></nav>
+      <nav className="footer-links" aria-label="О сервисе"><h2>О DamTap</h2><Link href="/#business">Для заведений</Link></nav>
     </footer>
   );
 }

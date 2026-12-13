@@ -25,13 +25,13 @@ export default function Header({ onFavorites, favoritesOnly, favoriteCount }: Pr
         <div className="header-inner">
           <Link href="/" className="brand" aria-label="DamTap — на главную"><Logo priority /></Link>
           <nav className="desktop-menu" aria-label="Основная навигация">
-            <Link href="/offers" aria-current={isCatalogue ? "page" : undefined}>Предложения</Link><Link href="/#how-it-works">Как это работает</Link>
+            <Link href="/offers" aria-current={isCatalogue && !favoritesOnly ? "page" : undefined}>Предложения</Link><Link href="/#how-it-works">Как это работает</Link>
             <Link href="/#business">Для заведений</Link><Link href="/#about">О DamTap</Link>
           </nav>
           <Popover.Root open={menuOpen} onOpenChange={setMenuOpen}>
             <Popover.Trigger className="tablet-menu-trigger icon-button" aria-label="Меню навигации">{menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}</Popover.Trigger>
             <Popover.Portal><Popover.Content className="tablet-menu-panel" sideOffset={12} align="end" collisionPadding={16}>
-              <nav aria-label="Навигация на планшете"><Link href="/offers" onClick={() => setMenuOpen(false)}>Предложения</Link><Link href="/#how-it-works" onClick={() => setMenuOpen(false)}>Как это работает</Link><Link href="/#business" onClick={() => setMenuOpen(false)}>Для заведений</Link><Link href="/#about" onClick={() => setMenuOpen(false)}>О DamTap</Link></nav>
+              <nav aria-label="Навигация на планшете"><Link href="/offers" aria-current={isCatalogue && !favoritesOnly ? "page" : undefined} onClick={() => setMenuOpen(false)}>Предложения</Link><Link href="/#how-it-works" onClick={() => setMenuOpen(false)}>Как это работает</Link><Link href="/#business" onClick={() => setMenuOpen(false)}>Для заведений</Link><Link href="/#about" onClick={() => setMenuOpen(false)}>О DamTap</Link></nav>
             </Popover.Content></Popover.Portal>
           </Popover.Root>
           <span className="header-city"><MapPin size={18} aria-hidden="true" />Астана</span>

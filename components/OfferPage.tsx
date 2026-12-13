@@ -40,7 +40,7 @@ export default function OfferPage({ offer, initialNow }: { offer: Offer; initial
         <div className="detail-summary">
           <h1>{offer.title}</h1><p className="detail-venue">{offer.venue}</p>
           <p className="detail-location"><MapPin size={17} aria-hidden="true" /><span>{offer.district}, Астана</span></p>
-          <div className="detail-price-row"><strong>{formatPrice(offer.price)}</strong><del>{formatPrice(offer.oldPrice)}</del><span>Экономия {formatPrice(offer.oldPrice - offer.price)}</span></div>
+          <div className="detail-price-row"><strong>{formatPrice(offer.price)}</strong>{offer.oldPrice > offer.price && <><del>{formatPrice(offer.oldPrice)}</del><span>Экономия {formatPrice(offer.oldPrice - offer.price)}</span></>}</div>
           <div className="detail-availability"><Package size={18} aria-hidden="true" /><span>{expired ? (offer.quantityLeft <= 0 ? "Все порции разобрали" : "Предложение завершено") : `Осталось порций: ${offer.quantityLeft}`}</span></div>
           <section className="detail-pickup-summary" aria-labelledby="detail-pickup-title"><h2 id="detail-pickup-title"><Clock3 size={20} aria-hidden="true" />Самовывоз</h2><p className="pickup-status" data-state={status.state}>{status.label}</p><p>С <time dateTime={offer.pickupStartsAt}>{dateFormat.format(new Date(offer.pickupStartsAt))}</time><br />до <time dateTime={offer.endsAt}>{dateFormat.format(new Date(offer.endsAt))}</time></p><small>Время Астаны</small></section>
           <FavoriteButton className="button button-primary detail-save" favorite={favorite} onToggle={() => toggleFavorite(offer.id)} label={favorite ? "Убрать из избранного" : "Сохранить в избранное"}>{favorite ? "Сохранено в избранном" : "Сохранить в избранное"}</FavoriteButton>

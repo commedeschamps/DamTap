@@ -1,19 +1,19 @@
 "use client";
 
-import Image from "next/image";
+import OfferImage from "./OfferImage";
+import { discountPercent } from "@/features/offers/model/price";
 import Zoom from "react-medium-image-zoom";
 import { X, ZoomIn } from "lucide-react";
 import "react-medium-image-zoom/dist/styles.css";
 import type { Offer } from "@/features/offers/model/offer";
-import { offerImageProps } from "@/lib/offer-images";
 
 export default function OfferPhoto({ offer }: { offer: Offer }) {
   const alt = offer.imageIsIllustration ? "Иллюстрация категории продуктов" : offer.title;
-  const discount = offer.oldPrice > 0 ? Math.round((1 - offer.price / offer.oldPrice) * 100) : 0;
+  const discount = discountPercent(offer.price, offer.oldPrice);
   return <div className="detail-visual">
     <Zoom a11yNameButtonZoom="Увеличить изображение" a11yNameButtonUnzoom="Закрыть увеличенное изображение" IconZoom={ZoomIn} IconUnzoom={X} zoomMargin={24} zoomImg={{ src: offer.image, alt }} classDialog="damtap-image-zoom">
       <div className={`detail-photo${offer.imageIsIllustration ? " detail-photo-illustration" : ""}`}>
-        <Image {...offerImageProps(offer.image)} alt={alt} fill priority sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 1200px) 50vw, 640px" />
+        <OfferImage key={offer.image} path={offer.image} alt={alt} fill priority sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 1200px) 50vw, 640px" />
         {discount > 0 && <span className="discount">−{discount}%</span>}
         {offer.imageIsIllustration && <span className="image-caption">Иллюстрация категории</span>}
         {offer.imageIsGenerated && <span className="image-caption">ИИ-изображение</span>}

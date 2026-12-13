@@ -5,8 +5,8 @@ import businessBanner from "@/public/images/mascot-business.webp";
 import { ArrowRight, Heart, Leaf } from "lucide-react";
 
 const benefits = [
-  { Icon: Leaf, label: <>Меньше<br />пищевых отходов</> },
-  { Icon: Heart, label: <>Бережное<br />отношение к еде</> },
+  { Icon: Leaf, label: <>Меньше пищевых отходов</> },
+  { Icon: Heart, label: <>Бережное отношение к еде</> },
 ];
 
 export default function BusinessBanner({ onPartner }: { onPartner: () => void }) {
@@ -24,7 +24,7 @@ export default function BusinessBanner({ onPartner }: { onPartner: () => void })
       <div className="business-content">
         <div className="business-copy">
           <h2 id="business-title">Вы представитель бизнеса?</h2>
-          <p>Дайте хорошей еде ещё один шанс,<br className="desktop-break" /> сокращая излишки и пищевые отходы.</p>
+          <p>Предлагайте непроданные блюда со скидкой. Приём заявок пока закрыт.</p>
           <div className="business-buttons">
             <button className="button button-primary" onClick={onPartner}>Условия подключения <ArrowRight size={16} /></button>
             <a className="text-link" href="#how-it-works">Как работает сервис</a>
