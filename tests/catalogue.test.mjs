@@ -9,7 +9,7 @@ const testDirectory = path.dirname(fileURLToPath(import.meta.url));
 // Compile the real pure modules into a temporary directory; no browser or framework mock.
 const output = fs.mkdtempSync(path.join(os.tmpdir(), 'damtap-test-'));
 fs.symlinkSync(path.join(testDirectory, '..', 'node_modules'), path.join(output, 'node_modules'), 'dir');
-for (const name of ['features/catalogue/model/filters', 'features/offers/model/offer', 'tests/fixtures/offers', 'data/search-aliases', 'lib/catalogue', 'lib/offer-search', 'lib/favorites', 'tests/fixtures/demo-session', 'lib/offer-clock', 'lib/map-loading', 'lib/pickup-time', 'lib/pickup-status', 'lib/search-history', 'lib/catalogue-scroll']) {
+for (const name of ['features/catalogue/model/pagination', 'features/catalogue/model/price-range', 'features/offers/model/price', 'features/catalogue/model/filters', 'features/offers/model/offer', 'tests/fixtures/offers', 'data/search-aliases', 'lib/catalogue', 'lib/offer-search', 'lib/favorites', 'tests/fixtures/demo-session', 'lib/offer-clock', 'lib/map-loading', 'lib/pickup-time', 'lib/pickup-status', 'lib/search-history', 'lib/catalogue-scroll']) {
   const source = fs.readFileSync(path.join(testDirectory, '..', `${name}.ts`), 'utf8');
   const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS, esModuleInterop: true } }).outputText;
   fs.mkdirSync(path.dirname(path.join(output, `${name}.js`)), { recursive: true });
@@ -142,6 +142,10 @@ test('availability clock wakes at the two-hour and expiry boundaries, not every 
   const fixtures = [{ endsAt: new Date(end).toISOString(), quantityLeft: 1 }];
   assert.equal(nextOfferChange(fixtures, now), end - 2 * 3_600_000);
   assert.equal(nextOfferChange(fixtures, end - 2 * 3_600_000), end);
+  const timed = [{ ...fixtures[0], pickupStartsAt: new Date(now).toISOString() }];
+  assert.equal(nextOfferChange(timed, end - 2 * 3_600_000), end - 3_600_000);
+  assert.equal(nextOfferChange(timed, end - 3_600_000), end - 59 * 60_000);
+  assert.equal(nextOfferChange(fixtures, end - 60_000), end);
   assert.equal(nextOfferChange(fixtures, end), null);
   assert.equal(nextOfferChange([{ ...fixtures[0], quantityLeft: 0 }], now), null);
   assert.equal(nextOfferChange([], now), null);
@@ -296,4 +300,52 @@ test('every demo offer uses a distinct generated photograph with recorded proven
   for (const [query, id] of [['margherita pizza', '17'], ['chicken mushroom pasta', '18'], ['cheesecake', '19'], ['lentil soup', '20']]) {
     assert.ok(searchOffers(offers, query).some(offer => offer.id === id), query);
   }
+});
+
+test('empty server page under filters offers recovery without inventing inventory', () => {
+  assert.equal(catalogueEmptyState([], { ...base, min: 999999 }, [], now).action, 'all');
+  assert.equal(catalogueEmptyState([], { ...base, now: true }, [], now).action, 'all');
+  assert.equal(catalogueEmptyState([], base, [], now).action, null);
+});
+
+const { readPriceDraft, priceDraft, priceScaleMaximum } = await import(pathToFileURL(path.join(output, 'features/catalogue/model/price-range.js')).href);
+test('price drafts retain zero, equal bounds and an open upper bound; reject invalid integer KZT', () => {
+  assert.deepEqual(readPriceDraft({ lower: '', upper: '' }), { min: 0, max: PRICE_LIMIT, error: '' });
+  assert.deepEqual(priceDraft({ min: 0, max: 0 }), { lower: '', upper: '0' });
+  assert.deepEqual(readPriceDraft({ lower: '700', upper: '700' }), { min: 700, max: 700, error: '' });
+  for (const draft of [{ lower: '701', upper: '700' }, { lower: '-1', upper: '' }, { lower: '1.5', upper: '' }, { lower: 'NaN', upper: '' }, { lower: '', upper: '1000001' }]) assert.ok(readPriceDraft(draft).error);
+  assert.equal(priceScaleMaximum({ lower: '700', upper: '900' }, 3000), 3000);
+  assert.equal(priceScaleMaximum({ lower: '', upper: '5000' }, 3000), 5000);
+  assert.equal(priceScaleMaximum({ lower: '', upper: '' }, 5000), 5000);
+});
+
+test('KZT and discounts never imply a negative price or free paid item', async () => {
+  const { formatPrice, discountPercent } = await import(pathToFileURL(path.join(output, 'features/offers/model/price.js')).href);
+  assert.equal(formatPrice(1250).replaceAll('\u00a0', ' '), '1 250 ₸');
+  assert.equal(discountPercent(750, 1500), 50);
+  assert.equal(discountPercent(1, 10000), 99);
+  for (const pair of [[-1, 50], [30, 0], [40, 30], [NaN, 40], [50, 50]]) assert.equal(discountPercent(...pair), 0);
+});
+
+test('pickup labels use Astana dates, actual remaining minutes and no seconds', async () => {
+  const { pickupLabel } = await import(pathToFileURL(path.join(output, 'lib/pickup-time.js')).href);
+  const start = '2026-11-06T11:00Z';
+  assert.equal(pickupLabel(start, '2026-11-06T12:35Z', now), 'До 17:35 · осталось 35 мин');
+  assert.equal(pickupLabel(start, '2026-11-06T19:00Z', now), 'Забрать завтра до 00:00');
+  assert.equal(pickupLabel('2026-11-06T18:30Z', '2026-11-06T19:30Z', now), 'Забрать сегодня, 23:30 – завтра, 00:30');
+  assert.equal(pickupLabel(start, '2026-11-06T12:00Z', now), 'Предложение завершено');
+  assert.equal(pickupLabel(start, '', now), 'Время выдачи не указано');
+});
+
+test('pagination stays bounded and keeps endpoints and the current page reachable', async () => {
+  const { pageSlots, boundedPage } = await import(pathToFileURL(path.join(output, 'features/catalogue/model/pagination.js')).href);
+  assert.deepEqual(pageSlots(0, 1), [0]);
+  assert.deepEqual(pageSlots(1, 3), [0, 1, 2]);
+  assert.deepEqual(pageSlots(0, 60), [0, 1, 2, 'gap', 59]);
+  assert.deepEqual(pageSlots(25, 60), [0, 'gap', 25, 'gap', 59]);
+  assert.deepEqual(pageSlots(59, 60), [0, 'gap', 57, 58, 59]);
+  assert.equal(boundedPage(8, 20, 12), 1);
+  assert.equal(boundedPage(1, 12, 12), 0);
+  assert.equal(boundedPage(1, 0, 12), 0);
+  assert.equal(boundedPage(-1, 24, 12), 0);
 });

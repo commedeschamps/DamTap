@@ -28,7 +28,7 @@ test('external schema rejects fractional money, invalid timestamps/windows, imag
 });
 test('URL serialization preserves Unicode and uses SQL predicates with zero-based pages', () => {
   assert.equal(new URLSearchParams(queryString({ q: 'суп & хлеб', page: 2, soon: true, absent: undefined })).get('q'), 'суп & хлеб');
-  const query = new URLSearchParams(catalogueQuery({ q: '', category: 'ready', district: 'Район', max: 3000, sort: 'price', soon: true, page: 2, favorites: true }, ['one', 'two']));
+  const query = new URLSearchParams(catalogueQuery({ q: '', category: 'ready', district: 'Район', max: 1000000, sort: 'price', soon: true, page: 2, favorites: true }, ['one', 'two']));
   assert.equal(query.get('maxPrice'), '1000000');
   assert.equal(query.get('ids'), 'one,two');
   assert.equal(query.get('page'), '2');
@@ -67,4 +67,32 @@ test('abort and timeout remain distinct structured failures', async t => {
   const keepAlive = setInterval(() => {}, 100);
   try { await assert.rejects(requestApi('/api/test', readOffer, { timeoutMs: 5 }), error => error.kind === 'timeout'); }
   finally { clearInterval(keepAlive); }
+});
+
+test('price range and immediate pickup serialize before server paging', () => {
+  const state = { q: '', category: 'all', district: '', min: 650, max: 1300, sort: 'price', soon: true, now: true, favorites: false, page: 3 };
+  const params = new URLSearchParams(catalogueQuery(state));
+  assert.equal(params.get('minPrice'), '650');
+  assert.equal(params.get('maxPrice'), '1300');
+  assert.equal(params.get('availableNow'), 'true');
+  assert.equal(params.get('soon'), 'true');
+  assert.equal(params.get('page'), '3');
+  const malformed = new URLSearchParams(catalogueQuery({ ...state, min: 9000, max: 700.5 }));
+  assert.equal(malformed.get('minPrice'), '700');
+  assert.equal(malformed.get('maxPrice'), '700');
+});
+
+test('nearby query carries radius without coordinates and decoder validates actual distances and price bounds', () => {
+  const state = { q: '', category: 'all', district: '', min: 0, max: 1000000, sort: 'distance', soon: false, now: false, favorites: false, page: 0, nearby: true, radius: 5, latitude: 51.123456, longitude: 71.123456 };
+  const params = new URLSearchParams(catalogueQuery(state));
+  assert.equal(params.get('nearby'), 'true');
+  assert.equal(params.get('radiusKm'), '5');
+  assert.equal(params.has('latitude'), false);
+  assert.equal(params.has('longitude'), false);
+  assert.ok(!params.toString().includes('51.123456'));
+  assert.equal(readOffer({ ...offer, userDistanceKm: 0.55 }).userDistanceKm, 0.55);
+  assert.equal(readOffer({ ...offer, userDistanceKm: null }).userDistanceKm, undefined);
+  for (const distance of [-1, NaN, '3']) assert.throws(() => readOffer({ ...offer, userDistanceKm: distance }));
+  assert.deepEqual(readOfferPage({ ...page, priceBounds: { min: 750, max: 2500 }, withoutCoordinates: 3 }).priceBounds, { min: 750, max: 2500 });
+  assert.throws(() => readOfferPage({ ...page, priceBounds: { min: 900, max: 800 } }));
 });

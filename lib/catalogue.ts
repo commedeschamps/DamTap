@@ -17,7 +17,7 @@ export const sortOptions: { value: OfferSort; label: string; description: string
   { value: "price", label: "Сначала дешевле", description: "От меньшей цены к большей" }, { value: "ending", label: "Скоро закончатся", description: "По времени окончания предложения" },
   { value: "discount", label: "Больше скидка", description: "От большей скидки к меньшей" },
 ];
-import { PRICE_LIMIT, type CatalogueFilters } from "../features/catalogue/model/filters";
+import { PRICE_LIMIT, normalizePriceRange, type CatalogueFilters } from "../features/catalogue/model/filters";
 export { PRICE_LIMIT, type CatalogueFilters } from "../features/catalogue/model/filters";
 
 /** A dish stays in its broad category and can also appear in a specific section. */
@@ -26,14 +26,15 @@ export function matchesOfferCategory(offer: Offer, category: string) {
 }
 
 export function filterOffers(offers: Offer[], filters: CatalogueFilters, favorites: string[], now: number) {
-  const price = Math.min(PRICE_LIMIT, Math.max(0, filters.max));
+  const price = normalizePriceRange(filters.min ?? 0, filters.max);
   return sortOffers(searchOffers(offers, filters.q).filter(offer => {
     const end = Date.parse(offer.endsAt);
     return end > now && offer.quantityLeft > 0 &&
       (!filters.favorites || favorites.includes(offer.id)) &&
       matchesOfferCategory(offer, filters.category) &&
       (!filters.district || offer.district === filters.district) &&
-      offer.price <= price &&
+      offer.price >= price.min && offer.price <= price.max &&
+      (!filters.now || Date.parse(offer.pickupStartsAt) <= now) &&
       (!filters.soon || end - now <= 2 * 3_600_000);
   }), filters.sort);
 }
@@ -54,7 +55,9 @@ export function catalogueEmptyState(offers: Offer[], filters: CatalogueFilters, 
     if (!available.some(offer => favorites.includes(offer.id))) return { title: "Сохранённые предложения недоступны", description: "Завершённые и недоступные предложения находятся в архиве ниже. Их можно посмотреть или удалить из избранного.", action: "all" as const };
     return { title: "Избранное не подходит под фильтры", description: "В избранном есть доступные блюда. Уберите ограничения поиска, бюджета, района или категории, чтобы увидеть их.", action: "filters" as const };
   }
-  if (!available.length) return { title: "Пока нет доступных предложений", description: "Предложения закончились или не подходят под фильтры. Попробуйте изменить условия поиска.", action: null };
+  const constrained = !!filters.q || filters.category !== "all" || !!filters.district ||
+    (filters.min ?? 0) > 0 || filters.max !== PRICE_LIMIT || filters.soon || filters.now || filters.nearby;
+  if (!available.length && !constrained) return { title: "Пока нет доступных предложений", description: "Предложения закончились или не подходят под фильтры. Попробуйте изменить условия поиска.", action: null };
   return { title: "Ничего не нашлось", description: filters.q ? `По запросу «${filters.q}» с выбранными фильтрами нет предложений. Попробуйте другое название или уберите одно из условий.` : "Попробуйте увеличить бюджет или выбрать другой район.", action: "all" as const };
 }
 
