@@ -12,6 +12,10 @@ import { rememberOfferNavigation } from "@/lib/catalogue-scroll";
 const portionPlural = new Intl.PluralRules("ru");
 const portionWords: Record<string, string> = { one: "порция", few: "порции" };
 
+export function portionLabel(quantity: number) {
+  return `${quantity} ${portionWords[portionPlural.select(quantity)] ?? "порций"}`;
+}
+
 const distance = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 });
 
 type Props = { offer: Offer; referenceNow: number; favorite: boolean; onFavorite: () => void; href?: string };
@@ -34,7 +38,7 @@ export default function OfferCard({ offer, referenceNow, favorite, onFavorite, h
       </p>
       <p className="card-pickup"><Clock3 size={16} aria-hidden="true" />{offer.quantityLeft > 0 ? pickup : "Порции закончились"}</p>
       <div className="offer-bottom">
-        <span className="card-stock" data-low={low}>{low && offer.quantityLeft > 0 ? "Осталось " : ""}{offer.quantityLeft} {portionWords[portionPlural.select(offer.quantityLeft)] ?? "порций"}</span>
+        <span className="card-stock" data-low={low}>{low && offer.quantityLeft > 0 ? "Осталось " : ""}{portionLabel(offer.quantityLeft)}</span>
         <Link href={href} className="offer-open" aria-label={`Подробнее о предложении: ${offer.title}`} onClick={event => rememberOfferNavigation(offer.id, event)}>Подробнее<ArrowUpRight size={16} aria-hidden="true" /></Link></div>
     </div>
   </article>;

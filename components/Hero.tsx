@@ -1,39 +1,27 @@
-"use client";
-
 import Image from "next/image";
-import panorama from "@/public/images/hero-detailed.webp";
-import { Search } from "lucide-react";
-import type { FormEvent } from "react";
+import Link from "next/link";
+import { Navigation } from "lucide-react";
+import artwork from "@/public/images/hero-astana.webp";
+import Logo from "./Logo";
+import FeaturedOffers, { type FeaturedProps } from "./FeaturedOffers";
+import styles from "./Hero.module.css";
 
-type Props = { query: string; onQueryChange: (query: string) => void; onSearch: () => void };
-
-export default function Hero({ query, onQueryChange, onSearch }: Props) {
-  function search(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    onSearch();
-  }
-
-  return <section className="hero page-container" aria-labelledby="hero-title">
-    <div className="hero-art">
-      <Image src={panorama} fill priority
-        sizes="(max-width: 767px) 165vw, (max-width: 1360px) 100vw, 1280px"
-        alt="Парень с пакетом свежих продуктов на набережной Астаны у Байтерека"
-        className="hero-panorama" />
-      <svg className="hero-edge" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 49 C135 -46 180 95 419 43 S640 63 775 42 S855 98 1050 29 Q1140 -8 1200 22 V62 H0Z" />
-      </svg>
+export default function Hero(props: FeaturedProps) {
+  return <section className={`hero page-container ${styles.hero}`} aria-labelledby="hero-title">
+    <div className={styles.scene}>
+      <Image src={artwork} alt="Парень с пакетом еды на фоне Байтерека в Астане"
+        priority fill sizes="(max-width: 767px) 180vw, (max-width: 1360px) 100vw, 1280px" />
+      <Image className={styles.stamp} src="/brand/damtap-symbol-192.png" alt="" width={192} height={192} />
     </div>
-    <h1 id="hero-title">Хорошая еда. <span>По хорошей цене.</span></h1>
-    <p>Забирайте любимые блюда из заведений Астаны со скидкой.</p>
-    <form className="food-search" onSubmit={search} role="search" aria-label="Поиск еды рядом">
-      <div className="search-input-wrap">
-        <Search size={24} aria-hidden="true" />
-        <label htmlFor="food-search" className="sr-only">Название блюда, заведения, район или адрес</label>
-        <input id="food-search" name="query" type="search" value={query}
-          onChange={event => onQueryChange(event.target.value)}
-          placeholder="Что хочется сегодня?" autoComplete="off" enterKeyHint="search" />
+    <div className={styles.copy}>
+      <Logo className={styles.logo} />
+      <h1 id="hero-title">Хорошая еда <br />не должна <br /><span>пропадать</span></h1>
+      <p>Покупай качественные блюда <br />из кафе и ресторанов рядом <br />со скидкой до 70%</p>
+      <div className={styles.actions}>
+        <Link href="/offers?nearby=true#catalogue-results-title"><Navigation size={17} aria-hidden="true" />Блюда рядом со мной</Link>
+        <a href="#how-it-works">Как это работает?</a>
       </div>
-      <button className="button button-primary" type="submit">Найти еду</button>
-    </form>
+    </div>
+    <FeaturedOffers {...props} />
   </section>;
 }

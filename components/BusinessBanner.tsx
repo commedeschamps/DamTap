@@ -1,41 +1,35 @@
 "use client";
 
 import Image from "next/image";
-import businessBanner from "@/public/images/mascot-business.webp";
-import { ArrowRight, Heart, Leaf } from "lucide-react";
+import panorama from "@/public/images/business-evening-astana.webp";
+import { ArrowRight, ChartNoAxesCombined, Leaf, UsersRound } from "lucide-react";
+import s from "./BusinessBanner.module.css";
 
 const benefits = [
-  { Icon: Leaf, label: <>Меньше пищевых отходов</> },
-  { Icon: Heart, label: <>Бережное отношение к еде</> },
+  { Icon: ChartNoAxesCombined, label: "Дополнительная выручка" },
+  { Icon: Leaf, label: "Меньше пищевых отходов" },
+  { Icon: UsersRound, label: "Новые покупатели" },
 ];
 
 export default function BusinessBanner({ onPartner }: { onPartner: () => void }) {
-  return (
-    <section className="business-section page-container" id="business" aria-labelledby="business-title">
-      <div className="business-art">
-        <Image
-          src={businessBanner}
-          fill
-          placeholder="blur"
-          alt="Пекарь в бирюзовом фартуке передаёт парню в зелёном худи пакет еды у окна пекарни в Астане"
-          sizes="(max-width: 767px) calc(100vw - 64px), (max-width: 1247px) calc((100vw - 48px) / 2), 600px"
-        />
+  return <section className={`page-container ${s.banner}`} id="business" aria-labelledby="business-title">
+    <div className={s.content}>
+      <strong>DamTap для заведений</strong>
+      <h2 id="business-title">Ваш день заканчивается. <span>Возможности остаются</span></h2>
+      <p>Предлагайте непроданные блюда новым покупателям вместо того, чтобы списывать их.</p>
+      <div className={s.actions}>
+        <button className={`button ${s.connect}`} onClick={onPartner}>Условия подключения <ArrowRight size={17} /></button>
+        <a href="#how-it-works">Как это работает</a>
       </div>
-      <div className="business-content">
-        <div className="business-copy">
-          <h2 id="business-title">Вы представитель бизнеса?</h2>
-          <p>Предлагайте непроданные блюда со скидкой. Приём заявок пока закрыт.</p>
-          <div className="business-buttons">
-            <button className="button button-primary" onClick={onPartner}>Условия подключения <ArrowRight size={16} /></button>
-            <a className="text-link" href="#how-it-works">Как работает сервис</a>
-          </div>
-        </div>
-        <ul className="business-benefits">
-          {benefits.map(({ Icon, label }, i) => (
-            <li key={i}><span className="benefit-icon"><Icon size={24} aria-hidden="true" /></span><span>{label}</span></li>
-          ))}
-        </ul>
+      <small>Приём заявок пока закрыт.</small>
+      <ul>{benefits.map(({ Icon, label }) => <li key={label}><Icon size={26} aria-hidden="true" />{label}</li>)}</ul>
+    </div>
+    <div className={s.art}>
+      <div className={s.scene}>
+        <Image src={panorama} fill placeholder="blur" sizes="(max-width: 800px) 150vw, (max-width: 1360px) 100vw, 1280px"
+          alt="На фоне вечерней Астаны пекарь в тюбетейке передаёт покупателю пакет свежих круассанов." />
+        <Image className={s.mark} src="/brand/damtap-symbol-192.png" width={80} height={80} alt="" />
       </div>
-    </section>
-  );
+    </div>
+  </section>;
 }
