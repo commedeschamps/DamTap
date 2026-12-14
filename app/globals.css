@@ -886,6 +886,12 @@ main:has(.hero) { background: var(--color-home); }
 
   .catalogue-sort[data-active="true"] .select-trigger { background: var(--color-green-soft); border-color: var(--color-primary); }
   .catalogue-toolbar .view-switch { display: none; }
+@media (min-width: 1024px) {
+  .catalogue-layout { align-items: first baseline; }
+  /* Keep applied filters below the row that supplies the results baseline. */
+  .catalogue-results:has(> .active-filters) { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .catalogue-toolbar { grid-row: 1; padding-top: 0; }
+}
   .mobile-view-toggle { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border: 1px solid var(--color-control-border); border-radius: var(--radius-button); background: var(--color-white); color: var(--color-primary-dark); }
   .catalogue-results > .catalogue-demo-note { font-size: var(--type-caption); margin-bottom: var(--space-3); }
 
