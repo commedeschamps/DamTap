@@ -43,6 +43,8 @@ try {
   const frontend = start(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-p', '3100', '-H', '127.0.0.1'], 'next', { BACKEND_URL: backendOrigin });
   await ready(frontendOrigin, frontend);
   await run('tests/responsive.browser.mjs', { DAMTAP_TEST_URL: frontendOrigin });
+  await run('tests/featured.browser.mjs', { DAMTAP_TEST_URL: frontendOrigin });
+  await run('tests/journey.browser.mjs', { DAMTAP_TEST_URL: frontendOrigin });
   await run('tests/integration.browser.mjs', { DAMTAP_TEST_URL: frontendOrigin, DAMTAP_BACKEND_TEST_URL: backendOrigin, DAMTAP_TEST_ADMIN_KEY: adminKey });
   await run('tests/catalogue-geo.browser.mjs', { DAMTAP_TEST_URL: frontendOrigin, DAMTAP_BACKEND_TEST_URL: backendOrigin, DAMTAP_TEST_ADMIN_KEY: adminKey });
   backend.kill('SIGTERM');

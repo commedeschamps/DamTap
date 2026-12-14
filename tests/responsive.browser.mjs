@@ -86,8 +86,8 @@ test('responsive marketplace in the rendered browser', { timeout: 240_000 }, asy
           const nav = await page.locator('.mobile-nav').boundingBox();
           assert.ok(bottom.y >= 64 && bottom.y + bottom.height <= nav.y + 1, 'Focused footer link is above fixed navigation');
         }
-        assert.equal(await page.locator('.hero h1').textContent(), 'Хорошая еда. По хорошей цене.');
-        assert.equal(await page.getByRole('searchbox').getAttribute('placeholder'), 'Что хочется сегодня?');
+        assert.equal(await page.locator('.hero h1').textContent(), 'Хорошая еда не должна пропадать');
+        assert.equal(await page.getByRole('searchbox').getAttribute('placeholder'), 'Найти блюдо или заведение...');
         assert.deepEqual(await page.locator('.categories strong').allTextContents(), ['Выпечка', 'Готовая еда', 'Десерты', 'Напитки']);
         const lastCategory = page.getByRole('button', { name: 'Напитки 2 предложения', exact: true });
         await lastCategory.scrollIntoViewIfNeeded();
@@ -114,6 +114,38 @@ test('responsive marketplace in the rendered browser', { timeout: 240_000 }, asy
         await screenshot(page, `after-detail-${width}.png`);
       });
     }
+    await t.test('hero navigation, favorite sync, offer details and nearby entry', async () => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.goto(origin);
+      await ready(page);
+      const hero = page.locator('.hero');
+      const dots = hero.getByRole('button', { name: /^Показать блюдо/ });
+      assert.equal(await dots.count(), 5);
+      assert.ok(await page.locator('.hero + .food-search').isVisible());
+      const active = hero.getByRole('article');
+      const first = await active.getByRole('heading').textContent();
+      await hero.getByRole('button', { name: 'Следующее блюдо' }).click();
+      await hero.locator('[aria-current="true"][aria-label^="Показать блюдо 2"]').waitFor();
+      assert.notEqual(await active.getByRole('heading').textContent(), first);
+      await page.keyboard.press('ArrowLeft');
+      await hero.locator('[aria-current="true"][aria-label^="Показать блюдо 1"]').waitFor();
+      await dots.last().click();
+      await hero.locator('[aria-current="true"][aria-label^="Показать блюдо 5"]').waitFor();
+      await hero.getByRole('button', { name: 'Следующее блюдо' }).click();
+      await hero.locator('[aria-current="true"][aria-label^="Показать блюдо 1"]').waitFor();
+      const favorite = active.getByRole('button');
+      await favorite.click();
+      assert.equal(await page.locator('.offer-section .offer-favorite').first().getAttribute('aria-pressed'), 'true');
+      await favorite.click();
+      await active.getByRole('link', { name: 'Подробнее о блюде' }).click();
+      await page.locator('.detail-summary').waitFor();
+      assert.equal(await page.locator('.detail-summary h1').textContent(), first);
+      await page.goto(origin);
+      await ready(page);
+      await hero.getByRole('link', { name: 'Блюда рядом со мной' }).click();
+      await page.getByRole('heading', { name: 'Найдём предложения рядом' }).waitFor();
+      assert.equal(new URL(page.url()).searchParams.get('nearby'), 'true');
+    });
     await t.test('mobile search, category, filters, sorting, favorites, details and keyboard', async () => {
       await page.setViewportSize({ width: 430, height: 932 });
       await page.goto(origin);
@@ -448,7 +480,19 @@ test('responsive marketplace in the rendered browser', { timeout: 240_000 }, asy
         await page.goto(origin + path);
         await page.getByRole('heading', { level: 1 }).waitFor();
         await overflow(page);
-        assert.ok(await page.locator('main').getByRole('link', { name: 'Смотреть предложения', exact: true }).isVisible());
+        const main = page.locator('main');
+        const missingPage = path === '/missing-page';
+        const catalogue = main.getByRole('link', { name: missingPage ? 'В каталог' : 'Смотреть предложения', exact: true });
+        assert.ok(await catalogue.isVisible());
+        assert.equal(await catalogue.getAttribute('href'), '/offers');
+        if (missingPage) {
+          assert.equal(await main.getByRole('heading', { level: 1 }).innerText(), 'Страница не найдена');
+          assert.ok(await main.getByText('404', { exact: true }).isVisible());
+          const home = main.getByRole('link', { name: 'На главную', exact: true });
+          assert.ok(await home.isVisible());
+          assert.equal(await home.getAttribute('href'), '/');
+          await main.locator('img').first().evaluate(image => image.decode());
+        }
       }
     });
     assert.deepEqual(errors, [], 'No browser runtime errors');
