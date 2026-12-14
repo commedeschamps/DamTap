@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadTs } from './load-ts.mjs';
-const { readOffer, readOfferPage } = await loadTs('features/offers/api/decoder');
+const { readOffer, readOfferPage, readHomePage } = await loadTs('features/offers/api/decoder');
 const { requestApi, ApiError, queryString } = await loadTs('shared/api/client');
 const { catalogueQuery } = await loadTs('features/catalogue/api/query');
 const { availability } = await loadTs('features/offers/model/offer');
@@ -95,4 +95,54 @@ test('nearby query carries radius without coordinates and decoder validates actu
   for (const distance of [-1, NaN, '3']) assert.throws(() => readOffer({ ...offer, userDistanceKm: distance }));
   assert.deepEqual(readOfferPage({ ...page, priceBounds: { min: 750, max: 2500 }, withoutCoordinates: 3 }).priceBounds, { min: 750, max: 2500 });
   assert.throws(() => readOfferPage({ ...page, priceBounds: { min: 900, max: 800 } }));
+});
+
+const { featuredOffers } = await loadTs('features/offers/model/offer');
+const { loadHomeCatalogue } = await loadTs('features/offers/api/home');
+const now = Date.parse('2026-12-09T11:00:00Z');
+
+test('featured deals compare exact fractions before expiry and keep the grid order intact', () => {
+  const items = [
+    { ...offer, id: 'later' },
+    { ...offer, id: 'rounded', price: 501, oldPrice: 1000, endsAt: new Date(now + 1).toISOString() },
+    { ...offer, id: 'best', price: 499, oldPrice: 1000 },
+    { ...offer, id: 'earlier', price: 500, oldPrice: 1000, endsAt: new Date(now + 1000).toISOString() },
+  ];
+  assert.deepEqual(featuredOffers(items, now).map(item => item.id), ['best', 'earlier', 'later', 'rounded']);
+  assert.equal(items[0].id, 'later');
+  assert.equal(featuredOffers(items, now + 1000).length, 2);
+});
+
+test('empty, sold out, expired, malformed and undiscounted offers are ineligible', () => {
+  const invalid = [{ quantityLeft: 0 }, { quantityLeft: -1 }, { endsAt: new Date(now).toISOString() },
+    { endsAt: 'invalid' }, { price: 0 }, { price: 0.1 }, { price: NaN }, { oldPrice: 0 }, { oldPrice: Infinity },
+    { oldPrice: offer.price }, { oldPrice: offer.price - 1 }].map(change => ({ ...offer, ...change }));
+  assert.deepEqual(featuredOffers(invalid, now), []);
+  assert.deepEqual(featuredOffers([...invalid, offer], now), [offer]);
+});
+
+test('home reads all pages once, ranks later deals and backfills expired or sold out slides', async () => {
+  const items = Array.from({ length: 102 }, (_, i) => ({ ...offer, id: String(i), price: 1000 - i }));
+  const calls = [];
+  const data = await loadHomeCatalogue(async query => {
+    calls.push(query);
+    const n = Number(new URLSearchParams(query).get('page'));
+    return { ...page, page: n, size: 100, totalElements: items.length, items: items.slice(n * 100, (n + 1) * 100) };
+  });
+  assert.deepEqual(calls, ['page=0&size=100', 'page=1&size=100']);
+  const ids = () => featuredOffers(data.items, now).map(item => item.id);
+  assert.deepEqual(ids(), ['101', '100', '99', '98', '97']);
+  items[101].quantityLeft = 0;
+  items[100].endsAt = new Date(now).toISOString();
+  items[42].price = 1;
+  assert.deepEqual(ids(), ['42', '99', '98', '97', '96']);
+});
+
+test('home discards corrupt prices and stock without dropping valid offers or accepting unsafe content', () => {
+  const items = [offer, ...[{ price: 0 }, { price: 2.5 }, { oldPrice: 10 }, { oldPrice: null }, { quantityLeft: -1 }]
+    .map(change => ({ ...offer, ...change }))];
+  const mixed = { ...page, items, totalElements: items.length };
+  assert.deepEqual(readHomePage(mixed).items, [readOffer(offer)]);
+  assert.throws(() => readOfferPage(mixed));
+  assert.throws(() => readHomePage({ ...page, items: [{ ...offer, image: '../bad' }] }));
 });

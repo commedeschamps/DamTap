@@ -3,7 +3,13 @@ import type { Offer, OfferCategory } from "../model/offer";
 import { record } from "../../../shared/api/client";
 const categories: readonly string[] = ["ready", "bakery", "fruits", "dairy", "meat", "groceries", "drinks"];
 function text(value: unknown): string { if (typeof value !== "string" || !value.trim()) throw new Error("Expected text"); return value; }
-function integer(value: unknown, minimum = 0, maximum = 1_000_000): number { if (typeof value !== "number" || !Number.isSafeInteger(value) || value < minimum || value > maximum) throw new Error("Expected integer"); return value; }
+function validInteger(value: unknown, minimum = 0, maximum = 1_000_000): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= minimum && value <= maximum;
+}
+function integer(value: unknown, minimum = 0, maximum = 1_000_000): number {
+  if (!validInteger(value, minimum, maximum)) throw new Error("Expected integer");
+  return value;
+}
 function timestamp(value: unknown): string { const result = text(value); if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(result) || !Number.isFinite(Date.parse(result))) throw new Error("Expected ISO timestamp"); return result; }
 function category(value: unknown): OfferCategory {
   switch (value) { case "ready": case "bakery": case "fruits": case "dairy": case "meat": case "groceries": case "drinks": return value; default: throw new Error("Unknown category"); }
@@ -35,6 +41,12 @@ export function offerFromDto(dto: OfferDto): Offer {
 export function readOffer(payload: unknown): Offer { return offerFromDto(readOfferDto(payload)); }
 export type OfferPageData = { items: Offer[]; page: number; size: number; totalElements: number; categoryCounts: Record<string, number>; districts: string[]; priceBounds?: { min: number; max: number } | null; withoutCoordinates?: number };
 export function readOfferPage(payload: unknown): OfferPageData {
+  return decodePage(payload, false);
+}
+export function readHomePage(payload: unknown): OfferPageData {
+  return decodePage(payload, true);
+}
+function decodePage(payload: unknown, skipInvalidPricesAndStock: boolean): OfferPageData {
   if (!record(payload) || !Array.isArray(payload.items) || !record(payload.categoryCounts)) throw new Error("Expected page");
   if (!Array.isArray(payload.districts)) throw new Error("Expected districts");
   const districts = payload.districts.map(text);
@@ -52,5 +64,8 @@ export function readOfferPage(payload: unknown): OfferPageData {
     }
   }
   const withoutCoordinates = payload.withoutCoordinates == null ? 0 : integer(payload.withoutCoordinates, 0, Number.MAX_SAFE_INTEGER);
-  return { priceBounds, withoutCoordinates, items: payload.items.map(readOffer), page, size, totalElements, categoryCounts: counts, districts };
+  const items = skipInvalidPricesAndStock ? payload.items.filter((item: unknown) =>
+    !record(item) || (validInteger(item.price, 1) && validInteger(item.oldPrice, item.price) && validInteger(item.quantityLeft))
+  ) : payload.items;
+  return { priceBounds, withoutCoordinates, items: items.map(readOffer), page, size, totalElements, categoryCounts: counts, districts };
 }

@@ -1,9 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ApiError, requestApi } from "../../../shared/api/client";
-import { readOfferPage, type OfferPageData } from "../../offers/api/decoder";
+import { loadHomeCatalogue } from "../../offers/api/home";
+import { readHomePage, readOfferPage, type OfferPageData } from "../../offers/api/decoder";
 import type { Coordinates } from "../model/filters";
-export default function useCatalogue(query: string, initialQuery: string, initialPage: OfferPageData, origin: Coordinates | null = null, enabled = true) {
+// A null query requests the complete home selection rather than a filtered page.
+export default function useCatalogue(query: string | null, initialQuery: string | null, initialPage: OfferPageData, origin: Coordinates | null = null, enabled = true) {
   const latitude = origin?.latitude, longitude = origin?.longitude;
   const key = origin ? `${query}:${origin.latitude}:${origin.longitude}` : query;
   const [state, setState] = useState({ query: initialQuery, data: initialPage, error: "", version: 0 });
@@ -12,7 +14,14 @@ export default function useCatalogue(query: string, initialQuery: string, initia
     if (!enabled || key === initialQuery && refresh === 0) return;
     const controller = new AbortController();
     let active = true;
-    void requestApi(`/api/v2/offers?${query}`, readOfferPage, { signal: controller.signal, headers: latitude === undefined || longitude === undefined ? undefined : { "X-User-Latitude": String(latitude), "X-User-Longitude": String(longitude) } }).then(
+    const fetchPage = (params: string) => requestApi(`/api/v2/offers?${params}`, query === null ? readHomePage : readOfferPage, {
+      signal: controller.signal,
+      headers: latitude === undefined || longitude === undefined ? undefined : {
+        "X-User-Latitude": String(latitude), "X-User-Longitude": String(longitude),
+      },
+    });
+    const request = query === null ? loadHomeCatalogue(fetchPage) : fetchPage(query);
+    void request.then(
       data => { if (active) setState({ query: key, data, error: "", version: refresh }); },
       (cause: unknown) => { if (active) setState({ query: key, data: initialPage, version: refresh, error: cause instanceof ApiError ? cause.message : "Не удалось загрузить предложения." }); },
     );

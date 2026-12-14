@@ -36,7 +36,11 @@ export function sortOffers(offers: Offer[], sort: OfferSort): Offer[] {
     case "distance": return sorted.sort((a, b) => (a.userDistanceKm ?? Infinity) - (b.userDistanceKm ?? Infinity));
     case "price": return sorted.sort((a, b) => a.price - b.price);
     case "ending": return sorted.sort((a, b) => Date.parse(a.endsAt) - Date.parse(b.endsAt));
-    case "discount": return sorted.sort((a, b) => (a.oldPrice > 0 ? a.price / a.oldPrice : 1) - (b.oldPrice > 0 ? b.price / b.oldPrice : 1));
+    case "discount": return sorted.sort((a, b) => {
+      // Compare price fractions exactly. API prices are integer KZT up to 1,000,000.
+      const difference = a.price * b.oldPrice - b.price * a.oldPrice;
+      return difference || Date.parse(a.endsAt) - Date.parse(b.endsAt);
+    });
     default: return sorted;
   }
 }
@@ -45,4 +49,13 @@ export type OfferAvailability = "available" | "expired" | "sold-out";
 export type PickupWindow = Pick<Offer, "pickupStartsAt" | "endsAt">;
 export function availability(offer: Pick<Offer, "endsAt" | "quantityLeft">, now: number): OfferAvailability {
   return Date.parse(offer.endsAt) <= now ? "expired" : offer.quantityLeft <= 0 ? "sold-out" : "available";
+}
+
+export function featuredOffers(offers: Offer[], now: number): Offer[] {
+  const eligible = offers.filter(offer =>
+    availability(offer, now) === "available" && Number.isFinite(Date.parse(offer.endsAt)) &&
+    Number.isSafeInteger(offer.quantityLeft) &&
+    Number.isSafeInteger(offer.price) && Number.isSafeInteger(offer.oldPrice) &&
+    offer.price > 0 && offer.price < offer.oldPrice);
+  return sortOffers(eligible, "discount").slice(0, 5);
 }

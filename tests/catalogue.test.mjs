@@ -143,6 +143,7 @@ test('availability clock wakes at the two-hour and expiry boundaries, not every 
   assert.equal(nextOfferChange(fixtures, now), end - 2 * 3_600_000);
   assert.equal(nextOfferChange(fixtures, end - 2 * 3_600_000), end);
   const timed = [{ ...fixtures[0], pickupStartsAt: new Date(now).toISOString() }];
+  assert.equal(nextOfferChange(timed, end - 120 * 60_000, true), end - 119 * 60_000, 'hero countdown updates each minute even beyond one hour');
   assert.equal(nextOfferChange(timed, end - 2 * 3_600_000), end - 3_600_000);
   assert.equal(nextOfferChange(timed, end - 3_600_000), end - 59 * 60_000);
   assert.equal(nextOfferChange(fixtures, end - 60_000), end);
