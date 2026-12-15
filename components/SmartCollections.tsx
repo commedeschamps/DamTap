@@ -1,3 +1,4 @@
+import { pressable } from "./ui/actions";
 import { Clock3, Flame, MapPin, Wallet, Check } from "lucide-react";
 import {
   PRICE_LIMIT,
@@ -89,9 +90,9 @@ export default function SmartCollections({
               "relative flex min-h-16 items-center gap-5",
               "rounded-card px-7 py-2",
               "text-left shadow-search",
-              "transition duration-(--motion-fast)",
+              pressable,
               "hover:shadow-button hover:ring-1 hover:ring-primary",
-              "active:brightness-95 aria-pressed:ring-2 aria-pressed:ring-primary",
+              "aria-pressed:ring-2 aria-pressed:ring-primary",
               "aria-pressed:ring-inset",
               "laptop:gap-3 laptop:px-4",
               "compact:gap-1.5 compact:px-2",

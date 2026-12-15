@@ -2,7 +2,7 @@
 
 import styles from "./Catalogue.module.css";
 import { emptyState } from "@/components/ui/Status";
-import { buttonClass } from "@/components/ui/actions";
+import { buttonClass, textLink } from "@/components/ui/actions";
 import { OfferSkeleton } from "./OffersLoading";
 import { useEffect } from "react";
 import CataloguePagination from "./CataloguePagination";
@@ -12,8 +12,6 @@ import SmartCollections from "./SmartCollections";
 import Image from "next/image";
 import favoritesArt from "@/public/images/mascot-favorites.webp";
 import { useQueryStates } from "nuqs";
-import { AnimatePresence, motion } from "motion/react";
-import { layoutTransition } from "@/lib/motion";
 import { Heart, LayoutGrid, Map, SearchX } from "lucide-react";
 import type { Offer } from "@/features/offers/model/offer";
 import { catalogueParsers } from "@/lib/search-params";
@@ -71,13 +69,14 @@ export default function Catalogue({
   const locationRequired = filters.nearby && !geolocation.point;
   const firstFavorite = filters.favorites && favorites.length === 0;
   const query = catalogueQuery(filters, favorites.slice(0, 100));
-  const { data, loading, refreshing, error, retry } = useCatalogue(
-    query,
-    initialQuery,
-    initialPage,
-    filters.nearby ? geolocation.point : null,
-    !locationRequired,
-  );
+  const { data, loading, refreshing, refreshError, error, retry } =
+    useCatalogue(
+      query,
+      initialQuery,
+      initialPage,
+      filters.nearby ? geolocation.point : null,
+      !locationRequired,
+    );
   const safePage = boundedPage(filters.page, data.totalElements, data.size);
   useEffect(() => {
     if (!locationRequired && !loading && !error && filters.page !== safePage) {
@@ -418,6 +417,7 @@ export default function Catalogue({
               </div>
               <div
                 className={`view-switch flex gap-1 rounded-button phone:hidden ${styles.viewSwitch}`}
+                role="group"
                 aria-label="Вид предложений"
               >
                 <Hint label="Показать карточки">
@@ -426,13 +426,6 @@ export default function Catalogue({
                     aria-pressed={filters.view === "list"}
                     onClick={() => void setFilters({ view: "list" })}
                   >
-                    {filters.view === "list" && (
-                      <motion.span
-                        className="view-switch-indicator absolute inset-0 -z-1 rounded-small bg-green-soft"
-                        layoutId="catalogue-view-indicator"
-                        transition={layoutTransition}
-                      />
-                    )}
                     <LayoutGrid size={19} />
                   </button>
                 </Hint>
@@ -442,13 +435,6 @@ export default function Catalogue({
                     aria-pressed={filters.view === "map"}
                     onClick={() => void setFilters({ view: "map" })}
                   >
-                    {filters.view === "map" && (
-                      <motion.span
-                        className="view-switch-indicator absolute inset-0 -z-1 rounded-small bg-green-soft"
-                        layoutId="catalogue-view-indicator"
-                        transition={layoutTransition}
-                      />
-                    )}
                     <Map size={19} />
                   </button>
                 </Hint>
@@ -458,20 +444,16 @@ export default function Catalogue({
           {!firstFavorite && chips.length > 0 && (
             <div
               className="active-filters relative mb-2 flex flex-wrap gap-2"
+              role="group"
               aria-label="Применённые фильтры"
             >
-              <AnimatePresence
-                initial={false}
-                mode="popLayout"
-              >
-                {chips.map((chip) => (
-                  <FilterChip
-                    key={chip.key}
-                    label={chip.label}
-                    onRemove={chip.clear}
-                  />
-                ))}
-              </AnimatePresence>
+              {chips.map((chip) => (
+                <FilterChip
+                  key={chip.key}
+                  label={chip.label}
+                  onRemove={chip.clear}
+                />
+              ))}
               {chips.length > 1 && (
                 <button
                   className="min-h-control px-2 text-meta font-semibold text-primary-dark hover:underline"
@@ -528,8 +510,12 @@ export default function Catalogue({
               ))}
             </div>
           ) : error ? (
-            <div role="alert">
-              <p>Не удалось загрузить предложения. {error}</p>
+            <div
+              className={emptyState()}
+              role="alert"
+            >
+              <h3>Не удалось загрузить предложения</h3>
+              <p>{error}</p>
               <button
                 className={buttonClass()}
                 onClick={retry}
@@ -539,6 +525,27 @@ export default function Catalogue({
             </div>
           ) : (
             <>
+              {refreshError && (
+                <div
+                  className={[
+                    "catalogue-refresh-error mb-3 flex flex-wrap items-center",
+                    "justify-between gap-x-3 rounded-button bg-surface px-3",
+                    "text-meta text-warning",
+                  ].join(" ")}
+                  role="status"
+                >
+                  <p>
+                    Не удалось обновить цены и остатки. Данные могли измениться.
+                  </p>
+                  <button
+                    className={textLink}
+                    disabled={refreshing}
+                    onClick={retry}
+                  >
+                    Повторить
+                  </button>
+                </div>
+              )}
               {filters.nearby && (data.withoutCoordinates ?? 0) > 0 && (
                 <p
                   className="nearby-coverage mb-4 max-w-[65ch] text-meta text-muted-readable"
@@ -574,15 +581,25 @@ export default function Catalogue({
                       aria-hidden="true"
                     />
                   )}
-                  <h3>{empty.title}</h3>
-                  <p>{empty.description}</p>
+                  <h3 className="wrap-anywhere">{empty.title}</h3>
+                  <p className="min-w-0 wrap-anywhere">{empty.description}</p>
+                  {!empty.action && !refreshError && (
+                    <button
+                      className={buttonClass("outline")}
+                      disabled={refreshing}
+                      onClick={retry}
+                    >
+                      Обновить предложения
+                    </button>
+                  )}
                   {empty.action &&
                     (empty.action === "filters" || chips.length > 0) && (
                       <button
                         className={buttonClass()}
                         onClick={
                           empty.action === "filters"
-                            ? () =>
+                            ? () => {
+                                geolocation.clear();
                                 update({
                                   q: "",
                                   category: "all",
@@ -592,7 +609,10 @@ export default function Catalogue({
                                   soon: false,
                                   now: false,
                                   nearby: false,
-                                })
+                                  radius: 3,
+                                  sort: "recommended",
+                                });
+                              }
                             : reset
                         }
                       >
@@ -621,21 +641,16 @@ export default function Catalogue({
                 </div>
               ) : (
                 <div className={grid}>
-                  <AnimatePresence
-                    initial={false}
-                    mode="popLayout"
-                  >
-                    {results.map((offer) => (
-                      <CatalogueCard
-                        key={offer.id}
-                        offer={offer}
-                        referenceNow={now}
-                        favorite={favorites.includes(offer.id)}
-                        onFavorite={() => toggleFavorite(offer.id)}
-                        href={hrefFor(offer)}
-                      />
-                    ))}
-                  </AnimatePresence>
+                  {results.map((offer) => (
+                    <CatalogueCard
+                      key={offer.id}
+                      offer={offer}
+                      referenceNow={now}
+                      favorite={favorites.includes(offer.id)}
+                      onFavorite={() => toggleFavorite(offer.id)}
+                      href={hrefFor(offer)}
+                    />
+                  ))}
                 </div>
               )}
               {filters.view === "list" && (

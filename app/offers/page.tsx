@@ -7,6 +7,7 @@ import Catalogue from "@/components/Catalogue";
 import ApiUnavailable from "@/components/ApiUnavailable";
 import { getCatalogue } from "@/features/offers/api/server";
 import { catalogueQuery } from "@/features/catalogue/api/query";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { createLoader } from "nuqs/server";
 import { catalogueParsers } from "@/lib/search-params";
 
@@ -60,11 +61,13 @@ async function CatalogueData({
         </main>
       }
     >
-      <Catalogue
-        initialPage={page}
-        initialQuery={query}
-        initialNow={page.initialNow}
-      />
+      <NuqsAdapter>
+        <Catalogue
+          initialPage={page}
+          initialQuery={query}
+          initialNow={page.initialNow}
+        />
+      </NuqsAdapter>
     </Suspense>
   );
 }

@@ -12,7 +12,10 @@ import type { Offer } from "@/features/offers/model/offer";
 import { archivedFavorites } from "@/lib/favorites";
 import { pickupStatus } from "@/lib/pickup-status";
 import { offerImageProps } from "@/lib/offer-images";
-import { rememberOfferNavigation } from "@/lib/catalogue-scroll";
+import {
+  loadCataloguePosition,
+  rememberOfferNavigation,
+} from "@/lib/catalogue-scroll";
 
 type Props = {
   favoriteIds: string[];
@@ -34,19 +37,29 @@ export default function FavoritesArchive({
   } | null>(null);
   const [revision, setRevision] = useState(0);
   const [archivePage, setArchivePage] = useState(0);
-  const batch = favoriteIds.slice(archivePage * 100, (archivePage + 1) * 100);
+  const [opened, setOpened] = useState(false);
+  const lastPage = Math.max(0, Math.ceil(favoriteIds.length / 100) - 1);
+  const page = Math.min(archivePage, lastPage);
+  const batch = favoriteIds.slice(page * 100, (page + 1) * 100);
   const key = batch.join(",");
   useEffect(() => {
     if (!key) return;
+    if (!opened) {
+      // Returning from details needs the archived row before scroll restoration.
+      const position = loadCataloguePosition(
+        location.pathname + location.search,
+      );
+      if (!position || !key.split(",").includes(position.offerId)) return;
+    }
     const controller = new AbortController();
     void requestApi(
       `/api/v2/offers?size=100&includeUnavailable=true&ids=${encodeURIComponent(key)}`,
       readOfferPage,
       { signal: controller.signal },
     ).then(
-      (page) => {
+      (response) => {
         if (!controller.signal.aborted)
-          setResolved({ key, offers: page.items, error: false });
+          setResolved({ key, offers: response.items, error: false });
       },
       () => {
         if (!controller.signal.aborted)
@@ -54,8 +67,9 @@ export default function FavoritesArchive({
       },
     );
     return () => controller.abort();
-  }, [key, revision]);
+  }, [key, revision, opened]);
   useEffect(() => {
+    if (!opened) return;
     function refresh() {
       if (document.visibilityState === "visible")
         setRevision((value) => value + 1);
@@ -66,12 +80,11 @@ export default function FavoritesArchive({
       clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, []);
+  }, [opened]);
   const entries =
     resolved?.key === key && !resolved.error
       ? archivedFavorites(resolved.offers, batch, now)
       : [];
-  const [opened, setOpened] = useState(false);
   const summary = useRef<HTMLElement>(null);
   if (!favoriteIds.length && !opened) return null;
 
@@ -88,7 +101,7 @@ export default function FavoritesArchive({
     <details
       className={`favorites-archive mt-6 border-t border-border ${styles.favoritesArchive}`}
       onToggle={(event) => {
-        if (event.currentTarget.open) setOpened(true);
+        setOpened(event.currentTarget.open);
       }}
     >
       <summary
@@ -97,9 +110,11 @@ export default function FavoritesArchive({
       >
         <span>
           {"Архив избранного "}
-          <small className="ml-2 text-meta text-muted-readable">
-            {entries.length}
-          </small>
+          {opened && resolved?.key === key && !resolved.error && (
+            <small className="ml-2 text-meta text-muted-readable">
+              {entries.length}
+            </small>
+          )}
         </span>
         <ChevronDown
           size={18}
@@ -197,15 +212,15 @@ export default function FavoritesArchive({
       {favoriteIds.length > 100 && (
         <nav aria-label="Страницы архива">
           <button
-            disabled={archivePage === 0}
-            onClick={() => setArchivePage((value) => value - 1)}
+            disabled={page === 0}
+            onClick={() => setArchivePage(page - 1)}
           >
             Назад
           </button>
-          <span>Группа {archivePage + 1} (по 100 записей)</span>
+          <span>Группа {page + 1} (по 100 записей)</span>
           <button
-            disabled={(archivePage + 1) * 100 >= favoriteIds.length}
-            onClick={() => setArchivePage((value) => value + 1)}
+            disabled={page === lastPage}
+            onClick={() => setArchivePage(page + 1)}
           >
             Далее
           </button>

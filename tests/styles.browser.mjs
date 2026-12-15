@@ -25,6 +25,10 @@ async function capture(width) {
   async function visit(path) {
     await page.goto(origin + path);
     await page.locator("main:not([aria-busy=true])").waitFor();
+    if (path === "/") {
+      await page.locator(".hero article").first().waitFor();
+      await page.locator(".offer-section .offer-card").first().waitFor();
+    }
     await page.evaluate(async () => {
       await document.fonts.ready;
       await Promise.all(

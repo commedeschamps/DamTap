@@ -5,7 +5,6 @@ import { useRef } from "react";
 import Link from "next/link";
 import Image, { type StaticImageData } from "next/image";
 import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
-import { motion } from "motion/react";
 import discover from "@/public/images/journey-discover.webp";
 import details from "@/public/images/journey-details.webp";
 import enjoy from "@/public/images/journey-enjoy.webp";
@@ -162,10 +161,7 @@ export default function HowItWorks() {
                     aria-current={i === index || undefined}
                     onClick={() => select(i)}
                   >
-                    <motion.span
-                      initial={false}
-                      animate={{ scale: !reduced && index === i ? 1.18 : 1 }}
-                    />
+                    <span />
                   </button>
                 ))}
                 {!reduced && (

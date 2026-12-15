@@ -2,7 +2,6 @@
 import { Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Header from "./Header";
-import Footer from "./Footer";
 import useFavorites from "./useFavorites";
 
 function Navigation() {
@@ -32,16 +31,25 @@ function Navigation() {
 
 export default function ApplicationShell({
   children,
+  footer,
 }: {
+  footer: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <>
-      <Suspense>
+      <Suspense
+        fallback={
+          <div
+            className="box-content h-(--header-height) border-b border-border bg-white"
+            aria-hidden="true"
+          />
+        }
+      >
         <Navigation />
       </Suspense>
       {children}
-      <Footer />
+      {footer}
     </>
   );
 }

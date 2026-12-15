@@ -9,14 +9,14 @@
   border-radius: var(--radius-small);
   transition:
     color var(--motion-control) var(--ease-out),
-    background var(--motion-control) var(--ease-out);
+    background-color var(--motion-control) var(--ease-out);
   position: relative;
   isolation: isolate;
 }
 
 .viewSwitch button[aria-pressed="true"] {
   color: var(--color-primary-dark);
-  background: transparent;
+  background: var(--color-green-soft);
 }
 
 .viewSwitch button > svg {

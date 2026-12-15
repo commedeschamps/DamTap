@@ -154,28 +154,6 @@ export function catalogueEmptyState(
   const available = offers.filter(
     (offer) => Date.parse(offer.endsAt) > now && offer.quantityLeft > 0,
   );
-  if (filters.favorites) {
-    if (!favorites.length)
-      return {
-        title: "Здесь будет ваше любимое",
-        description:
-          "Нажмите на сердечко рядом с блюдом — оно сохранится здесь, в этом браузере.",
-        action: "all" as const,
-      };
-    if (!available.some((offer) => favorites.includes(offer.id)))
-      return {
-        title: "Сохранённые предложения недоступны",
-        description:
-          "Завершённые и недоступные предложения находятся в архиве ниже. Их можно посмотреть или удалить из избранного.",
-        action: "all" as const,
-      };
-    return {
-      title: "Избранное не подходит под фильтры",
-      description:
-        "В избранном есть доступные блюда. Уберите ограничения поиска, бюджета, района или категории, чтобы увидеть их.",
-      action: "filters" as const,
-    };
-  }
   const constrained =
     !!filters.q ||
     filters.category !== "all" ||
@@ -185,12 +163,48 @@ export function catalogueEmptyState(
     filters.soon ||
     filters.now ||
     filters.nearby;
+  if (filters.favorites) {
+    if (!favorites.length)
+      return {
+        title: "Здесь будет ваше любимое",
+        description:
+          "Нажмите на сердечко рядом с блюдом — оно сохранится здесь, в этом браузере.",
+        action: "all" as const,
+      };
+    if (
+      !constrained &&
+      !available.some((offer) => favorites.includes(offer.id))
+    )
+      return {
+        title: "Сохранённые предложения недоступны",
+        description:
+          "Завершённые и недоступные предложения находятся в архиве ниже. Их можно посмотреть или удалить из избранного.",
+        action: "all" as const,
+      };
+    return {
+      title: "По этим условиям в избранном ничего нет",
+      description:
+        "Сбросьте фильтры, чтобы увидеть все доступные блюда из избранного.",
+      action: "filters" as const,
+    };
+  }
   if (!available.length && !constrained)
     return {
       title: "Пока нет доступных предложений",
-      description:
-        "Предложения закончились или не подходят под фильтры. Попробуйте изменить условия поиска.",
+      description: "Когда заведения добавят новые блюда, они появятся здесь.",
       action: null,
+    };
+  if (filters.nearby)
+    return {
+      title: "Рядом ничего не нашлось",
+      description: `В радиусе ${filters.radius} км нет подходящих предложений. Измените радиус или отключите поиск рядом.`,
+      action: "all" as const,
+    };
+  if (filters.category !== "all" && !filters.q)
+    return {
+      title: "В этой категории пока нет подходящих блюд",
+      description: "Выберите другую категорию или сбросьте фильтры.",
+      action: "all" as const,
     };
   return {
     title: "Ничего не нашлось",

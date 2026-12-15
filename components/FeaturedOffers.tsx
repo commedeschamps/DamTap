@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import useCarousel from "./useCarousel";
 import {
   ArrowLeft,
@@ -53,6 +53,9 @@ function FeaturedCard({
   now: number;
   eager: boolean;
 }) {
+  // Keep visited photos mounted for the outgoing crossfade. Hidden slides
+  // overlap the viewport, so loading="lazy" alone would request every photo.
+  const [loadedPath, setLoadedPath] = useState("");
   const discount = discountPercent(offer.price, offer.oldPrice);
   const href = `/offers/${offer.id}`;
   const location =
@@ -63,19 +66,25 @@ function FeaturedCard({
     <article className={styles.card}>
       <div className={styles.photo}>
         <Link
+          prefetch={false}
           href={href}
           aria-label={`Открыть блюдо: ${offer.title}`}
         >
-          <OfferImage
-            key={offer.image}
-            loading={eager ? "eager" : "lazy"}
-            path={offer.image}
-            alt={
-              offer.imageIsIllustration ? "Иллюстрация категории" : offer.title
-            }
-            fill
-            sizes="(max-width: 1023px) 32vw, 300px"
-          />
+          {(eager || loadedPath === offer.image) && (
+            <OfferImage
+              key={offer.image}
+              loading="eager"
+              onLoad={() => setLoadedPath(offer.image)}
+              path={offer.image}
+              alt={
+                offer.imageIsIllustration
+                  ? "Иллюстрация категории"
+                  : offer.title
+              }
+              fill
+              sizes="(max-width: 1023px) 30vw, (max-width: 1360px) 24vw, 310px"
+            />
+          )}
         </Link>
         {discount > 0 && <span className={styles.badge}>−{discount}%</span>}
         <FavoriteButton
@@ -87,7 +96,12 @@ function FeaturedCard({
       </div>
       <div className={styles.details}>
         <h2>
-          <Link href={href}>{offer.title}</Link>
+          <Link
+            prefetch={false}
+            href={href}
+          >
+            {offer.title}
+          </Link>
         </h2>
         <p>
           {offer.venue}
@@ -99,7 +113,7 @@ function FeaturedCard({
           {location}
         </p>
       </div>
-      <div className={styles.facts}>
+      <div className={`tabular-nums ${styles.facts}`}>
         <span>
           <ShoppingBasket
             size={19}
@@ -126,6 +140,7 @@ function FeaturedCard({
       </div>
       <Link
         className={styles.open}
+        prefetch={false}
         href={href}
       >
         <ShoppingBasket
@@ -214,7 +229,9 @@ function Carousel({
               <FeaturedCard
                 offer={offer}
                 now={referenceNow}
-                eager={index === i || (index + 1) % count === i}
+                eager={
+                  index === i || (carousel.playing && (index + 1) % count === i)
+                }
                 favorite={favoriteIds.includes(offer.id)}
                 onFavorite={() => onFavorite(offer.id)}
               />

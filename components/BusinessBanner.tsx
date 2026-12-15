@@ -1,5 +1,4 @@
-"use client";
-
+import BusinessDialog from "./BusinessDialog";
 import { buttonClass } from "@/components/ui/actions";
 import Image from "next/image";
 import panorama from "@/public/images/business-closing-time.webp";
@@ -83,11 +82,7 @@ function Decorations() {
   );
 }
 
-export default function BusinessBanner({
-  onPartner,
-}: {
-  onPartner: () => void;
-}) {
+export default function BusinessBanner() {
   return (
     <section
       className={`relative isolate bg-primary-dark text-white ${s.section}`}
@@ -119,12 +114,11 @@ export default function BusinessBanner({
             списывать их.
           </p>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 xl:gap-x-5">
-            <button
-              className={buttonClass("custom", s.connect)}
-              onClick={onPartner}
-            >
-              Условия подключения <ArrowRight size={17} />
-            </button>
+            <BusinessDialog>
+              <button className={buttonClass("custom", s.connect)}>
+                Условия подключения <ArrowRight size={17} />
+              </button>
+            </BusinessDialog>
             <a
               className={s.link}
               href="#how-it-works"

@@ -26,6 +26,10 @@ async function ready(page) {
       document.querySelector("main#main").getAttribute("aria-busy") !== "true",
   );
   await page.locator("main#main").waitFor();
+  if (new URL(page.url()).pathname === "/") {
+    await page.locator(".hero article").first().waitFor();
+    await page.locator(".offer-section .offer-card").first().waitFor();
+  }
   await page.evaluate(() => document.fonts.ready);
   if (await page.locator('[role="timer"]').count()) {
     await page.waitForFunction(

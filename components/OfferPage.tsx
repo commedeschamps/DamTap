@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Clock3, MapPin, Package, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import OfferPhoto from "./OfferPhoto";
+import AnimatedNumber from "./AnimatedNumber";
 import FavoriteButton from "./FavoriteButton";
 import type { Offer } from "@/features/offers/model/offer";
 import { catalogueReturnPath } from "@/lib/catalogue";
@@ -36,10 +37,19 @@ export default function OfferPage({
   const [favorites, toggleFavorite] = useFavorites([offer]);
   const searchParams = useSearchParams();
   const now = useOfferClock(initialNow, offer);
-  const expired = Date.parse(offer.endsAt) <= now || offer.quantityLeft <= 0;
+  const soldOut = offer.quantityLeft <= 0;
+  const ended = Date.parse(offer.endsAt) <= now;
+  const expired = ended || soldOut;
+  const orderStatus = ended
+    ? "Срок предложения истёк"
+    : "Посмотрите другие предложения";
+  const unavailable = soldOut
+    ? "Все порции разобрали"
+    : "Предложение завершено";
   const status = pickupStatus(offer, now);
   const favorite = favorites.includes(offer.id);
   const back = catalogueReturnPath(searchParams.get("returnTo"));
+
   async function share() {
     try {
       await navigator.clipboard.writeText(
@@ -60,10 +70,10 @@ export default function OfferPage({
     <>
       <main
         id="main"
-        className="detail-page page-container pt-7 phone:pt-5"
+        className="detail-page page-container pt-7 phone:pt-2"
       >
         <nav
-          className="detail-breadcrumb mb-6 flex flex-wrap items-center justify-between gap-4"
+          className="detail-breadcrumb mb-6 flex flex-wrap items-center justify-between gap-4 phone:mb-3"
           aria-label="Навигация предложения"
         >
           <Link
@@ -87,7 +97,7 @@ export default function OfferPage({
           className={[
             "detail-layout grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]",
             "items-start gap-x-12 gap-y-8",
-            "laptop:gap-x-8 phone:grid-cols-1 phone:gap-6",
+            "laptop:gap-x-8 phone:grid-cols-1 phone:gap-4",
           ].join(" ")}
         >
           <OfferPhoto offer={offer} />
@@ -95,7 +105,7 @@ export default function OfferPage({
             className={[
               "detail-summary sticky",
               "top-[calc(var(--header-height)+var(--space-6))] col-start-2",
-              "row-span-2 row-start-1 grid gap-4",
+              "row-span-2 row-start-1 grid gap-4 phone:gap-3",
               "rounded-card bg-white p-8",
               "laptop:p-6 phone:static phone:col-start-1 phone:row-auto phone:p-5",
             ].join(" ")}
@@ -112,11 +122,21 @@ export default function OfferPage({
                 size={17}
                 aria-hidden="true"
               />
-              <span>{offer.district}, Астана</span>
+              <span className="min-w-0 wrap-anywhere">
+                {offer.district}, Астана
+              </span>
             </p>
-            <div className="detail-price-row flex flex-wrap items-baseline gap-x-3 gap-y-2 pt-2 tabular-nums">
+            <div
+              aria-live="polite"
+              aria-atomic="true"
+              className="detail-price-row flex flex-wrap items-baseline gap-x-3 gap-y-2 pt-2 tabular-nums phone:pt-0"
+            >
               <strong className="text-page leading-[1.2] font-extrabold tracking-[-.03em]">
-                {formatPrice(offer.price)}
+                <AnimatedNumber
+                  key={offer.id}
+                  value={offer.price}
+                  suffix=" ₸"
+                />
               </strong>
               {offer.oldPrice > offer.price && (
                 <>
@@ -129,7 +149,10 @@ export default function OfferPage({
                 </>
               )}
             </div>
-            <div className="detail-availability flex items-center gap-2 text-label text-primary-dark">
+            <div
+              role="status"
+              className="detail-availability flex items-center gap-2 text-label text-primary-dark tabular-nums"
+            >
               <Package
                 className="shrink-0"
                 size={18}
@@ -137,9 +160,7 @@ export default function OfferPage({
               />
               <span>
                 {expired
-                  ? offer.quantityLeft <= 0
-                    ? "Все порции разобрали"
-                    : "Предложение завершено"
+                  ? unavailable
                   : `Осталось порций: ${offer.quantityLeft}`}
               </span>
             </div>
@@ -192,15 +213,11 @@ export default function OfferPage({
               role="note"
             >
               <strong className="mb-2 block font-semibold">
-                {expired
-                  ? offer.quantityLeft <= 0
-                    ? "Все порции разобрали"
-                    : "Срок предложения истёк"
-                  : "Бронирование пока недоступно"}
+                {expired ? orderStatus : "Бронирование пока недоступно"}
               </strong>
               <p className="text-muted-readable">
                 {expired
-                  ? "Время самовывоза закончилось или порций больше нет. Посмотрите другие предложения в каталоге."
+                  ? "Это блюдо больше недоступно для самовывоза."
                   : "Цена и остаток получены с сервера. Заведение и исходные данные не проверены. Заказ и бронирование пока недоступны. Можно сохранить блюдо в избранное."}
               </p>
               {expired && (
@@ -233,7 +250,7 @@ export default function OfferPage({
               <ul className="allergen-list mb-5 flex list-none flex-wrap gap-2 p-0">
                 {offer.allergens.map((allergen) => (
                   <li
-                    className="rounded-pill border border-border px-3 py-1.5 text-meta"
+                    className="min-w-0 rounded-pill border border-border px-3 py-1.5 text-meta wrap-anywhere"
                     key={allergen}
                   >
                     {allergen}

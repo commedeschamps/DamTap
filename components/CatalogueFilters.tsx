@@ -3,9 +3,9 @@ import { field } from "./ui/fields";
 import overlay from "./ui/Overlay.module.css";
 import styles from "./CatalogueFilters.module.css";
 import { buttonClass, iconButton, textLink } from "@/components/ui/actions";
-import { Drawer } from "vaul";
+import { toast } from "sonner";
 import { SlidersHorizontal, X } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import {
   PRICE_LIMIT,
   type CatalogueFilters,
@@ -194,19 +194,39 @@ function FilterForm({
 function MobileFilters(props: Props) {
   const { filters, nearby, activeCount } = props;
   const [open, setOpen] = useState(false);
+  const [Drawer, setDrawer] = useState<typeof import("vaul").Drawer>();
+  const [loading, setLoading] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  async function showFilters() {
+    if (loading) return;
+    if (!Drawer) {
+      setLoading(true);
+      try {
+        const vaul = await import("vaul");
+        setDrawer(vaul.Drawer);
+      } catch {
+        toast.error("Не удалось загрузить фильтры. Попробуйте ещё раз.", {
+          id: "filter-load",
+        });
+        return;
+      } finally {
+        setLoading(false);
+      }
+    }
+    setOpen(true);
+  }
+
   return (
-    <Drawer.Root
-      open={open}
-      onOpenChange={(value) => {
-        if (!value && !filters.nearby) nearby.clear();
-        setOpen(value);
-      }}
-      handleOnly
-      autoFocus
-      disablePreventScroll={false}
-      shouldScaleBackground={false}
-    >
-      <Drawer.Trigger
+    <>
+      <button
+        type="button"
+        ref={trigger}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-busy={loading}
+        data-state={open ? "open" : "closed"}
+        onClick={() => void showFilters()}
         className={[
           "catalogue-filter-button mobile-filter-trigger inline-flex",
           "min-h-control max-w-full flex-none items-center justify-center",
@@ -220,49 +240,69 @@ function MobileFilters(props: Props) {
           size={18}
           aria-hidden="true"
         />
-        Фильтры
+        {loading ? "Загрузка…" : "Фильтры"}
         {activeCount > 0 && (
           <span className="filter-count phone:min-w-6 phone:text-center phone:text-primary-dark phone:tabular-nums">
             {activeCount}
           </span>
         )}
-      </Drawer.Trigger>
-      <Drawer.Portal>
-        <Drawer.Overlay className={`filter-overlay ${overlay.filterOverlay}`} />
-        <Drawer.Content
-          className={[
-            "filter-drawer vaul-filter-drawer fixed inset-x-0 bottom-0 z-41",
-            "mx-auto flex max-h-[90dvh] w-full max-w-[560px] flex-col",
-            "overscroll-contain rounded-t-business bg-cream",
-            "text-text shadow-dialog",
-          ].join(" ")}
-          aria-describedby={undefined}
+      </button>
+      {Drawer && (
+        <Drawer.Root
+          open={open}
+          onOpenChange={(value) => {
+            if (!value && !filters.nearby) nearby.clear();
+            setOpen(value);
+          }}
+          handleOnly
+          autoFocus
+          disablePreventScroll={false}
+          shouldScaleBackground={false}
         >
-          <div className="drawer-handle-area flex min-h-7 shrink-0 items-center justify-center pt-2">
-            <Drawer.Handle
-              className="drawer-handle"
-              aria-label="Потяните вниз, чтобы закрыть фильтры"
+          <Drawer.Portal>
+            <Drawer.Overlay
+              className={`filter-overlay ${overlay.filterOverlay}`}
             />
-          </div>
-          <div className="drawer-heading flex shrink-0 items-center justify-between px-6">
-            <Drawer.Title className="text-dialog">Фильтры</Drawer.Title>
-            <Drawer.Close
-              className={iconButton}
-              aria-label="Закрыть фильтры"
+            <Drawer.Content
+              onCloseAutoFocus={(event) => {
+                event.preventDefault();
+                trigger.current?.focus({ preventScroll: true });
+              }}
+              className={[
+                "filter-drawer vaul-filter-drawer fixed inset-x-0 bottom-0 z-41",
+                "mx-auto flex max-h-[90dvh] w-full max-w-[560px] flex-col",
+                "overscroll-contain rounded-t-business bg-cream",
+                "text-text shadow-dialog",
+              ].join(" ")}
+              aria-describedby={undefined}
             >
-              <X
-                size={20}
-                aria-hidden="true"
+              <div className="drawer-handle-area flex min-h-7 shrink-0 items-center justify-center pt-2">
+                <Drawer.Handle
+                  className="drawer-handle"
+                  aria-label="Потяните вниз, чтобы закрыть фильтры"
+                />
+              </div>
+              <div className="drawer-heading flex shrink-0 items-center justify-between px-6">
+                <Drawer.Title className="text-dialog">Фильтры</Drawer.Title>
+                <Drawer.Close
+                  className={iconButton}
+                  aria-label="Закрыть фильтры"
+                >
+                  <X
+                    size={20}
+                    aria-hidden="true"
+                  />
+                </Drawer.Close>
+              </div>
+              <FilterForm
+                {...props}
+                close={() => setOpen(false)}
               />
-            </Drawer.Close>
-          </div>
-          <FilterForm
-            {...props}
-            close={() => setOpen(false)}
-          />
-        </Drawer.Content>
-      </Drawer.Portal>
-    </Drawer.Root>
+            </Drawer.Content>
+          </Drawer.Portal>
+        </Drawer.Root>
+      )}
+    </>
   );
 }
 

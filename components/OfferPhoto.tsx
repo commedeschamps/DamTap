@@ -15,7 +15,9 @@ export default function OfferPhoto({ offer }: { offer: Offer }) {
     : offer.title;
   const discount = discountPercent(offer.price, offer.oldPrice);
   return (
-    <div className="detail-visual col-start-1 row-start-1 min-w-0 phone:row-auto">
+    <div
+      className={`detail-visual col-start-1 row-start-1 min-w-0 phone:row-auto ${styles.visual}`}
+    >
       <Zoom
         a11yNameButtonZoom="Увеличить изображение"
         a11yNameButtonUnzoom="Закрыть увеличенное изображение"
@@ -40,7 +42,11 @@ export default function OfferPhoto({ offer }: { offer: Offer }) {
             alt={alt}
             fill
             priority
-            sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 1200px) 50vw, 640px"
+            sizes={[
+              "(max-width: 767px) calc(100vw - 32px)",
+              "(max-width: 1359px) 50vw",
+              "659px",
+            ].join(", ")}
           />
           {discount > 0 && <DiscountBadge discount={discount} />}
           {offer.imageIsIllustration && (
@@ -51,15 +57,13 @@ export default function OfferPhoto({ offer }: { offer: Offer }) {
           )}
         </div>
       </Zoom>
-      <p className="photo-zoom-hint mt-3.5 flex items-center justify-center gap-2 text-center text-caption text-muted-readable">
+      <p className="photo-zoom-hint mt-3.5 flex items-center justify-center gap-2 text-center text-caption text-muted-readable phone:mt-2">
         <ZoomIn
           className="shrink-0"
           size={15}
           aria-hidden="true"
         />
-        {offer.imageIsGenerated
-          ? "Изображение создано ИИ. Нажмите, чтобы рассмотреть ближе."
-          : "Нажмите на изображение, чтобы рассмотреть ближе"}
+        Нажмите на изображение, чтобы увеличить
       </p>
     </div>
   );

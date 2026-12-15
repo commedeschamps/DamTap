@@ -73,3 +73,25 @@
   text-decoration: underline;
   text-underline-offset: 6px;
 }
+
+.indicator {
+  inset-block: var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom));
+  left: var(--space-2);
+  width: calc((100% - 2 * var(--space-2)) / 4);
+  opacity: 0;
+  transition:
+    transform var(--motion-layout) var(--ease-out),
+    opacity var(--motion-fast) var(--ease-out);
+}
+
+.mobileNav[data-active] .indicator {
+  opacity: 1;
+}
+
+.mobileNav[data-active="offers"] .indicator {
+  transform: translateX(100%);
+}
+
+.mobileNav[data-active="favorites"] .indicator {
+  transform: translateX(200%);
+}

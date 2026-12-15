@@ -3,7 +3,7 @@
   inset: 0;
   z-index: 40;
   background: var(--color-overlay);
-  animation: overlay-in 0.18s ease-out;
+  animation: overlay-in var(--motion-panel) var(--ease-out);
 }
 
 @keyframes overlay-in {

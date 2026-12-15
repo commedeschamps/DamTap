@@ -9,7 +9,7 @@
   font-size: var(--type-caption);
   line-height: 1.4;
   transform-origin: var(--radix-tooltip-content-transform-origin);
-  animation: tooltip-open 0.15s ease-out;
+  animation: tooltip-open var(--motion-fast) var(--ease-out);
 }
 
 @keyframes tooltip-open {
@@ -25,7 +25,7 @@
 }
 
 .controlTooltip[data-state="closed"] {
-  animation: var(--fade-exit) 100ms var(--ease-out) both;
+  animation: var(--fade-exit) var(--motion-instant) var(--ease-out) both;
   pointer-events: none;
 }
 

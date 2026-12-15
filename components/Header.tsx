@@ -5,9 +5,7 @@ import { iconButton } from "@/components/ui/actions";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { motion } from "motion/react";
 import * as Popover from "@radix-ui/react-popover";
-import { navigationSpring } from "@/lib/motion";
 
 import { Heart, Info, MapPin, Menu, Search, Utensils, X } from "lucide-react";
 import Logo from "./Logo";
@@ -25,8 +23,6 @@ const mobileItem = [
   "aria-[current]:text-primary-dark",
   "focus-visible:outline-offset-[-3px]",
 ].join(" ");
-const indicator =
-  "mobile-nav-indicator absolute inset-0 -z-1 rounded-small bg-green-soft";
 
 export default function Header({
   onFavorites,
@@ -196,20 +192,18 @@ export default function Header({
           styles.mobileNav,
         ].join(" ")}
         aria-label="Мобильная навигация"
+        data-active={mobileActive}
       >
+        <span
+          aria-hidden="true"
+          className={`mobile-nav-indicator pointer-events-none absolute rounded-small bg-green-soft ${styles.indicator}`}
+        />
         <Link
           className={mobileItem}
           href="/"
           aria-label="Главная"
           aria-current={pathname === "/" ? "page" : undefined}
         >
-          {mobileActive === "home" && (
-            <motion.span
-              className={indicator}
-              layoutId="mobile-nav-indicator"
-              transition={navigationSpring}
-            />
-          )}
           <Logo symbolOnly />
           <span>Главная</span>
         </Link>
@@ -218,13 +212,6 @@ export default function Header({
           href="/offers"
           aria-current={isCatalogue && !favoritesOnly ? "page" : undefined}
         >
-          {mobileActive === "offers" && (
-            <motion.span
-              className={indicator}
-              layoutId="mobile-nav-indicator"
-              transition={navigationSpring}
-            />
-          )}
           <Utensils
             size={23}
             aria-hidden="true"
@@ -238,13 +225,6 @@ export default function Header({
           aria-pressed={favoritesOnly}
           aria-current={isCatalogue && favoritesOnly ? "location" : undefined}
         >
-          {mobileActive === "favorites" && (
-            <motion.span
-              className={indicator}
-              layoutId="mobile-nav-indicator"
-              transition={navigationSpring}
-            />
-          )}
           <Heart
             size={23}
             aria-hidden="true"

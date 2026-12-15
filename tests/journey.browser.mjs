@@ -19,6 +19,8 @@ test("journey cycles independently, pauses, accepts swipe and keyboard, keeps it
     });
     await pause.waitFor();
     await section.scrollIntoViewIfNeeded();
+    // IntersectionObserver starts the timer only once the slide is in view.
+    await section.locator('[aria-live="off"]').waitFor({ state: "attached" });
     await page.evaluate(() => document.fonts.ready);
     const at = async (n) => {
       await section

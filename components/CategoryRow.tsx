@@ -48,10 +48,15 @@ export default function CategoryRow({
     const element = rail.current;
     if (!element) return;
     const sync = () =>
-      setNavigation({
-        previous: element.scrollLeft > 1,
-        next:
-          element.scrollLeft + element.clientWidth < element.scrollWidth - 1,
+      setNavigation((current) => {
+        const next = {
+          previous: element.scrollLeft > 1,
+          next:
+            element.scrollLeft + element.clientWidth < element.scrollWidth - 1,
+        };
+        return current.next === next.next && current.previous === next.previous
+          ? current
+          : next;
       });
     const observer = new ResizeObserver(sync);
     observer.observe(element);

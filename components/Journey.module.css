@@ -228,6 +228,14 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .dots span {
+    transition: transform var(--motion-control) var(--ease-out);
+  }
+
+  .dots [aria-current] span {
+    transform: scale(1.18);
+  }
+
   .slide {
     transition: opacity var(--motion-layout) var(--ease-out);
   }

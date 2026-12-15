@@ -135,8 +135,10 @@ export default function OfferSearch({
               onKeyDown={(event) => {
                 if (event.key === "Home" || event.key === "End")
                   event.stopPropagation();
-                if (event.key === "Escape") {
+                if (event.nativeEvent.isComposing) return;
+                if (event.key === "Escape" && open) {
                   event.preventDefault();
+                  event.stopPropagation();
                   setOpen(false);
                 }
                 if (
@@ -146,11 +148,7 @@ export default function OfferSearch({
                   event.preventDefault();
                   setOpen(true);
                 }
-                if (
-                  event.key === "Enter" &&
-                  !open &&
-                  !event.nativeEvent.isComposing
-                ) {
+                if (event.key === "Enter" && !open) {
                   event.preventDefault();
                   select(value.trim());
                 }
@@ -168,6 +166,7 @@ export default function OfferSearch({
                   "phone:text-body phone:placeholder:text-caption",
                 ].join(" ")}
                 name="query"
+                aria-keyshortcuts="Control+k Meta+k"
                 aria-expanded={open}
               />
             </Command.Input>
@@ -184,7 +183,14 @@ export default function OfferSearch({
                 <X size={18} />
               </button>
             ) : (
-              <kbd className="search-shortcut sr-only shrink-0 [font-family:inherit] text-caption text-muted-readable phone:hidden">
+              <kbd
+                className={[
+                  "search-shortcut shrink-0 rounded-small border border-border",
+                  "px-2 py-1 [font-family:inherit] text-caption text-muted-readable",
+                  "laptop:hidden",
+                ].join(" ")}
+                aria-hidden="true"
+              >
                 ⌘ / Ctrl K
               </kbd>
             )}
@@ -270,7 +276,10 @@ export default function OfferSearch({
                 </p>
               )}
               {response && !response.status && !suggestions.length && (
-                <p className="command-no-matches px-3 py-4 text-label text-muted-readable">
+                <p
+                  role="status"
+                  className="command-no-matches px-3 py-4 text-label text-muted-readable"
+                >
                   {hasFilters
                     ? "С этими фильтрами подсказок нет. Попробуйте другое название или измените фильтры."
                     : "Подсказок нет. Попробуйте название блюда, заведения или района."}

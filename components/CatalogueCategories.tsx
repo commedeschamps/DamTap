@@ -1,5 +1,6 @@
 "use client";
 
+import { pressable } from "./ui/actions";
 import styles from "./CatalogueCategories.module.css";
 import { useEffect, useRef } from "react";
 import {
@@ -77,9 +78,11 @@ export default function CatalogueCategories({
             "items-center justify-center gap-2",
             "rounded-button bg-surface",
             "px-3 text-meta font-bold whitespace-nowrap",
-            "shadow-search transition-colors",
+            "shadow-search",
+            pressable,
             "hover:bg-sage focus-visible:outline-offset-[-4px]",
             "aria-pressed:bg-green-soft aria-pressed:text-primary-dark",
+            "aria-pressed:ring-1 aria-pressed:ring-primary aria-pressed:ring-inset",
             "[&_svg]:text-primary",
           ].join(" ")}
           aria-label={`${id === "all" ? "Все предложения" : label}: ${counts[id]}`}

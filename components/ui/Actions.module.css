@@ -31,20 +31,20 @@
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .button:not(:global(.motion-pressable)):not(:disabled):hover,
+    .button:not(:disabled):hover,
     .icon:hover {
       transform: translateY(-1px);
     }
   }
 
-  .button:not(:global(.motion-pressable)):not(:disabled):active {
+  .button:not(:disabled):active {
     transform: scale(0.98);
-    transition-duration: 100ms;
+    transition-duration: var(--motion-instant);
     transition-timing-function: var(--ease-press);
   }
 
   .icon:not(:disabled):active {
     transform: scale(0.94);
-    transition-duration: 100ms;
+    transition-duration: var(--motion-instant);
   }
 }

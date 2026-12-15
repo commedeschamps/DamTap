@@ -18,6 +18,23 @@ export function portionLabel(quantity: number) {
   return `${quantity} ${portionWords[portionPlural.select(quantity)] ?? "порций"}`;
 }
 
+// Keep these slots aligned with the breakpoint grids in Catalogue and OfferStrip.
+const catalogueSizes = [
+  "(max-width: 639px) calc(100vw - 32px)",
+  "(max-width: 767px) calc(50vw - 24px)",
+  "(max-width: 1023px) calc(50vw - 32px)",
+  "(max-width: 1199px) calc(50vw - 188px)",
+  "(max-width: 1359px) calc(33.34vw - 130px)",
+  "323px",
+].join(", ");
+
+const homeSizes = [
+  "(max-width: 767px) calc(100vw - 32px)",
+  "(max-width: 1023px) calc(50vw - 32px)",
+  "(max-width: 1359px) calc(33.34vw - 42px)",
+  "411px",
+].join(", ");
+
 const distance = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 });
 
 type Props = {
@@ -83,7 +100,7 @@ export default function OfferCard({
                 : offer.title
             }
             fill
-            sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 1199px) 40vw, 380px"
+            sizes={catalogue ? catalogueSizes : homeSizes}
           />
         </Link>
         {discount > 0 && <DiscountBadge discount={discount} />}
@@ -189,7 +206,7 @@ export default function OfferCard({
         >
           <span
             className={[
-              "card-stock",
+              "card-stock tabular-nums",
               catalogue ? "text-meta" : "text-label",
               "text-muted-readable data-[low=true]:font-semibold",
               "data-[low=true]:text-warning",
@@ -205,7 +222,9 @@ export default function OfferCard({
               "offer-open inline-flex items-center justify-center gap-1",
               "rounded-button bg-green-soft",
               "font-semibold text-primary-dark",
-              "transition-[background] duration-(--motion-fast) ease-(--ease-out)",
+              "transition-[background-color,color,scale]",
+              "duration-(--motion-fast) ease-(--ease-out)",
+              "motion-safe:active:scale-[0.98]",
               "hover:bg-primary-dark hover:text-white",
               catalogue
                 ? "min-h-9 px-3 text-meta pointer-coarse:min-h-control"

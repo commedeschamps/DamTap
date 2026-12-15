@@ -1,3 +1,4 @@
+import Footer from "@/components/Footer";
 import ApplicationShell from "@/components/ApplicationShell";
 import type { Metadata } from "next";
 import "./fonts.css";
@@ -37,7 +38,7 @@ export default function RootLayout({
       </head>
       <body>
         <Providers>
-          <ApplicationShell>{children}</ApplicationShell>
+          <ApplicationShell footer={<Footer />}>{children}</ApplicationShell>
         </Providers>
       </body>
     </html>

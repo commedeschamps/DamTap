@@ -7,6 +7,8 @@ export default function useCarousel(
   intervalMs: number,
   pauseOnAnyFocus = false,
 ) {
+  const viewport = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(false);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const [slide, setSlide] = useState({ index: 0, direction: 0 });
   const [paused, setPaused] = useState(false);
@@ -18,12 +20,22 @@ export default function useCarousel(
   const index = slide.index < count ? slide.index : 0;
   const playing =
     count > 1 &&
+    inView &&
     !paused &&
     !hovered &&
     !focused &&
     !touching &&
     !hidden &&
     !reduced;
+
+  useEffect(() => {
+    if (!viewport.current) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setInView(entry.isIntersecting);
+    });
+    observer.observe(viewport.current);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -93,7 +105,7 @@ export default function useCarousel(
 
   return {
     interactions,
-    swipe,
+    swipe: { ...swipe, ref: viewport },
     index,
     direction: slide.direction,
     playing,

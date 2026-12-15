@@ -15,7 +15,14 @@ const base = [
   "[&_svg]:shrink-0",
 ].join(" ");
 
-// Share the visual contract without wrapping Link, Radix triggers or motion.button.
+export const pressable = [
+  "transition-[background-color,color,box-shadow,opacity,scale]",
+  "duration-(--motion-fast) ease-(--ease-out)",
+  "motion-safe:enabled:active:scale-[0.98]",
+  "motion-safe:enabled:active:duration-(--motion-instant)",
+].join(" ");
+
+// Share the visual contract without wrapping Link or Radix triggers.
 export function buttonClass(
   variant: keyof typeof variants = "primary",
   extra = "",

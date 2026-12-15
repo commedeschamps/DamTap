@@ -8,7 +8,10 @@ export default function OfferImage({
   path,
   alt,
   ...props
-}: Pick<ImageProps, "alt" | "fill" | "sizes" | "priority" | "loading"> & {
+}: Pick<
+  ImageProps,
+  "alt" | "fill" | "sizes" | "priority" | "loading" | "onLoad"
+> & {
   path: string;
 }) {
   const [failed, setFailed] = useState(false);

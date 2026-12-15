@@ -1,3 +1,4 @@
+import { pressable } from "./ui/actions";
 import styles from "./CataloguePagination.module.css";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { pageSlots } from "@/features/catalogue/model/pagination";
@@ -11,10 +12,11 @@ type Props = Pick<OfferPageData, "page" | "size" | "totalElements"> & {
 const pageButton = [
   "focus-visible:outline-2 focus-visible:outline-offset-2",
   "focus-visible:outline-primary-dark",
-  "grid size-9 place-items-center",
+  "grid size-9 place-items-center pointer-coarse:size-control",
+  "max-[379px]:pointer-coarse:size-9",
+  pressable,
   "rounded-small shadow-search bg-surface",
   "px-1 text-label font-semibold text-text",
-  "max-[360px]:h-9 max-[360px]:min-w-9",
 ].join(" ");
 
 const plural = new Intl.PluralRules("ru");

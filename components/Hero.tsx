@@ -3,10 +3,10 @@ import Link from "next/link";
 import { Navigation } from "lucide-react";
 import artwork from "@/public/images/hero-astana.webp";
 import Logo from "./Logo";
-import FeaturedOffers, { type FeaturedProps } from "./FeaturedOffers";
+import type { ReactNode } from "react";
 import styles from "./Hero.module.css";
 
-export default function Hero(props: FeaturedProps) {
+export default function Hero({ children }: { children: ReactNode }) {
   return (
     <section
       className={[
@@ -23,9 +23,9 @@ export default function Hero(props: FeaturedProps) {
         <Image
           src={artwork}
           alt="Парень с пакетом еды на фоне Байтерека в Астане"
-          priority
+          preload
           fill
-          sizes="(max-width: 767px) 180vw, (max-width: 1360px) 100vw, 1280px"
+          sizes="(max-width: 767px) min(180vw, 960px), (max-width: 1360px) 100vw, 1280px"
         />
         <Image
           className={styles.stamp}
@@ -60,7 +60,7 @@ export default function Hero(props: FeaturedProps) {
         </div>
       </div>
 
-      <FeaturedOffers {...props} />
+      {children}
     </section>
   );
 }

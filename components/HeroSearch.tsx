@@ -4,17 +4,19 @@ import styles from "./HeroSearch.module.css";
 import { buttonClass } from "@/components/ui/actions";
 import { Search } from "lucide-react";
 import type { FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import useSearchHistory from "./useSearchHistory";
 
-type Props = {
-  query: string;
-  onQueryChange: (query: string) => void;
-  onSearch: () => void;
-};
+export default function HeroSearch() {
+  const router = useRouter();
+  const { remember } = useSearchHistory();
 
-export default function HeroSearch({ query, onQueryChange, onSearch }: Props) {
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    onSearch();
+    const value = new FormData(event.currentTarget).get("q");
+    const query = typeof value === "string" ? value.trim() : "";
+    if (query) remember(query);
+    router.push(query ? `/offers?q=${encodeURIComponent(query)}` : "/offers");
   }
 
   return (
@@ -25,6 +27,7 @@ export default function HeroSearch({ query, onQueryChange, onSearch }: Props) {
         "p-2 shadow-search phone:mt-4 phone:gap-1 phone:p-1",
         styles.foodSearch,
       ].join(" ")}
+      action="/offers"
       onSubmit={search}
       role="search"
       aria-label="Поиск еды рядом"
@@ -50,10 +53,9 @@ export default function HeroSearch({ query, onQueryChange, onSearch }: Props) {
             "narrow:placeholder:text-meta",
           ].join(" ")}
           id="food-search"
-          name="query"
+          name="q"
+          maxLength={200}
           type="search"
-          value={query}
-          onChange={(event) => onQueryChange(event.target.value)}
           placeholder="Найти блюдо или заведение..."
           autoComplete="off"
           enterKeyHint="search"

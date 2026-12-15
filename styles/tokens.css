@@ -95,11 +95,13 @@
   --weight-semibold: 600;
   --weight-bold: 700;
   --weight-display: 800;
+  --motion-instant: 90ms;
   --motion-fast: 140ms;
-  --motion-control: 220ms;
+  --motion-control: 200ms;
   --motion-panel: 260ms;
-  --motion-layout: 320ms;
-  --motion-photo: 520ms;
+  --motion-layout: 280ms;
+  --motion-expressive: 320ms;
+  --motion-photo: 350ms;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-press: cubic-bezier(0.2, 0, 0, 1);
   --background: var(--color-cream);

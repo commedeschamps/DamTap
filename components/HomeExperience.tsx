@@ -1,164 +1,142 @@
 "use client";
 
-import overlay from "./ui/Overlay.module.css";
-import styles from "./HomeExperience.module.css";
-import { buttonClass, iconButton } from "@/components/ui/actions";
-import { useMemo, useRef, useState } from "react";
+import { createContext, use, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import * as Dialog from "@radix-ui/react-dialog";
-import { ArrowRight, X } from "lucide-react";
-import Hero from "./Hero";
-import HeroSearch from "./HeroSearch";
+import { buttonClass } from "@/components/ui/actions";
+import useCatalogue, {
+  type HomeSnapshot,
+} from "@/features/catalogue/api/useCatalogue";
+import {
+  availability,
+  featuredOffers,
+  type Offer,
+} from "@/features/offers/model/offer";
+import FeaturedOffers from "./FeaturedOffers";
 import CategoryRow from "./CategoryRow";
 import OfferStrip from "./OfferStrip";
-import HowItWorks from "./HowItWorks";
-import BusinessBanner from "./BusinessBanner";
 import useFavorites from "./useFavorites";
 import useOfferClock from "./useOfferClock";
-import useSearchHistory from "./useSearchHistory";
-import useCatalogue from "@/features/catalogue/api/useCatalogue";
-import { availability, featuredOffers } from "@/features/offers/model/offer";
-import type { OfferPageData } from "@/features/offers/api/decoder";
+
+const HomeContext = createContext<ReturnType<
+  typeof useCatalogue<HomeSnapshot>
+> | null>(null);
+const emptyOffers: Offer[] = [];
 
 export default function HomeExperience({
   initialPage,
-  initialNow,
+  children,
 }: {
-  initialPage: OfferPageData;
-  initialNow: number;
+  initialPage: HomeSnapshot;
+  children: ReactNode;
 }) {
+  const catalogue = useCatalogue(null, null, initialPage);
+  return <HomeContext value={catalogue}>{children}</HomeContext>;
+}
+
+// Only the two offer sections suspend. Search and informational content remain live.
+function useHomeOffers(countdown = false) {
+  const catalogue = use(HomeContext);
+  if (!catalogue) throw new Error("Missing home catalogue");
+  const { data, refreshError, refreshing, retry } = catalogue;
+  const page = "then" in data ? use(data) : data;
+  const offers = page?.items ?? emptyOffers;
+  const [favoriteIds, onFavorite] = useFavorites(offers);
+  const referenceNow = useOfferClock(page?.initialNow ?? 0, offers, countdown);
+  return {
+    page,
+    offers,
+    favoriteIds,
+    onFavorite,
+    referenceNow,
+    refreshError,
+    refreshing,
+    retry,
+  };
+}
+
+export function HomeFeatured() {
+  const { page, offers, referenceNow, favoriteIds, onFavorite, refreshError } =
+    useHomeOffers(true);
+  return (
+    <FeaturedOffers
+      offers={featuredOffers(offers, referenceNow)}
+      failed={!page || !!refreshError}
+      referenceNow={referenceNow}
+      favoriteIds={favoriteIds}
+      onFavorite={onFavorite}
+    />
+  );
+}
+
+export function HomeCollection() {
   const router = useRouter();
-  const [query, setQuery] = useState("");
-  const { remember } = useSearchHistory();
-  const { data, loading, refreshing, error, retry } = useCatalogue(
-    null,
-    null,
-    initialPage,
-  );
-  const offers = data.items;
-  const [favorites, favorite] = useFavorites(offers);
-  const [businessOpen, setBusinessOpen] = useState(false);
-  const now = useOfferClock(initialNow, offers, true);
-  const available = useMemo(
-    () =>
-      offers
-        .filter((offer) => availability(offer, now) === "available")
-        .slice(0, 6),
-    [offers, now],
-  );
-  const featured = useMemo(() => featuredOffers(offers, now), [offers, now]);
-  const returnFocus = useRef<HTMLElement | null>(null);
+  const {
+    page,
+    offers,
+    referenceNow,
+    favoriteIds,
+    onFavorite,
+    refreshError,
+    refreshing,
+    retry,
+  } = useHomeOffers();
+  if (!page) {
+    return (
+      <section
+        className="page-container my-8 grid justify-items-center gap-4 text-center"
+        aria-labelledby="api-error-title"
+      >
+        <h2 id="api-error-title">Не удалось загрузить предложения</h2>
+        <p role="alert">
+          {refreshError || "Сервис временно недоступен. Попробуйте ещё раз."}
+        </p>
+        <button
+          className={buttonClass()}
+          disabled={refreshing}
+          onClick={retry}
+        >
+          {refreshing ? "Загружаем…" : "Повторить загрузку"}
+        </button>
+      </section>
+    );
+  }
+  const available = offers
+    .filter((offer) => availability(offer, referenceNow) === "available")
+    .slice(0, 6);
+
   return (
     <>
-      <main
-        id="main"
-        aria-busy={loading || refreshing}
-      >
-        <Hero
-          offers={error ? [] : featured}
-          failed={!!error}
-          referenceNow={now}
-          favoriteIds={favorites}
-          onFavorite={favorite}
-        />
-        <HeroSearch
-          query={query}
-          onQueryChange={setQuery}
-          onSearch={() => {
-            remember(query);
-            router.push(
-              `/offers${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ""}`,
-            );
-          }}
-        />
-        <CategoryRow
-          counts={data.categoryCounts}
-          offers={available}
-          selected="all"
-          onSelect={(category) =>
-            router.push(
-              `/offers${category === "all" ? "" : `?category=${category}`}`,
-            )
-          }
-        />
-        {loading ? (
-          <p
-            role="status"
-            className="page-container"
+      {refreshError && (
+        <div
+          className="page-container mt-4 flex flex-wrap items-center gap-3 text-label"
+          role="status"
+        >
+          <p>Цены и остатки могли измениться. {refreshError}</p>
+          <button
+            className={buttonClass()}
+            disabled={refreshing}
+            onClick={retry}
           >
-            Обновляем предложения…
-          </p>
-        ) : error ? (
-          <div
-            className="page-container"
-            role="alert"
-          >
-            <p>Не удалось загрузить предложения. {error}</p>
-            <button
-              className={buttonClass()}
-              onClick={retry}
-            >
-              Повторить
-            </button>
-          </div>
-        ) : (
-          <OfferStrip
-            offers={available}
-            referenceNow={now}
-            favoriteIds={favorites}
-            onFavorite={favorite}
-          />
-        )}
-        <HowItWorks />
-        <BusinessBanner
-          onPartner={() => {
-            returnFocus.current =
-              document.activeElement instanceof HTMLElement
-                ? document.activeElement
-                : null;
-            setBusinessOpen(true);
-          }}
-        />
-      </main>
-      <Dialog.Root
-        open={businessOpen}
-        onOpenChange={setBusinessOpen}
-      >
-        <Dialog.Portal>
-          <Dialog.Overlay
-            className={`filter-overlay ${overlay.filterOverlay}`}
-          />
-          <Dialog.Content
-            className={`business-dialog ${styles.businessDialog}`}
-            onCloseAutoFocus={(event) => {
-              event.preventDefault();
-              returnFocus.current?.focus();
-            }}
-          >
-            <Dialog.Close
-              className={`dialog-close ${styles.dialogClose} ${iconButton}`}
-              aria-label="Закрыть окно"
-            >
-              <X size={20} />
-            </Dialog.Close>
-            <Dialog.Title>Подключение заведений</Dialog.Title>
-            <Dialog.Description>
-              Сейчас мы не принимаем заявки на подключение. Оставлять контактные
-              данные не нужно.
-            </Dialog.Description>
-            <a
-              href="#how-title"
-              className={buttonClass()}
-              onClick={() => {
-                returnFocus.current = document.getElementById("how-title");
-                setBusinessOpen(false);
-              }}
-            >
-              Как работает DamTap <ArrowRight size={16} />
-            </a>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
+            Повторить
+          </button>
+        </div>
+      )}
+      <CategoryRow
+        counts={page.categoryCounts}
+        offers={available}
+        selected="all"
+        onSelect={(category) =>
+          router.push(
+            category === "all" ? "/offers" : `/offers?category=${category}`,
+          )
+        }
+      />
+      <OfferStrip
+        offers={available}
+        referenceNow={referenceNow}
+        favoriteIds={favoriteIds}
+        onFavorite={onFavorite}
+      />
     </>
   );
 }
