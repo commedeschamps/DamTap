@@ -37,20 +37,20 @@ Typecheck runs `next typegen && tsc --noEmit`, so it works before a production b
 
 ## Responsibilities and pinned versions
 
-| Tool | Version | Responsibility |
-|---|---|---|
-| Spotless / Google Java Format | 2.46.1 / 1.25.2 | Java formatting/import ordering, unused imports, LF, trailing whitespace and final newline |
-| SpotBugs / Find Security Bugs | 4.10.5.0 / 1.14.0 | Bytecode correctness and security data-flow patterns; Max effort, Low threshold |
-| Maven PMD / engine | 3.28.0 / 7.17.0 | Curated source correctness/design/performance/multithreading rules |
-| CPD (same PMD engine) | 150-token threshold | Meaningful production-code duplication |
-| Maven Enforcer | 3.7.0 | Java 17, Maven [3.9.9,4), dependency convergence, release dependencies, explicit plugin versions |
-| JaCoCo | 0.8.16 | Separate ordinary/PostgreSQL HTML/XML coverage and measured ordinary-suite thresholds |
-| ArchUnit | existing 1.4.1 | 19 production architecture rules plus bad-code regression fixtures |
-| ESLint / TypeScript ESLint | lockfile 9.39.5 / pinned 8.74.0 | Next/React/a11y and type-aware correctness; no unresolved warnings |
-| TypeScript | lockfile 5.9.3 | Strict compiler checks and generated Next route types |
-| actionlint / Gitleaks | 1.7.12 / 8.30.1 | Workflow validation; redacted current-source/full-history secret scanning |
-| yamllint / PyYAML / pathspec | 1.37.1 / 6.0.3 / 0.12.1 | YAML syntax/duplicate keys and curated repository conventions |
-| Existing OSV / npm audit | live advisory services | Backend runtime Maven and npm dependency advisories |
+| Tool                          | Version                         | Responsibility                                                                                   |
+| ----------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Spotless / Google Java Format | 2.46.1 / 1.25.2                 | Java formatting/import ordering, unused imports, LF, trailing whitespace and final newline       |
+| SpotBugs / Find Security Bugs | 4.10.5.0 / 1.14.0               | Bytecode correctness and security data-flow patterns; Max effort, Low threshold                  |
+| Maven PMD / engine            | 3.28.0 / 7.17.0                 | Curated source correctness/design/performance/multithreading rules                               |
+| CPD (same PMD engine)         | 150-token threshold             | Meaningful production-code duplication                                                           |
+| Maven Enforcer                | 3.7.0                           | Java 17, Maven [3.9.9,4), dependency convergence, release dependencies, explicit plugin versions |
+| JaCoCo                        | 0.8.16                          | Separate ordinary/PostgreSQL HTML/XML coverage and measured ordinary-suite thresholds            |
+| ArchUnit                      | existing 1.4.1                  | 19 production architecture rules plus bad-code regression fixtures                               |
+| ESLint / TypeScript ESLint    | lockfile 9.39.5 / pinned 8.74.0 | Next/React/a11y and type-aware correctness; no unresolved warnings                               |
+| TypeScript                    | lockfile 5.9.3                  | Strict compiler checks and generated Next route types                                            |
+| actionlint / Gitleaks         | 1.7.12 / 8.30.1                 | Workflow validation; redacted current-source/full-history secret scanning                        |
+| yamllint / PyYAML / pathspec  | 1.37.1 / 6.0.3 / 0.12.1         | YAML syntax/duplicate keys and curated repository conventions                                    |
+| Existing OSV / npm audit      | live advisory services          | Backend runtime Maven and npm dependency advisories                                              |
 
 Java plugin releases were resolved from Maven Central and executed on Java 17/Maven 3.9.9. PMD's engine version is fixed by the pinned plugin. SpotBugs includes the pinned FindSecBugs extension without replacing Spring dependency management. Enforcer convergence passed without dependency exclusions; the previously implicit Maven Site Plugin is explicitly managed at 3.21.0. Existing security overrides and Spring BOM remain intact. JAR metadata has a fixed output timestamp; cross-platform byte-for-byte reproducibility is not claimed. Checkstyle and a second formatter were not added because they would overlap existing formatting/architecture rules.
 
@@ -60,13 +60,13 @@ Python bootstrap downloads CLI archives only from official pinned GitHub release
 
 A separate temporary copy of original commit 0591654 was instrumented before introducing thresholds. All 46 original ordinary tests passed. [coverage-baseline.json](coverage-baseline.json) records actual counters; no explicit production/DTO/business exclusions exist. Standard JaCoCo compiler-generated-code filters still apply.
 
-| Scope | Baseline lines / branches | Blocking minimum lines / branches | Current ordinary lines / branches |
-|---|---|---|---|
-| Entire backend | 88.20% / 69.62% | 85% / 65% | 88.56% / 71.97% |
-| Pricing | 92.59% / 71.88% | 90% / 70% | 92.59% / 71.88% |
-| Reservations | 97.22% / 66.67% | 95% / 65% | 97.22% / 66.67% |
-| Security | 89.86% / 83.75% | 85% / 80% | 90.14% / 83.75% |
-| Offers | 88.24% / 66.67% | 85% / 65% | 89.12% / 77.36% |
+| Scope          | Baseline lines / branches | Blocking minimum lines / branches | Current ordinary lines / branches |
+| -------------- | ------------------------- | --------------------------------- | --------------------------------- |
+| Entire backend | 88.20% / 69.62%           | 85% / 65%                         | 88.56% / 71.97%                   |
+| Pricing        | 92.59% / 71.88%           | 90% / 70%                         | 92.59% / 71.88%                   |
+| Reservations   | 97.22% / 66.67%           | 95% / 65%                         | 97.22% / 66.67%                   |
+| Security       | 89.86% / 83.75%           | 85% / 80%                         | 90.14% / 83.75%                   |
+| Offers         | 88.24% / 66.67%           | 85% / 65%                         | 89.12% / 77.36%                   |
 
 Unit/API/security and PostgreSQL processes use distinct `jacoco-ut.exec` and `jacoco-it.exec`, with append=false, one reused fork per suite. Ordinary reports/checks use only the current ordinary execution file. An old PostgreSQL file cannot inflate the ordinary gate. Reports: `backend/target/site/jacoco/index.html` / `jacoco.xml`; optional PostgreSQL equivalents under `site/jacoco-it`. PostgreSQL-only coverage was measured independently at 82.42% lines / 52.30% branches; it is not the ordinary-suite threshold input. These suites intentionally cover different paths. Keep `clean verify` in CI; do not skip tests when claiming coverage. Package includes and global failure thresholds are tested by controlled probes.
 

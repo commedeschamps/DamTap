@@ -6,28 +6,28 @@
 
 [Руководство](../frontend/STYLING.md) и [ADR 005](../frontend/adr/005-tailwind-first-hybrid-styling.md) описывают единую тему, слои и правила расширения. Стили обычных компонентов находятся в JSX, токены в `styles/tokens.css`, базовые правила в `styles/base.css`. Точка входа сохраняет общие варианты, контейнер, reduced motion, общие анимации и селекторы внешних библиотек. Модули отвечают за композицию, переходы, псевдоэлементы и связанные состояния.
 
-| Этап | Область и проверка |
-| --- | --- |
-| A | Header, Footer, Logo, контейнер, базовые отступы и сетки. Проверены 1440 и 360 px |
-| B | actions, fields, Hint, FilterChip и кнопки. Исправлен размер иконки закрытия диалога при конфликте слоёв. Проверены 1280 и 390 px |
-| C | OfferCard, CatalogueCard, OfferImage, OfferPhoto, FavoriteButton, OfferStrip. Исправлены сетка телефона и метки фото на странице предложения. Проверены 1440 и 360 px |
-| D | Catalogue, категории, фильтры, SelectControl, OfferSearch, пагинация и архив. Исправлены высота панели и заголовок фильтров. Проверены 1280, 1024, 768 и 390 px |
-| E | Hero, HeroSearch, FeaturedOffers, HomeExperience, HowItWorks и BusinessBanner. Сохранены кадрирование, рамка и анимации. Проверены 1440, 768 и 360 px |
-| F | OfferPage, OffersLoading, ApiUnavailable, границы ошибок и 404. Проверены 1440, 768 и 390 px |
+| Этап | Область и проверка                                                                                                                                                    |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A    | Header, Footer, Logo, контейнер, базовые отступы и сетки. Проверены 1440 и 360 px                                                                                     |
+| B    | actions, fields, Hint, FilterChip и кнопки. Исправлен размер иконки закрытия диалога при конфликте слоёв. Проверены 1280 и 390 px                                     |
+| C    | OfferCard, CatalogueCard, OfferImage, OfferPhoto, FavoriteButton, OfferStrip. Исправлены сетка телефона и метки фото на странице предложения. Проверены 1440 и 360 px |
+| D    | Catalogue, категории, фильтры, SelectControl, OfferSearch, пагинация и архив. Исправлены высота панели и заголовок фильтров. Проверены 1280, 1024, 768 и 390 px       |
+| E    | Hero, HeroSearch, FeaturedOffers, HomeExperience, HowItWorks и BusinessBanner. Сохранены кадрирование, рамка и анимации. Проверены 1440, 768 и 360 px                 |
+| F    | OfferPage, OffersLoading, ApiUnavailable, границы ошибок и 404. Проверены 1440, 768 и 390 px                                                                          |
 
 Объединены метки DiscountBadge и ImageCaption в `components/OfferLabels.tsx`, три границы ошибок используют `RouteError`, страницы состояний используют `components/ui/Status.tsx`. Варианты кнопок и полей не добавляют обёрток вокруг Link, Radix и Motion. Добавлены только dev-зависимости Prettier 3.8.1 и prettier-plugin-tailwindcss 0.6.14. Удалённых зависимостей нет. ESLint, TypeScript и CI сохранили исходные ограничения.
 
 ## Измерения
 
-| Метрика | До | После |
-| --- | ---: | ---: |
-| Строки app/globals.css | 1063 | 55 |
-| Глобальные правила вместе с темой и base, без шрифтов | 1063 | 230 |
-| Все авторские CSS, включая шрифты | 1710 | 1158 |
-| Повторы селекторов | 142 | 38 |
-| CSS Modules | 4 | 22 |
-| CSS production, байт | 104565 | 89688 |
-| JS production, байт | 1525074 | 1553538 |
+| Метрика                                               |      До |   После |
+| ----------------------------------------------------- | ------: | ------: |
+| Строки app/globals.css                                |    1063 |      55 |
+| Глобальные правила вместе с темой и base, без шрифтов |    1063 |     230 |
+| Все авторские CSS, включая шрифты                     |    1710 |    1158 |
+| Повторы селекторов                                    |     142 |      38 |
+| CSS Modules                                           |       4 |      22 |
+| CSS production, байт                                  |  104565 |   89688 |
+| JS production, байт                                   | 1525074 | 1553538 |
 
 Изменены 30 существующих файлов компонентов TSX и 7 файлов маршрутов TSX. Удалены 44 уникальных устаревших селектора после проверки потребителей, динамических имён и порталов, включая прежние диалоги, ленту, сетку и маркеры карты.
 
@@ -37,16 +37,16 @@
 
 Node 24, Java 17. Для typecheck и build задан `BACKEND_URL=http://127.0.0.1:18080` в соответствии с браузерным окружением.
 
-| Команда | Результат |
-| --- | --- |
-| npm run typecheck, npm run build | Код 0 до и после |
-| npm test | 47 из 47 до и после |
-| npm run test:integration | 27 из 27, включая 21 в test:responsive, Chromium от 320 до 1920 px |
-| make integration | 87 тестов и 34 проверки PostgreSQL прошли, пропусков нет |
-| make check | Код 2 на этапе npm run lint после успешных проверок репозитория, backend и typecheck |
-| npm run lint | Код 1 до и после, 0 ошибок и 4 предупреждения no-unused-vars в локальном .github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs, строки 1, 214, 225, 426 |
-| node_modules/.bin/eslint app components tests/styles.browser.mjs tests/styles-outage.browser.mjs prettier.config.mjs --max-warnings=0 | Код 0 |
-| git diff --check | Код 0 |
+| Команда                                                                                                                               | Результат                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| npm run typecheck, npm run build                                                                                                      | Код 0 до и после                                                                                                                                                      |
+| npm test                                                                                                                              | 47 из 47 до и после                                                                                                                                                   |
+| npm run test:integration                                                                                                              | 27 из 27, включая 21 в test:responsive, Chromium от 320 до 1920 px                                                                                                    |
+| make integration                                                                                                                      | 87 тестов и 34 проверки PostgreSQL прошли, пропусков нет                                                                                                              |
+| make check                                                                                                                            | Код 2 на этапе npm run lint после успешных проверок репозитория, backend и typecheck                                                                                  |
+| npm run lint                                                                                                                          | Код 1 до и после, 0 ошибок и 4 предупреждения no-unused-vars в локальном .github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs, строки 1, 214, 225, 426 |
+| node_modules/.bin/eslint app components tests/styles.browser.mjs tests/styles-outage.browser.mjs prettier.config.mjs --max-warnings=0 | Код 0                                                                                                                                                                 |
+| git diff --check                                                                                                                      | Код 0                                                                                                                                                                 |
 
 Docker был недоступен. Для make integration использована отдельная одноразовая PostgreSQL 17.10. На локали C три проверки регистра кириллицы упали. На новом кластере с en_US.UTF-8 набор прошёл. Пользовательские базы не использовались.
 

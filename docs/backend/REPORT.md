@@ -89,23 +89,23 @@ Existing URLs, array result shapes, reservation fields, receipt privacy, status 
 
 Environment: macOS arm64; Java 17.0.19; Maven Wrapper 3.9.9; H2 2.3.232; isolated Homebrew PostgreSQL 17.10. Maven dependencies were resolved from Maven Central using a temporary writable cache because the sandbox cannot write ~/.m2. Tests needing local sockets/JVM instrumentation ran with approved execution permissions. The test cluster used random local credentials and no user database. The packaged JAR was also started separately with a temporary H2 database and verified over HTTP; temporary application/database processes were stopped after validation.
 
-| Verification | Actual result |
-|---|---|
-| Original baseline | 20 tests, 5 failures, 0 errors |
-| Image-path repair | 20 tests, 0 failures/errors |
-| Final clean Maven build/package/verify | success |
-| Final Surefire suite | **46 tests, 0 failures/errors/skips** |
-| Final PostgreSQL Failsafe suite | **28 tests, 0 failures/errors/skips** |
-| ArchUnit | 10 rules included in Surefire count |
-| Spotless check | 51 Java files clean |
-| Packaged Java 17 JAR smoke test | readiness UP; 8 seeded demo offers with valid price/stock in a separate temporary H2 file |
-| Frontend npm test | **24 tests passed**; no frontend source changed |
-| Compose interpolation/config validation | passed with placeholder test credentials |
-| Runtime OSV audit | completed: 98 packages; 3 reviewed, unpatched Spring advisories |
-| git diff --check | passed |
-| Docker image build/runtime | not executed: daemon unavailable |
-| Testcontainers launch path | implemented for CI, not executed locally: daemon unavailable |
-| Remote GitHub Actions | configured, not run/pushed in this session |
+| Verification                            | Actual result                                                                             |
+| --------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Original baseline                       | 20 tests, 5 failures, 0 errors                                                            |
+| Image-path repair                       | 20 tests, 0 failures/errors                                                               |
+| Final clean Maven build/package/verify  | success                                                                                   |
+| Final Surefire suite                    | **46 tests, 0 failures/errors/skips**                                                     |
+| Final PostgreSQL Failsafe suite         | **28 tests, 0 failures/errors/skips**                                                     |
+| ArchUnit                                | 10 rules included in Surefire count                                                       |
+| Spotless check                          | 51 Java files clean                                                                       |
+| Packaged Java 17 JAR smoke test         | readiness UP; 8 seeded demo offers with valid price/stock in a separate temporary H2 file |
+| Frontend npm test                       | **24 tests passed**; no frontend source changed                                           |
+| Compose interpolation/config validation | passed with placeholder test credentials                                                  |
+| Runtime OSV audit                       | completed: 98 packages; 3 reviewed, unpatched Spring advisories                           |
+| git diff --check                        | passed                                                                                    |
+| Docker image build/runtime              | not executed: daemon unavailable                                                          |
+| Testcontainers launch path              | implemented for CI, not executed locally: daemon unavailable                              |
+| Remote GitHub Actions                   | configured, not run/pushed in this session                                                |
 
 Final build command (environment credentials supplied separately):
 

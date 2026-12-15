@@ -73,20 +73,20 @@ feature/shared directories.
 
 Executed locally with Node 24.12.0 / Java 17.0.19:
 
-| Command | Actual result |
-|---|---|
-| `npm ci --cache /tmp/damtap-npm-cache` | Passed; 447 packages, audit 0 vulnerabilities |
-| `BACKEND_URL=http://127.0.0.1:18080 make check` | Passed repository, Java and frontend gates |
-| `npm run lint` | Passed, zero warnings |
-| `BACKEND_URL=… npm run typecheck` | Passed |
-| `npm test` | 36 passed, zero skipped |
-| `BACKEND_URL=… npm run build` | Passed; data routes dynamic |
-| `make backend` / Maven verify | 64 tests passed; Spotless/SpotBugs/PMD/CPD/ArchUnit/JaCoCo gates passed |
-| `make integration` | Passed against isolated PostgreSQL 17.10: 64 ordinary + 30 PostgreSQL tests |
-| `npm run test:integration` | Passed with actual Spring + Next + Chromium: 17 responsive test entries, 1 API/freshness/availability/pagination test, 1 stopped-backend test |
-| `npm run test:responsive` (inside harness) | Passed all 8 prescribed widths; zero browser runtime errors |
-| `make repository` | YAML/actionlint/working-tree secret scan passed, no leaks |
-| `git diff --check` | Passed |
+| Command                                         | Actual result                                                                                                                                 |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm ci --cache /tmp/damtap-npm-cache`          | Passed; 447 packages, audit 0 vulnerabilities                                                                                                 |
+| `BACKEND_URL=http://127.0.0.1:18080 make check` | Passed repository, Java and frontend gates                                                                                                    |
+| `npm run lint`                                  | Passed, zero warnings                                                                                                                         |
+| `BACKEND_URL=… npm run typecheck`               | Passed                                                                                                                                        |
+| `npm test`                                      | 36 passed, zero skipped                                                                                                                       |
+| `BACKEND_URL=… npm run build`                   | Passed; data routes dynamic                                                                                                                   |
+| `make backend` / Maven verify                   | 64 tests passed; Spotless/SpotBugs/PMD/CPD/ArchUnit/JaCoCo gates passed                                                                       |
+| `make integration`                              | Passed against isolated PostgreSQL 17.10: 64 ordinary + 30 PostgreSQL tests                                                                   |
+| `npm run test:integration`                      | Passed with actual Spring + Next + Chromium: 17 responsive test entries, 1 API/freshness/availability/pagination test, 1 stopped-backend test |
+| `npm run test:responsive` (inside harness)      | Passed all 8 prescribed widths; zero browser runtime errors                                                                                   |
+| `make repository`                               | YAML/actionlint/working-tree secret scan passed, no leaks                                                                                     |
+| `git diff --check`                              | Passed                                                                                                                                        |
 
 Initial sandbox-only Java execution failed because local sockets/JVM attach were
 blocked. Re-execution with local process permissions passed. Default npm cache had

@@ -14,13 +14,13 @@
 
 Генерация: встроенный OpenAI Imagegen, с hero в качестве визуального референса в каждом запросе. Для бизнес-сцены прежняя иллюстрация дополнительно использовалась как референс продавца и взаимодействия. Персонаж: тёмные волнистые волосы, тёплый оттенок кожи, зелёный худи, тёмные лямки рюкзака. Общие признаки: аниме-рисовка, мягкие живописные тени, дневное освещение, зелёно-бирюзово-голубая палитра. Надписи внутри иллюстраций отсутствуют; пиктограммы телефона условные.
 
-| Новый ассет в public/images | Назначение / заменённый файл | Размер | PNG до оптимизации, байт | WebP после, байт |
-| --- | --- | --- | ---: | ---: |
-| mascot-discover.webp | Выбор еды / step-1.webp | 960 × 640 | 2 048 875 | 102 954 |
-| mascot-details.webp | Детали самовывоза / step-2.webp | 960 × 640 | 2 221 185 | 102 890 |
-| mascot-favorites.webp | Избранное / step-3.webp | 960 × 640 | 2 261 995 | 121 420 |
-| mascot-business.webp | Передача пакета в пекарне / business-banner.webp | 1440 × 960 | 2 447 381 | 212 592 |
-| **Всего** | | | **8 979 436** | **539 856** |
+| Новый ассет в public/images | Назначение / заменённый файл                     | Размер     | PNG до оптимизации, байт | WebP после, байт |
+| --------------------------- | ------------------------------------------------ | ---------- | -----------------------: | ---------------: |
+| mascot-discover.webp        | Выбор еды / step-1.webp                          | 960 × 640  |                2 048 875 |          102 954 |
+| mascot-details.webp         | Детали самовывоза / step-2.webp                  | 960 × 640  |                2 221 185 |          102 890 |
+| mascot-favorites.webp       | Избранное / step-3.webp                          | 960 × 640  |                2 261 995 |          121 420 |
+| mascot-business.webp        | Передача пакета в пекарне / business-banner.webp | 1440 × 960 |                2 447 381 |          212 592 |
+| **Всего**                   |                                                  |            |            **8 979 436** |      **539 856** |
 
 Конвертация через Sharp: WebP, quality 84, effort 6, сохранение пропорций 3:2. Уменьшение относительно исходных PNG — 94%. Четыре прежние иллюстрации занимали 420 778 байт: новые детальные сцены больше на 119 078 байт. Уменьшение всего публичного набора обеспечено удалением неиспользуемых ассетов: 4 669 928 → 4 233 000 байт, экономия 436 928 байт (9,4%). Суммы публичного набора включают изображения и WOFF2, исключают JSON и лицензии.
 
@@ -59,14 +59,14 @@
 
 [Интерактивное сравнение до/после](../../output/playwright/illustrations/review.html) позволяет переключать ширину. Файлы проверки находятся в игнорируемом output; для передачи другому человеку нужно приложить каталог illustrations целиком.
 
-| Ширина | Как работает — до / после | Для бизнеса — до / после |
-| --- | --- | --- |
-| 375 | [до](../../output/playwright/illustrations/before/steps-375.png) / [после](../../output/playwright/illustrations/after/steps-375.png) | [до](../../output/playwright/illustrations/before/business-375.png) / [после](../../output/playwright/illustrations/after/business-375.png) |
-| 390 | [до](../../output/playwright/illustrations/before/steps-390.png) / [после](../../output/playwright/illustrations/after/steps-390.png) | [до](../../output/playwright/illustrations/before/business-390.png) / [после](../../output/playwright/illustrations/after/business-390.png) |
-| 768 | [до](../../output/playwright/illustrations/before/steps-768.png) / [после](../../output/playwright/illustrations/after/steps-768.png) | [до](../../output/playwright/illustrations/before/business-768.png) / [после](../../output/playwright/illustrations/after/business-768.png) |
-| 1024 | [до](../../output/playwright/illustrations/before/steps-1024.png) / [после](../../output/playwright/illustrations/after/steps-1024.png) | [до](../../output/playwright/illustrations/before/business-1024.png) / [после](../../output/playwright/illustrations/after/business-1024.png) |
-| 1440 | [до](../../output/playwright/illustrations/before/steps-1440.png) / [после](../../output/playwright/illustrations/after/steps-1440.png) | [до](../../output/playwright/illustrations/before/business-1440.png) / [после](../../output/playwright/illustrations/after/business-1440.png) |
-| 1920 | [до](../../output/playwright/illustrations/before/steps-1920.png) / [после](../../output/playwright/illustrations/after/steps-1920.png) | [до](../../output/playwright/illustrations/before/business-1920.png) / [после](../../output/playwright/illustrations/after/business-1920.png) |
+| Ширина | Как работает — до / после                                                                                                               | Для бизнеса — до / после                                                                                                                      |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| 375    | [до](../../output/playwright/illustrations/before/steps-375.png) / [после](../../output/playwright/illustrations/after/steps-375.png)   | [до](../../output/playwright/illustrations/before/business-375.png) / [после](../../output/playwright/illustrations/after/business-375.png)   |
+| 390    | [до](../../output/playwright/illustrations/before/steps-390.png) / [после](../../output/playwright/illustrations/after/steps-390.png)   | [до](../../output/playwright/illustrations/before/business-390.png) / [после](../../output/playwright/illustrations/after/business-390.png)   |
+| 768    | [до](../../output/playwright/illustrations/before/steps-768.png) / [после](../../output/playwright/illustrations/after/steps-768.png)   | [до](../../output/playwright/illustrations/before/business-768.png) / [после](../../output/playwright/illustrations/after/business-768.png)   |
+| 1024   | [до](../../output/playwright/illustrations/before/steps-1024.png) / [после](../../output/playwright/illustrations/after/steps-1024.png) | [до](../../output/playwright/illustrations/before/business-1024.png) / [после](../../output/playwright/illustrations/after/business-1024.png) |
+| 1440   | [до](../../output/playwright/illustrations/before/steps-1440.png) / [после](../../output/playwright/illustrations/after/steps-1440.png) | [до](../../output/playwright/illustrations/before/business-1440.png) / [после](../../output/playwright/illustrations/after/business-1440.png) |
+| 1920   | [до](../../output/playwright/illustrations/before/steps-1920.png) / [после](../../output/playwright/illustrations/after/steps-1920.png) | [до](../../output/playwright/illustrations/before/business-1920.png) / [после](../../output/playwright/illustrations/after/business-1920.png) |
 
 Проверены узнаваемость персонажа, единая рисовка и освещение, читаемость действия, положение лиц и телефонов в мобильных миниатюрах, сохранение продавца, загрузка через Next Image, пустое избранное и мобильная навигация. На всех шести ширинах нет горизонтального переполнения, битых изображений и pageerror. Оба участника бизнес-сцены видны на всех ширинах.
 
@@ -74,17 +74,17 @@
 
 ## Проверки качества
 
-| Команда / проверка | Результат |
-| --- | --- |
-| `npm run lint` | PASS, без предупреждений |
-| `BACKEND_URL=http://127.0.0.1:8080 npm run typecheck` | PASS |
-| `npm test` | PASS, 36 тестов |
-| `BACKEND_URL=http://127.0.0.1:8080 npm run build` | PASS, webpack production build в отдельной временной копии исходников с теми же node_modules; работающий dev-сервер не останавливался |
-| `make backend` | PASS вне песочницы: 80 тестов, Spotless, Enforcer, SpotBugs/FindSecBugs, PMD/CPD, архитектурные проверки и coverage |
-| `BACKEND_URL=http://127.0.0.1:8080 make check` | PASS после запрошенной пользователем очистки Graphify: repository gate без находок, backend verify, typecheck, lint, 36 frontend-тестов и production build. Первый запуск до очистки блокировали 11 generic-api-key находок в graphify-out/cache/stat-index.json; правила сканера не менялись |
-| Impeccable mechanical detector | PASS, пустой список замечаний для изменённых компонентов и CSS |
-| `git diff --check` | PASS |
-| Проверка браузера | Шесть размеров, без битых изображений, переполнения и ошибок выполнения; ограничение CLS описано выше |
+| Команда / проверка                                    | Результат                                                                                                                                                                                                                                                                                     |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run lint`                                        | PASS, без предупреждений                                                                                                                                                                                                                                                                      |
+| `BACKEND_URL=http://127.0.0.1:8080 npm run typecheck` | PASS                                                                                                                                                                                                                                                                                          |
+| `npm test`                                            | PASS, 36 тестов                                                                                                                                                                                                                                                                               |
+| `BACKEND_URL=http://127.0.0.1:8080 npm run build`     | PASS, webpack production build в отдельной временной копии исходников с теми же node_modules; работающий dev-сервер не останавливался                                                                                                                                                         |
+| `make backend`                                        | PASS вне песочницы: 80 тестов, Spotless, Enforcer, SpotBugs/FindSecBugs, PMD/CPD, архитектурные проверки и coverage                                                                                                                                                                           |
+| `BACKEND_URL=http://127.0.0.1:8080 make check`        | PASS после запрошенной пользователем очистки Graphify: repository gate без находок, backend verify, typecheck, lint, 36 frontend-тестов и production build. Первый запуск до очистки блокировали 11 generic-api-key находок в graphify-out/cache/stat-index.json; правила сканера не менялись |
+| Impeccable mechanical detector                        | PASS, пустой список замечаний для изменённых компонентов и CSS                                                                                                                                                                                                                                |
+| `git diff --check`                                    | PASS                                                                                                                                                                                                                                                                                          |
+| Проверка браузера                                     | Шесть размеров, без битых изображений, переполнения и ошибок выполнения; ограничение CLS описано выше                                                                                                                                                                                         |
 
 Первый typecheck без BACKEND_URL завершился штатной ошибкой конфигурации production, затем успешно повторён с origin. Первый backend-запуск в песочнице упал из-за невозможности self-attach Mockito/Byte Buddy; полный gate повторён вне песочницы и прошёл. PostgreSQL integration не запускался: изменения касаются только ассетов и их отображения, пользовательские базы не использовались.
 
