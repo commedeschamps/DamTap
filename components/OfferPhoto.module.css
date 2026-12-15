@@ -1,0 +1,3 @@
+.detailPhoto > img { object-fit: cover; }
+.detailPhoto:global(.detail-photo-illustration) > img { object-fit: contain; padding: var(--space-8); }
+.detailPhoto :global(.discount) { top: var(--space-4); left: var(--space-4); }

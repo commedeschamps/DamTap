@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonClass } from "@/components/ui/actions";
 import { useRef } from "react";
 import Link from "next/link";
 import Image, { type StaticImageData } from "next/image";
@@ -34,7 +35,7 @@ export default function HowItWorks() {
   const carousel = useCarousel(steps.length, 8000, true);
   const { index, select, paused, reduced } = carousel;
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
-  return <section id="how-it-works" className={s.journey} aria-labelledby="how-title"
+  return <section id="how-it-works" className={`py-(--section-space) ${s.journey}`} aria-labelledby="how-title"
     {...carousel.interactions} onKeyDown={event => {
       if (event.altKey || event.metaKey || event.ctrlKey) return;
       const target: Partial<Record<string, number>> = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: steps.length - 1 };
@@ -45,26 +46,26 @@ export default function HowItWorks() {
       select(next);
       buttons.current[next]?.focus({ preventScroll: true });
     }}>
-    <div className={`page-container ${s.layout}`}>
+    <div className={`page-container grid ${s.layout}`}>
       <div className={s.intro}>
         <h2 id="how-title" tabIndex={-1}>Как работает <span>DamTap?</span></h2>
         <p>Находите вкусные блюда со скидкой рядом с вами за несколько простых шагов.</p>
       </div>
-      <div className={s.story} role="group" aria-label="Шаги" aria-roledescription="Карусель">
-        <div className={s.steps}>
+      <div className="min-w-0" role="group" aria-label="Шаги" aria-roledescription="Карусель">
+        <div className={`mx-2 mb-5 flex items-center justify-between ${s.steps}`}>
           {steps.map(({title}, i) => <button key={title} ref={node => { buttons.current[i] = node; }}
             onClick={() => select(i)} aria-current={index === i ? "step" : undefined} aria-label={`Шаг ${i+1}. ${title}`}>
             <b>{i+1}</b><span>{title}</span>
           </button>)}
         </div>
-        <div className={s.frame}>
-          <div className={s.card} {...carousel.swipe} data-direction={carousel.direction}>
+        <div className="relative">
+          <div className={`relative grid overflow-hidden rounded-business border-2 border-white bg-home shadow-card-hover ${s.card}`} {...carousel.swipe} data-direction={carousel.direction}>
             {steps.map((step, i) => <article className={s.slide} key={step.title} inert={index !== i} aria-hidden={index !== i}>
               <div className={s.copy}>
                 <h3>{step.title}</h3>
                 <p>{step.text}</p>
                 <small>Бронирование пока недоступно.</small>
-                <Link href="/offers" className={`button button-primary ${s.cta}`}>{step.action} <ArrowRight size={17} /></Link>
+                <Link href="/offers" className={buttonClass("primary", s.cta)}>{step.action} <ArrowRight size={17} /></Link>
               </div>
               <div className={s.art}>
                 <div className={s.scene}>

@@ -62,6 +62,16 @@ test('nearby uses explicit browser permission and actual SQL distances without p
     await ready(page);
     assert.equal(await page.locator('.catalogue-grid .offer-card').count(), 4);
     assert.equal(new URL(page.url()).searchParams.has('sort'), false);
+    const localCollection = page.getByRole('button', { name: /^Рядом с тобой/ });
+    await localCollection.click();
+    await page.waitForURL(url => url.searchParams.has('nearby'));
+    await ready(page);
+    assert.equal(await localCollection.getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('.catalogue-grid .card-distance').count(), 2);
+    await localCollection.click();
+    await page.waitForURL(url => !url.searchParams.has('nearby'));
+    await ready(page);
+    assert.equal(await localCollection.getAttribute('aria-pressed'), 'false');
     const toggle = page.locator('.catalogue-sidebar .nearby-toggle');
     await toggle.click();
     await page.getByLabel('Радиус поиска').waitFor();

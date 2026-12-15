@@ -1,5 +1,7 @@
 "use client";
 
+import styles from "./FavoritesArchive.module.css";
+import { iconButton, textLink } from "@/components/ui/actions";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronDown, Package, Trash2 } from "lucide-react";
@@ -47,16 +49,16 @@ export default function FavoritesArchive({ favoriteIds, now, hrefFor, onRemove }
     onRemove(id);
   }
 
-  return <details className="favorites-archive" onToggle={event => { if (event.currentTarget.open) setOpened(true); }}>
-    <summary ref={summary}><span>Архив избранного <small>{entries.length}</small></span><ChevronDown size={18} aria-hidden="true" /></summary>
-    {key && resolved?.key !== key ? <p role="status">Загружаем архив…</p> : resolved?.error ? <p role="alert">Не удалось проверить архив. <button className="text-link" onClick={() => setRevision(value => value + 1)}>Повторить</button></p> : entries.length ? <>
-      <p className="demo-note">Завершённые и недоступные предложения. Фильтры каталога к архиву не применяются.</p>
-      <ul className="archive-list">{entries.map(({ id, offer }) => <li key={id} id={`offer-${id}`}>
-        {offer ? <Image {...offerImageProps(offer.image)} alt="" width={72} height={54} /> : <span className="archive-placeholder"><Package size={24} aria-hidden="true" /></span>}
-        <div className="archive-copy">{offer ? <><Link href={hrefFor(offer)} onClick={event => rememberOfferNavigation(id, event)}>{offer.title}</Link><p>{offer.venue} · {pickupStatus(offer, now).label}</p></> : <><strong>Предложение недоступно</strong><p>Его больше нет в каталоге.</p></>}</div>
-        <button className="icon-button archive-remove" aria-label={`Удалить из избранного: ${offer?.title ?? "недоступное предложение"}`} onClick={event => remove(id, event.currentTarget)}><Trash2 size={18} aria-hidden="true" /></button>
+  return <details className={`favorites-archive mt-6 border-t border-border ${styles.favoritesArchive}`} onToggle={event => { if (event.currentTarget.open) setOpened(true); }}>
+    <summary className="flex min-h-13 cursor-pointer list-none items-center justify-between gap-3 py-2 text-body font-semibold" ref={summary}><span>Архив избранного <small className="ml-2 text-meta text-muted-readable">{entries.length}</small></span><ChevronDown size={18} aria-hidden="true" /></summary>
+    {key && resolved?.key !== key ? <p role="status">Загружаем архив…</p> : resolved?.error ? <p role="alert">Не удалось проверить архив. <button className={textLink} onClick={() => setRevision(value => value + 1)}>Повторить</button></p> : entries.length ? <>
+      <p className="demo-note text-label leading-(--leading-meta) text-muted-readable">Завершённые и недоступные предложения. Фильтры каталога к архиву не применяются.</p>
+      <ul className={`archive-list m-0 list-none p-0 ${styles.archiveList}`}>{entries.map(({ id, offer }) => <li className="flex items-center gap-3 border-t border-border py-3" key={id} id={`offer-${id}`}>
+        {offer ? <Image {...offerImageProps(offer.image)} alt="" width={72} height={54} /> : <span className={`archive-placeholder grid place-items-center bg-surface-subtle text-muted-readable ${styles.archivePlaceholder}`}><Package size={24} aria-hidden="true" /></span>}
+        <div className={`archive-copy min-w-0 flex-1 wrap-anywhere ${styles.archiveCopy}`}>{offer ? <><Link href={hrefFor(offer)} onClick={event => rememberOfferNavigation(id, event)}>{offer.title}</Link><p>{offer.venue} · {pickupStatus(offer, now).label}</p></> : <><strong>Предложение недоступно</strong><p>Его больше нет в каталоге.</p></>}</div>
+        <button className={`${iconButton} archive-remove text-muted-readable`} aria-label={`Удалить из избранного: ${offer?.title ?? "недоступное предложение"}`} onClick={event => remove(id, event.currentTarget)}><Trash2 size={18} aria-hidden="true" /></button>
       </li>)}</ul>
-    </> : <p className="demo-note" role="status">В архиве больше нет сохранённых предложений.</p>}
+    </> : <p className="demo-note text-label leading-(--leading-meta) text-muted-readable" role="status">В архиве больше нет сохранённых предложений.</p>}
     {favoriteIds.length > 100 && <nav aria-label="Страницы архива"><button disabled={archivePage === 0} onClick={() => setArchivePage(value => value - 1)}>Назад</button><span>Группа {archivePage + 1} (по 100 записей)</span><button disabled={(archivePage + 1) * 100 >= favoriteIds.length} onClick={() => setArchivePage(value => value + 1)}>Далее</button></nav>}
   </details>;
 }

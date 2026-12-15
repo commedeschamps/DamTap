@@ -1,0 +1,26 @@
+.viewSwitch button { display: grid; place-items: center; width: 44px; height: 38px; min-height: 44px; color: var(--color-muted-readable); background: transparent; border-radius: var(--radius-small); transition: color var(--motion-control) var(--ease-out), background var(--motion-control) var(--ease-out); position: relative; isolation: isolate; }
+.viewSwitch button[aria-pressed="true"] { color: var(--color-primary-dark); background: transparent; }
+.viewSwitch button > svg { transition: transform var(--motion-fast) var(--ease-out); }
+@media (prefers-reduced-motion: no-preference) {
+  .viewSwitch button:active > svg { transform: scale(.92); }
+}
+.catalogueResults > :global(.demo-note) { padding: 0; max-width: none; margin-bottom: var(--space-3); }
+@media (max-width: 767px) {
+  .catalogueSort[data-active="true"] :global(.select-trigger) { background: var(--color-green-soft); border-color: var(--color-primary); }
+  .catalogueResults > :global(.catalogue-demo-note) { font-size: var(--type-caption); margin-bottom: var(--space-3); }
+}
+:global(.catalogue-first-favorite) .catalogueLayout { grid-template-columns: minmax(0, 1fr); }
+
+.hero {
+  background:
+    radial-gradient(ellipse 35% 106% at 93% -17%, var(--color-cream) 64%, transparent 64.5%),
+    radial-gradient(ellipse 29% 25% at 91% 106%, var(--color-sage) 80%, transparent 81%),
+    linear-gradient(155deg, var(--color-surface-subtle), var(--color-green-soft) 58%, var(--color-sage));
+}
+
+:global(.route-transition):has(> .decor) {
+  background:
+    radial-gradient(ellipse 400px 260px at -6% 8%, var(--color-sage), transparent 98%),
+    radial-gradient(ellipse 340px 310px at 106% 52%, var(--color-sage), transparent 98%),
+    radial-gradient(ellipse 320px 240px at -5% 75%, var(--color-sage), transparent 98%);
+}

@@ -1,11 +1,10 @@
 .journey {
-  padding-block: var(--section-space);
   background:
     radial-gradient(ellipse 36% 33% at 7% 103%, var(--color-sage) 55%, transparent 56%),
     radial-gradient(ellipse 46% 80% at 107% 66%, var(--color-green-soft) 60%, transparent 61%),
     radial-gradient(ellipse 44% 40% at 36% 22%, var(--color-sky-soft), transparent 85%);
 }
-.layout { display: grid; grid-template-columns: 25% 72%; gap: 3%; }
+.layout { grid-template-columns: 25% 72%; gap: 3%; }
 .intro h2 { font-size: clamp(2rem, 3.35vw, 2.9rem); font-weight: var(--weight-display); line-height: 1.08; letter-spacing: -.045em; }
 .intro span { display: inline-block; position: relative; }
 .intro span::after {
@@ -13,10 +12,7 @@
   border-top: var(--space-1) solid var(--color-step); border-radius: var(--radius-hero-edge);
 }
 .intro p { color: var(--color-muted-readable); margin-top: var(--space-8); font-size: var(--type-value); }
-.story { min-width: 0; }
 .steps {
-  display: flex; align-items: center; justify-content: space-between;
-  margin: 0 var(--space-2) var(--space-5);
   background: linear-gradient(var(--color-step),var(--color-step)) center / 100% 1px no-repeat;
 }
 .steps button, .steps b, .prev, .next, .dots button {
@@ -30,12 +26,7 @@
 .steps b { min-height: var(--space-8); width: var(--space-8); border: 1px solid var(--color-step); font-size: var(--type-body); }
 .steps [aria-current] { background: var(--color-primary); color: var(--color-white); border-color: var(--color-primary); }
 .steps button:hover { border-color: var(--color-primary); }
-.frame { position: relative; }
-.card {
-  display: grid; position: relative; overflow: hidden; touch-action: pan-y pinch-zoom;
-  border: 2px solid var(--color-white); border-radius: var(--radius-business);
-  box-shadow: var(--shadow-card-hover); background: var(--color-home);
-}
+.card { touch-action: pan-y pinch-zoom; }
 .slide { grid-area: 1 / 1; display: grid; grid-template-columns: max(304px, 34%) 1fr; min-width: 0; }
 .slide[aria-hidden=true] { opacity: 0; pointer-events: none; }
 .copy { padding: var(--space-6) var(--space-3) var(--space-16) var(--space-10); display: flex; flex-direction: column; align-items: start; }

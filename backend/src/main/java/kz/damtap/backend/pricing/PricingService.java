@@ -25,7 +25,10 @@ public class PricingService {
   }
 
   public int effectivePrice(PricingContext context) {
-    var now = clock.instant();
+    return effectivePrice(context, clock.instant());
+  }
+
+  public int effectivePrice(PricingContext context, Instant now) {
     if (!context.endsAt().isAfter(now) || context.remainingInventory() == 0) {
       return context.currentPrice();
     }

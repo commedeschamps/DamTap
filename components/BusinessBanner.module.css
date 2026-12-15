@@ -1,69 +1,123 @@
-.banner {
-  position: relative; isolation: isolate; overflow: hidden; border-radius: var(--radius-business);
-  background: var(--color-primary-dark); color: var(--color-white);
+.section {
+  --inset: clamp(var(--space-3), calc(var(--page-gutter) - var(--space-4)), var(--space-8));
+  padding-block: calc(var(--inset) + var(--space-12));
 }
-.art { position: absolute; inset: 0 0 0 11%; z-index: -1; overflow: hidden; container-type: size; }
-.scene { position: absolute; top: 50%; right: 0; transform: translateY(-50%); width: max(100%, 240cqh); aspect-ratio: 1942/809; }
-.scene .mark { position: absolute; width: 4%; height: auto; top: 59%; left: 66%; }
-.art::before {
+
+.outer {
+  z-index: 1;
+  position: absolute;
+  inset: var(--inset);
+  color: color-mix(in srgb, var(--color-green-soft) 60%, transparent);
+}
+
+.frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.frame rect {
+  width: calc(100% - 1px);
+  height: calc(100% - 1px);
+  rx: var(--radius-hero);
+}
+
+.banner > .frame {
+  color: color-mix(in srgb, var(--color-green-soft) 34%, transparent);
+}
+
+/* The wave meets the bottom stroke at y=48 in the 200 × 56 artwork. */
+.signature {
+  position: absolute;
+  right: var(--space-12);
+  width: clamp(128px, 12vw, 184px);
+  aspect-ratio: 200 / 56;
+  bottom: .5px;
+  transform: translateY(14.2857%);
+  background: var(--color-primary-dark);
+}
+.signature::before {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: 1;
+  background: currentColor;
+  mask: url("/images/business-pickup.svg") center / contain no-repeat;
+}
+.signature img {
+  position: absolute;
+  width: 8%;
+  height: auto;
+  left: 59%;
+  top: 47%;
+}
+
+.title {
+  font-size: clamp(1.7rem, 3.2vw, 2.7rem);
+  font-weight: var(--weight-display);
+  line-height: 1.12;
+  letter-spacing: -.045em;
+}
+
+.banner li + li { position: relative; }
+.banner li + li::before {
+  content: "";
+  position: absolute;
+  inset: var(--space-1) auto var(--space-1) 0;
+  width: 1px;
+  background: color-mix(in srgb, var(--color-green-soft) 28%, transparent);
   pointer-events: none;
-  --edge: color-mix(in srgb, var(--color-primary-dark) 20%, transparent);
-  background:
-    linear-gradient(to bottom, var(--edge), transparent 12%, transparent 86%, var(--edge)),
-    linear-gradient(to right, var(--edge), transparent 6%, transparent 94%, var(--edge));
 }
-.art::after {
-  content: ""; position: absolute; inset: 0;
-  background: linear-gradient(90deg,var(--color-primary-dark) 8%, color-mix(in srgb,var(--color-primary-dark) 93%,transparent) 28%, transparent 44%),
-    linear-gradient(22deg,var(--color-primary-dark),transparent 40%);
+
+.art {
+  position: absolute;
+  inset: 0 0 0 34%;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: 0 var(--radius-hero) var(--radius-hero) 0;
+  container-type: size;
+  mask-image: linear-gradient(90deg, transparent 9%, var(--color-ink) 29%);
 }
-.content { width: 44%; padding: 2.8% 0 2.8% 4%; }
-.content strong { display: block; color: var(--color-green-soft); font-size: var(--type-label); margin-bottom: var(--space-3); }
-.content h2 { font-size: clamp(1.7rem, 2.75vw, 2.3rem); font-weight: var(--weight-display); line-height: 1.12; letter-spacing: -.045em; }
-.content h2 span { display: block; color: var(--color-green-soft); }
-.content p { max-width: 40ch; margin-block: var(--space-4) var(--space-5); }
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-5); }
-.actions .connect { border-radius: var(--radius-pill); background: var(--color-home); color: var(--color-primary-dark); font-weight: var(--weight-bold); white-space: normal; padding-inline: var(--space-4); }
+
+.scene {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  width: max(100%, 177.7cqh);
+  aspect-ratio: 1672 / 941;
+}
+
+/* Keep the brand asset anchored to the kraft bag as the scene scales. */
+.scene .mark {
+  position: absolute;
+  width: 5.6%;
+  height: auto;
+  top: 75%;
+  left: 84.5%;
+  transform: skew(-7deg, 5deg);
+}
+
+.banner .connect { border-radius: var(--radius-pill); background: var(--color-home); color: var(--color-primary-dark); font-weight: var(--weight-bold); white-space: normal; padding-inline: var(--space-4); }
 .connect:hover { background: var(--color-green-soft); }
-.actions a { display: inline-flex; align-items: center; min-height: var(--control-height); font-size: var(--type-label); font-weight: var(--weight-semibold); text-decoration: underline; text-underline-offset: var(--space-1); }
-.actions :focus-visible { outline-color: var(--color-white); }
-.content small { font-size: var(--type-meta); display: block; margin-top: var(--space-2); }
-.content ul { display: grid; grid-template-columns: repeat(3,1fr); gap: var(--space-2); margin: var(--space-6) 0 0; padding: 0; }
-.content li { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-1); text-align: center; line-height: 1.35; font-size: var(--type-meta); font-weight: var(--weight-semibold); background: color-mix(in srgb,var(--color-white) 12%,transparent); border-radius: var(--radius-card); }
-@media (min-width: 971px) {
-  .scene { right: -6%; }
-  .content ul { max-width: 94%; }
-}
-@media (max-width: 1150px) {
-  .content { width: 48%; padding: var(--space-6); }
-  .content p { font-size: var(--type-label); }
-  .content ul { margin-top: var(--space-4); }
-  .art { left: 0; }
-  .art::after { background: linear-gradient(90deg,var(--color-primary-dark) 23%,color-mix(in srgb,var(--color-primary-dark) 93%,transparent) 37%,transparent 48%); }
-}
-@media (min-width: 971px) and (max-width: 1150px) {
-  .content { padding-block: var(--space-4); }
-  .content li { padding-block: var(--space-2); }
-  .content p { margin-block: var(--space-3); }
-}
+.banner .link { display: inline-flex; align-items: center; min-height: var(--control-height); font-size: var(--type-label); font-weight: var(--weight-semibold); text-decoration: underline; text-underline-offset: var(--space-1); }
+.banner :focus-visible { outline-color: var(--color-white); }
+
 @media (max-width: 970px) {
-  .content { width: auto; padding-bottom: 0; }
-  .content h2 { font-size: var(--type-section); }
-  .content p { max-width: 60ch; }
-  .art { position: relative; aspect-ratio: 2; margin-top: var(--space-2); }
-  .art::after { background: linear-gradient(var(--color-primary-dark),transparent 22%); }
-  .content ul { max-width: 480px; }
+  .art {
+    position: relative;
+    inset: auto;
+    aspect-ratio: 1672 / 941;
+    margin-top: var(--space-5);
+    border-radius: 0 0 var(--radius-hero) var(--radius-hero);
+    mask-image: linear-gradient(transparent, var(--color-ink) 14%);
+  }
 }
-@media (max-width: 600px) {
-  .art { aspect-ratio: 1.72; }
-  .content { padding: var(--space-5) var(--space-4) 0; }
-  .content h2 { text-wrap: balance; font-size: clamp(1.25rem, 6.1vw, 1.75rem); }
-  .content p { text-wrap: pretty; }
-  .content ul { grid-template-columns: 1fr; }
-  .content li { display: flex; align-items: center; padding: 0; background: none; }
-  .content li svg { width: var(--space-5); height: var(--space-5); }
+@media (max-width: 767px) {
+  .section { --inset: var(--page-gutter); padding-block: var(--inset); }
+  .signature, .outer > .frame { display: none; }
+  .banner > .frame { color: color-mix(in srgb, var(--color-green-soft) 60%, transparent); }
+  .outer { inset: calc(var(--inset) + var(--space-1)); }
+  .title { font-size: clamp(1.25rem, 7.3vw, 2rem); }
 }

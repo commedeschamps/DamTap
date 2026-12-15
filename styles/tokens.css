@@ -1,0 +1,152 @@
+@theme static {
+  --color-home: #FCFAF4;
+  --color-sage: #E4F1DF;
+  --radius-hero: 32px;
+  --color-primary: #006F73;
+  --color-primary-dark: #005558;
+  --color-sky: #00BFFF;
+  --color-sky-soft: #D9F3FB;
+  --color-green: #32CD32;
+  --color-green-soft: #E3F7E0;
+  --color-cream: #F7FBF5;
+  --color-text: #12302F;
+  --color-text-muted: #526765;
+  --color-discount: #FF7A1A;
+  --color-white: #FFFFFF;
+  --color-ink: #101C29;
+  --color-muted-readable: var(--color-text-muted);
+  --color-sale-text: #B73E00;
+  --color-sale-soft: #FFF2DA;
+  --color-discount-text: #4D2000;
+  --color-step: #4C8000;
+  --color-border: #DCE6DF;
+  --color-error: #A22238;
+  --color-warning: #735400;
+  --color-success: #216338;
+  --color-disabled: #E4EBE7;
+  --color-business: #B7ECFA;
+  --color-overlay: #12302F80;
+  --shadow-dialog: 0 18px 70px #12302F40;
+  --shadow-navigation: 0 -4px 20px #12302F0D;
+  --radius-card: 16px;
+  --radius-business: 24px;
+  --radius-button: 12px;
+  --radius-pill: 999px;
+  --radius-small: 8px;
+  --radius-hero-edge: 50% 50% 0 0 / 100% 100% 0 0;
+  --radius-blob: 30% 18% 24% 10% / 12% 16% 19% 23%;
+  --shadow-search: 0 4px 16px #12302F0D;
+  --shadow-card-hover: 0 10px 28px #12302F14;
+  --shadow-button: 0 3px 10px #12302F14;
+  --color-surface: var(--color-white);
+  --color-surface-subtle: #F0F6F0;
+  --color-control-border: #6B827D;
+  --radius-none: 0px;
+  --radius-section: 24px;
+}
+
+@theme inline {
+  --text-label: var(--type-label);
+  --text-meta: var(--type-meta);
+  --text-caption: var(--type-caption);
+  --text-body: var(--type-body);
+  --text-title: var(--type-title);
+  --text-card: var(--type-card);
+  --text-price: var(--type-price);
+  --text-page: var(--type-page);
+  --text-page-compact: var(--type-page-compact);
+  --text-dialog: var(--type-dialog);
+  --text-section-compact: var(--type-section-compact);
+  --text-mobile-section: var(--type-mobile-section);
+  --text-value: var(--type-value);
+  --spacing-control: var(--control-height);
+  --font-weight-extrabold: var(--weight-display);
+  --font-weight-normal: var(--weight-regular);
+  --font-weight-medium: var(--weight-medium);
+  --font-weight-semibold: var(--weight-semibold);
+  --font-weight-bold: var(--weight-bold);
+  --font-sans: var(--font-manrope);
+}
+
+:root {
+  --font-manrope: "Manrope Variable";
+  --type-caption: .75rem;
+  --type-meta: .8125rem;
+  --type-label: .875rem;
+  --type-body: 1rem;
+  --type-card: 1.0625rem;
+  --type-value: 1.125rem;
+  --type-title: 1.25rem;
+  --type-mobile-section: 1.375rem;
+  --type-price: 1.5rem;
+  --type-dialog: 1.5rem;
+  --type-section-compact: 1.75rem;
+  --type-section: clamp(1.75rem, 1.25rem + 1.1vw, 2.125rem);
+  --type-page-compact: 2rem;
+  --type-page: clamp(2rem, 1.5rem + 1.3vw, 2.5rem);
+  --type-display: clamp(2.5rem, 1rem + 2.8vw, 3.5rem);
+  --type-display-mobile: clamp(2.25rem, 1.75rem + 2vw, 2.75rem);
+  --leading-heading: 1.18;
+  --leading-body: 1.65;
+  --leading-ui: 1.4;
+  --leading-meta: 1.5;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-display: 800;
+  --motion-fast: 140ms;
+  --motion-control: 220ms;
+  --motion-panel: 260ms;
+  --motion-layout: 320ms;
+  --motion-photo: 520ms;
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-press: cubic-bezier(.2, 0, 0, 1);
+  --background: var(--color-cream);
+  --elevated: var(--color-surface);
+  --action: var(--color-primary);
+  --action-hover: var(--color-primary-dark);
+  --secondary-action: var(--color-green-soft);
+  --focus: var(--color-primary-dark);
+  --control-height: 44px;
+  --page-gutter: 24px;
+  --section-space: 64px;
+  --card-padding: 0px;
+  --content-gap: 24px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --content-width: 1280px;
+  --price-thumb-size: var(--control-height);
+  --price-thumb-disc: var(--space-5);
+  --price-track: var(--space-1);
+  --field-inset: var(--space-3);
+  --filter-sidebar-width: 256px;
+  --catalogue-gap: var(--space-6);
+  --header-height: 4.75rem;
+  --navigation-height: 4.75rem;
+}
+
+@media (max-width: 1199px) {
+  :root { --section-space: 48px; }
+}
+@media (min-width: 1024px) {
+  :root { --page-gutter: var(--space-10); }
+}
+@media (max-width: 767px) {
+  :root {
+    --header-height: 4rem;
+    --page-gutter: 16px;
+    --section-space: 32px;
+    --content-gap: 12px;
+    --navigation-height: 4.25rem;
+  }
+}

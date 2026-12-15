@@ -12,7 +12,7 @@ const FilterChip = forwardRef<HTMLButtonElement, Props>(function FilterChip({ la
   return <motion.button
     tabIndex={0}
     ref={ref}
-    className="filter-chip motion-pressable"
+    className="filter-chip motion-pressable transition-colors duration-(--motion-control) ease-(--ease-out) inline-flex min-h-control max-w-full items-center gap-2 rounded-pill bg-green-soft px-3 py-2 text-meta leading-(--leading-ui) text-primary-dark [&_span]:wrap-anywhere [&_svg]:shrink-0"
     layout={reducedMotion ? false : "position"}
     initial={{ opacity: 0 }}
     animate={{ opacity: 1, scale: 1 }}

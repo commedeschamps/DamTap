@@ -2,7 +2,7 @@
 
 ## Сцены главной страницы от 14 декабря 2026 года
 
-Для трёх шагов используются `journey-discover.webp`, `journey-details.webp` и `journey-enjoy.webp`. Панорама пекарни хранится в `business-evening-astana.webp`. Все четыре файла в `public/images` имеют размер 1942 × 809. Образ персонажа взят из `hero-astana.webp`. Знак на пакетах загружается отдельно из `public/brand/damtap-symbol-192.png`.
+Для трёх шагов используются `journey-discover.webp`, `journey-details.webp` и `journey-enjoy.webp` (1942 × 809). Образ персонажа взят из `hero-astana.webp`. В баннере для заведений владелец пекарни размещает предложения перед закрытием (`public/images/business-closing-time.webp`, 1672 × 941). Знак на пакете загружается отдельно из `public/brand/damtap-symbol-192.png`.
 
 После замены удалены старые сцены discover, details и business с метаданными. Каталог по-прежнему использует `mascot-favorites.webp`.
 

@@ -46,6 +46,8 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "playwright": "1.65.2",
+    "prettier": "3.8.1",
+    "prettier-plugin-tailwindcss": "0.6.14",
     "tailwindcss": "^4",
     "typescript": "^5",
     "typescript-eslint": "8.74.0"

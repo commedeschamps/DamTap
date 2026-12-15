@@ -3,8 +3,12 @@ package kz.damtap.backend.offer;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.*;
 import java.time.Clock;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import kz.damtap.backend.pricing.PricingService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
@@ -14,9 +18,49 @@ class OfferCatalogue {
   private final EntityManager entityManager;
   private final Clock clock;
 
+  private final Map<String, Integer> markdowns;
+
+  @Autowired
   OfferCatalogue(EntityManager entityManager, Clock clock) {
+    this(entityManager, clock, Map.of());
+  }
+
+  private OfferCatalogue(EntityManager entityManager, Clock clock, Map<String, Integer> markdowns) {
+    this.markdowns = markdowns;
     this.entityManager = entityManager;
     this.clock = clock;
+  }
+
+  // Evaluate only variable-price candidates once per request. Reuse the same quotes for
+  // SQL ordering, budget predicates, facets and the returned page without changing stored prices.
+  OfferCatalogue priced(String query, CatalogueFilters extra, PricingService pricing) {
+    if ("static".equals(pricing.strategyName())) return this;
+    var snapshot = Clock.fixed(clock.instant(), clock.getZone());
+    var cb = entityManager.getCriteriaBuilder();
+    var criteria = cb.createQuery(Offer.class);
+    var offer = criteria.from(Offer.class);
+    var candidates = extra.withoutPrice().withoutLocation();
+    criteria.where(
+        cb.and(filters(cb, offer, query, "all", candidates)),
+        cb.lessThan(offer.<Integer>get("minimumPrice"), offer.get("price")),
+        cb.lessThan(offer.get("pickupStartsAt"), snapshot.instant()));
+    var prices = new HashMap<String, Integer>();
+    for (Offer item : entityManager.createQuery(criteria).getResultList()) {
+      int effective = pricing.effectivePrice(item.pricingContext(), snapshot.instant());
+      if (effective != item.price()) prices.put(item.id(), effective);
+    }
+    return new OfferCatalogue(entityManager, snapshot, prices);
+  }
+
+  int price(Offer item) {
+    return markdowns.getOrDefault(item.id(), item.price());
+  }
+
+  private Expression<Integer> price(CriteriaBuilder cb, Root<Offer> offer) {
+    if (markdowns.isEmpty()) return offer.get("price");
+    var prices = cb.<String, Integer>selectCase(offer.get("id"));
+    markdowns.forEach(prices::when);
+    return prices.otherwise(offer.get("price"));
   }
 
   List<Offer> search(String query, String category, String sort, Pageable page) {
@@ -31,14 +75,15 @@ class OfferCatalogue {
     criteria.where(filters(cb, offer, query, category, extra));
     Expression<?> key =
         switch (sort) {
-          case "price" -> offer.get("price");
+          case "price" -> price(cb, offer);
           case "distance" ->
               extra.origin() == null
                   ? offer.get("distanceKm")
                   : distance(cb, offer, extra.origin());
           case "ending" -> offer.get("endsAt");
           case "discount" ->
-              cb.quot(offer.get("price").as(Double.class), offer.get("oldPrice").as(Double.class));
+              // Promote before division. Criteria as(Double.class) can leave SQL integer division.
+              cb.quot(cb.prod(price(cb, offer), 1.0), offer.get("oldPrice"));
           default -> offer.get("createdAt");
         };
     criteria.orderBy(cb.asc(key), cb.asc(offer.get("createdAt")), cb.asc(offer.get("id")));
@@ -77,7 +122,7 @@ class OfferCatalogue {
     var criteria = cb.createQuery(Object[].class);
     var offer = criteria.from(Offer.class);
     criteria
-        .multiselect(cb.min(offer.<Integer>get("price")), cb.max(offer.<Integer>get("price")))
+        .multiselect(cb.min(price(cb, offer)), cb.max(price(cb, offer)))
         .where(filters(cb, offer, query, category, extra.withoutPrice()));
     Object[] bounds = entityManager.createQuery(criteria).getSingleResult();
     return new OfferModels.PriceBounds((Integer) bounds[0], (Integer) bounds[1]);
@@ -153,8 +198,8 @@ class OfferCatalogue {
               cb.isNotNull(offer.get("latitude")),
               cb.isNotNull(offer.get("longitude")),
               cb.lessThanOrEqualTo(distance(cb, offer, extra.origin()), (double) extra.radiusKm())),
-      cb.greaterThanOrEqualTo(offer.get("price"), extra.minPrice()),
-      cb.lessThanOrEqualTo(offer.get("price"), extra.maxPrice()),
+      extra.minPrice() == 0 ? cb.conjunction() : cb.ge(price(cb, offer), extra.minPrice()),
+      extra.maxPrice() == 1_000_000 ? cb.conjunction() : cb.le(price(cb, offer), extra.maxPrice()),
       extra.availableNow()
           ? cb.lessThanOrEqualTo(offer.get("pickupStartsAt"), clock.instant())
           : cb.conjunction(),

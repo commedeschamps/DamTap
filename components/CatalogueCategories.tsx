@@ -1,14 +1,41 @@
 "use client";
 
-import Image from "next/image";
+import styles from "./CatalogueCategories.module.css";
 import { useEffect, useRef } from "react";
-import * as Popover from "@radix-ui/react-popover";
-import { ChevronDown, LayoutGrid } from "lucide-react";
-import type { Offer } from "@/features/offers/model/offer";
-import { categoryCounts } from "@/lib/catalogue";
-import { offerImageProps } from "@/lib/offer-images";
+import {
+  Apple,
+  Beef,
+  CakeSlice,
+  Croissant,
+  CupSoda,
+  LayoutGrid,
+  Milk,
+  Package,
+  Utensils,
+} from "lucide-react";
+import { catalogueCategories } from "@/lib/catalogue";
+import type { OfferCategory } from "@/features/offers/model/offer";
 
-export default function CatalogueCategories({ offers, counts, selected, onSelect }: { offers: Offer[]; counts?: Record<string, number>; selected: string; onSelect: (category: string) => void }) {
+const icons: Partial<Record<OfferCategory, typeof LayoutGrid>> = {
+  ready: Utensils,
+  bakery: Croissant,
+  desserts: CakeSlice,
+  fruits: Apple,
+  dairy: Milk,
+  meat: Beef,
+  groceries: Package,
+  drinks: CupSoda,
+};
+
+export default function CatalogueCategories({
+  counts,
+  selected,
+  onSelect,
+}: {
+  counts: Record<string, number>;
+  selected: string;
+  onSelect: (category: string) => void;
+}) {
   const rail = useRef<HTMLElement>(null);
   useEffect(() => {
     const element = rail.current;
@@ -17,18 +44,38 @@ export default function CatalogueCategories({ offers, counts, selected, onSelect
     const bounds = element.getBoundingClientRect();
     const item = active.getBoundingClientRect();
     if (item.left < bounds.left || item.right > bounds.right) {
-      element.scrollTo({ left: element.scrollLeft + item.left - bounds.left - (element.clientWidth - item.width) / 2, behavior: "instant" });
+      element.scrollTo({
+        left: element.scrollLeft + item.left - bounds.left - (element.clientWidth - item.width) / 2,
+        behavior: "instant",
+      });
     }
   }, [selected]);
-  const categories = categoryCounts(offers).map(item => ({ ...item, count: counts ? counts[item.id] ?? 0 : item.count }));
-  const total = counts?.all ?? offers.length;
-  const available = categories.filter(category => category.count > 0 || category.id === selected);
-  const unavailable = categories.filter(category => category.count === 0 && category.id !== selected);
-  return <div className="catalogue-category-section">
-    <nav ref={rail} className="catalogue-categories" aria-label="Категории предложений">
-      <button className="catalogue-category" aria-label={`Все предложения: ${total}`} aria-pressed={selected === "all"} onClick={() => onSelect("all")}><LayoutGrid size={20} aria-hidden="true" /><span>Все<small>{total}</small></span></button>
-      {available.map(category => <button key={category.id} className="catalogue-category" aria-pressed={selected === category.id} onClick={() => onSelect(category.id)}>{category.image ? <Image {...offerImageProps(category.image)} width={44} height={44} sizes="44px" alt="" /> : <LayoutGrid size={20} aria-hidden="true" />}<span>{category.label}<small>{category.count}</small></span></button>)}
-      {unavailable.length > 0 && <Popover.Root><Popover.Trigger className="catalogue-category catalogue-category-more" aria-label="Другие категории">Ещё<ChevronDown size={16} aria-hidden="true" /></Popover.Trigger><Popover.Portal><Popover.Content className="category-popover" sideOffset={8} collisionPadding={16} align="end"><p>Нет подходящих предложений</p><ul>{unavailable.map(category => <li key={category.id}>{category.label}</li>)}</ul></Popover.Content></Popover.Portal></Popover.Root>}
+
+  const categories = [
+    { id: "all", label: "Все", Icon: LayoutGrid },
+    ...catalogueCategories
+      .filter((item) => Object.hasOwn(counts, item.id))
+      .map((item) => ({ ...item, Icon: icons[item.id] ?? LayoutGrid })),
+  ];
+  return (
+    <nav
+      ref={rail}
+      aria-label="Категории предложений"
+      className={`catalogue-categories mt-2 flex snap-x snap-proximity gap-2 overflow-x-auto py-2 phone:mt-1 ${styles.catalogueCategories}`}
+    >
+      {categories.map(({ id, label, Icon }) => (
+        <button
+          key={id}
+          className="catalogue-category flex min-h-control shrink-0 grow snap-start items-center justify-center gap-2 rounded-button bg-surface px-3 text-meta font-bold whitespace-nowrap shadow-search transition-colors hover:bg-sage focus-visible:outline-offset-[-4px] aria-pressed:bg-green-soft aria-pressed:text-primary-dark [&_svg]:text-primary"
+          aria-label={`${id === "all" ? "Все предложения" : label}: ${counts[id]}`}
+          title={`${label}: ${counts[id]}`}
+          aria-pressed={selected === id}
+          onClick={() => onSelect(id)}
+        >
+          <Icon size={21} aria-hidden="true" />
+          {label}
+        </button>
+      ))}
     </nav>
-  </div>;
+  );
 }

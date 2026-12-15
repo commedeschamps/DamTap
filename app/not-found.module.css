@@ -1,14 +1,6 @@
 .panel {
   --radius-leaf: 60% 40% 65% 35% / 56% 62% 38% 44%;
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: grid;
   grid-template-columns: 61% minmax(0, 1fr);
-  align-items: center;
-  margin-top: var(--space-5);
-  background: var(--color-cream);
-  border-radius: var(--radius-hero);
 }
 
 .panel::before, .panel::after {
@@ -79,10 +71,7 @@
 }
 
 .actions {
-  display: flex;
-  flex-wrap: wrap;
   gap: clamp(var(--space-2), 1.6vw, var(--space-6));
-  margin-top: var(--space-8);
 }
 
 .actions a {
@@ -98,16 +87,12 @@
 
 @media (min-width: 768px) and (max-width: 1023px) {
   .message { padding: var(--space-4) var(--space-2) var(--space-5) 0; }
-  .actions { margin-top: var(--space-5); }
   .actions a { min-height: var(--control-height); padding-inline: var(--space-2); }
 }
 
 @media (max-width: 767px) {
   .panel {
     grid-template-columns: minmax(0, 1fr);
-    margin-top: var(--space-3);
-    border-radius: var(--radius-section);
-    text-align: center;
   }
 
   .scene { width: 100%; overflow: hidden; border-radius: var(--radius-section); }
@@ -115,6 +100,5 @@
   .code { font-size: clamp(4rem, 20vw, 6rem); }
   .message h1 { margin-top: var(--space-2); font-size: clamp(1.4rem, 6.3vw, 2rem); }
   .description { margin-top: var(--space-3); }
-  .actions { justify-content: center; margin-top: var(--space-5); }
   .actions a { padding-inline: var(--space-2); min-height: var(--control-height); }
 }

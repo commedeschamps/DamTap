@@ -76,6 +76,23 @@ class ApiIntegrationTest {
   }
 
   @Test
+  void discountOrdersByFractionBeforePagination() throws Exception {
+    String half = createOffer("Хлеб", "bakery", 500, 3);
+    String best = createOffer("Кекс", "bakery", 750, 3);
+    jdbc.update("update offers set old_price = ? where id = ?", 1900, best);
+    for (int page = 0; page < 2; page++) {
+      mvc.perform(
+              get("/api/v2/offers")
+                  .param("sort", "discount")
+                  .param("category", "bakery")
+                  .param("size", "1")
+                  .param("page", String.valueOf(page)))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.items[0].id").value(page == 0 ? best : half));
+    }
+  }
+
+  @Test
   void soldOutAndExpiredOffersAreExcludedFromCatalog() throws Exception {
     createOffer("Sold out", "bakery", 750, 0);
     String expiredId = createOffer("Expired", "bakery", 750, 3);

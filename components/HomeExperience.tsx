@@ -1,5 +1,8 @@
 "use client";
 
+import overlay from "./ui/Overlay.module.css";
+import styles from "./HomeExperience.module.css";
+import { buttonClass, iconButton } from "@/components/ui/actions";
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -34,13 +37,13 @@ export default function HomeExperience({ initialPage, initialNow }: { initialPag
       <Hero offers={error ? [] : featured} failed={!!error} referenceNow={now} favoriteIds={favorites} onFavorite={favorite} />
       <HeroSearch query={query} onQueryChange={setQuery} onSearch={() => { remember(query); router.push(`/offers${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ""}`); }} />
       <CategoryRow counts={data.categoryCounts} offers={available} selected="all" onSelect={category => router.push(`/offers${category === "all" ? "" : `?category=${category}`}`)} />
-      {loading ? <p role="status" className="page-container">Обновляем предложения…</p> : error ? <div className="page-container" role="alert"><p>Не удалось загрузить предложения. {error}</p><button className="button button-primary" onClick={retry}>Повторить</button></div> : <OfferStrip offers={available} referenceNow={now} favoriteIds={favorites} onFavorite={favorite} />}
+      {loading ? <p role="status" className="page-container">Обновляем предложения…</p> : error ? <div className="page-container" role="alert"><p>Не удалось загрузить предложения. {error}</p><button className={buttonClass()} onClick={retry}>Повторить</button></div> : <OfferStrip offers={available} referenceNow={now} favoriteIds={favorites} onFavorite={favorite} />}
       <HowItWorks /><BusinessBanner onPartner={() => { returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setBusinessOpen(true); }} />
     </main>
-    <Dialog.Root open={businessOpen} onOpenChange={setBusinessOpen}><Dialog.Portal><Dialog.Overlay className="filter-overlay" /><Dialog.Content className="business-dialog" onCloseAutoFocus={event => { event.preventDefault(); returnFocus.current?.focus(); }}>
-      <Dialog.Close className="dialog-close icon-button" aria-label="Закрыть окно"><X size={20} /></Dialog.Close>
+    <Dialog.Root open={businessOpen} onOpenChange={setBusinessOpen}><Dialog.Portal><Dialog.Overlay className={`filter-overlay ${overlay.filterOverlay}`} /><Dialog.Content className={`business-dialog ${styles.businessDialog}`} onCloseAutoFocus={event => { event.preventDefault(); returnFocus.current?.focus(); }}>
+      <Dialog.Close className={`dialog-close ${styles.dialogClose} ${iconButton}`} aria-label="Закрыть окно"><X size={20} /></Dialog.Close>
       <Dialog.Title>Подключение заведений</Dialog.Title><Dialog.Description>Сейчас мы не принимаем заявки на подключение. Оставлять контактные данные не нужно.</Dialog.Description>
-      <a href="#how-title" className="button button-primary" onClick={() => { returnFocus.current = document.getElementById("how-title"); setBusinessOpen(false); }}>Как работает DamTap <ArrowRight size={16} /></a>
+      <a href="#how-title" className={buttonClass()} onClick={() => { returnFocus.current = document.getElementById("how-title"); setBusinessOpen(false); }}>Как работает DamTap <ArrowRight size={16} /></a>
     </Dialog.Content></Dialog.Portal></Dialog.Root>
   </>;
 }

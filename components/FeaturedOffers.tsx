@@ -88,13 +88,13 @@ function Carousel({ offers, referenceNow, favoriteIds, onFavorite }: FeaturedPro
     <div className={styles.viewport}
       {...carousel.swipe}>
       <div className={styles.track} data-direction={carousel.direction}>
-        {offers.map((offer, i) => <div className={styles.slide} key={offer.id} inert={index !== i} aria-hidden={index !== i}>
+        {offers.map((offer, i) => <div className={`min-w-0 ${styles.slide}`} key={offer.id} inert={index !== i} aria-hidden={index !== i}>
           <FeaturedCard offer={offer} now={referenceNow} eager={index === i || (index + 1) % count === i}
             favorite={favoriteIds.includes(offer.id)} onFavorite={() => onFavorite(offer.id)} />
         </div>)}
       </div>
     </div>
-    {count > 1 && <div className={styles.controls}>
+    {count > 1 && <div className={`flex items-center justify-end ${styles.controls}`}>
       {!carousel.reduced && <button type="button" className={styles.pause}
         aria-label={carousel.paused ? "Возобновить автопрокрутку" : "Приостановить автопрокрутку"}
         onClick={carousel.toggle}>

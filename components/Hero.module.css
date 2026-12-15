@@ -3,22 +3,8 @@
   --stroke: 100% 100% 0 0;
   --card-radius: clamp(20px, 2.2cqw, 32px);
   container-type: inline-size;
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: grid;
   grid-template-columns: 1fr 27% 3.3%;
   aspect-ratio: 2;
-  margin-top: var(--space-5);
-  border-radius: var(--radius-hero);
-  color: var(--color-text);
-  background: var(--color-cream);
-}
-.scene {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
 }
 .scene .stamp {
   position: absolute;
@@ -60,7 +46,7 @@
   line-height: 1.45;
   color: var(--color-muted-readable);
 }
-.actions { margin-top: 2.4cqw; display: flex; gap: 1cqw; }
+.actions { margin-top: 2.4cqw; gap: 1cqw; }
 .actions a, .open {
   display: inline-flex;
   align-items: center;
@@ -92,7 +78,7 @@
 }
 /* All slides contribute to the same grid row, including while crossfading. */
 .track { display: grid; touch-action: pan-y pinch-zoom; }
-.slide { grid-area: 1 / 1; min-width: 0; }
+.slide { grid-area: 1 / 1; }
 .slide[aria-hidden="true"] { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
   .slide { transition: opacity var(--motion-layout) var(--ease-out); }
@@ -188,7 +174,7 @@
 .timer { background: var(--color-sky-soft); color: var(--color-primary-dark); }
 .open { background: var(--color-primary); color: var(--color-white); min-height: max(44px, 3.45cqw); font-size: 1em; }
 .open:hover { background: var(--color-primary-dark); }
-.controls { display: flex; align-items: center; justify-content: flex-end; margin-top: 2.2cqw; padding-right: .9cqw; }
+.controls { margin-top: 2.2cqw; padding-right: .9cqw; }
 .controls button {
   display: grid;
   place-items: center;
@@ -242,7 +228,7 @@
   .controls { justify-content: center; padding: 0; margin-top: var(--space-2); }
 }
 @media (max-width: 767px) {
-  .hero { margin-top: var(--space-3); border-radius: var(--radius-section); display: flex; flex-direction: column; }
+  .hero { display: flex; flex-direction: column; }
   .copy { text-align: center; padding: var(--space-5) var(--space-2) 0; }
   .logo img { width: 120px; }
   .copy h1 { margin: var(--space-3) auto 0; font-size: clamp(1.85rem, 9cqw, 2.625rem); line-height: 1.04; }
