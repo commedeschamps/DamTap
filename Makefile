@@ -5,7 +5,7 @@ JAVA_HOME ?= $(shell /usr/libexec/java_home -v 17 2>/dev/null)
 export JAVA_HOME
 endif
 
-.PHONY: dev check repository backend frontend integration format lint test security build quality-probes
+.PHONY: dev check repository backend frontend integration format format-check lint test security build quality-probes
 
 check: repository backend frontend
 
@@ -19,6 +19,7 @@ backend:
 	cd backend && ./mvnw -B -ntp $(MAVEN_ARGS) clean verify
 
 frontend:
+	npm run format:check
 	npm run typecheck
 	npm run lint
 	npm test
@@ -29,7 +30,11 @@ integration:
 
 format:
 	cd backend && ./mvnw -B -ntp $(MAVEN_ARGS) spotless:apply
-	npm run lint:fix
+	npm run format
+
+format-check:
+	cd backend && ./mvnw -B -ntp $(MAVEN_ARGS) spotless:check
+	npm run format:check
 
 lint: repository
 	cd backend && ./mvnw -B -ntp $(MAVEN_ARGS) compile spotless:check spotbugs:check pmd:check pmd:cpd-check

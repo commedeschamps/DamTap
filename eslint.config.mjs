@@ -10,6 +10,8 @@ export default defineConfig([
   globalIgnores([
     ".next/**", "out/**", "build/**", "coverage/**", "node_modules/**", "next-env.d.ts",
     "backend/target/**", ".cache/**", ".agents/**", ".codex/**",
+    // Locally installed GitHub Modernize hooks, outside the repository.
+    ".github/modernize/.runtime/agent-hooks/**",
     // Supplied design references are not application source.
     "design/**", "DamTap_Assets_Pack_1/**", "DamTap_Food_Assets_Pack_2/**",
   ]),

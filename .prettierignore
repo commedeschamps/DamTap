@@ -1,0 +1,35 @@
+# Dependencies, generated output and package-manager metadata
+node_modules/
+.next/
+out/
+build/
+coverage/
+target/
+output/
+.cache/
+.venv/
+next-env.d.ts
+package-lock.json
+skills-lock.json
+features/offers/model/generated-images.json
+docs/engineering/verification.json
+docs/engineering/coverage-baseline.json
+
+# Spotless owns Java. Never rewrite wrapper files or applied migrations.
+*.java
+backend/.mvn/
+backend/mvnw*
+backend/src/main/resources/db/migration/
+backend/licenses/
+
+# Design originals, artwork, provenance, local tooling and agent runtimes
+public/
+design/
+DamTap_Assets_Pack_1/
+DamTap_Food_Assets_Pack_2/
+.agents/
+.codex/
+.impeccable/
+.github/modernize/.runtime/
+.idea/
+graphify-out/

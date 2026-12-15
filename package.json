@@ -7,6 +7,8 @@
     "dev:all": "node scripts/dev.mjs",
     "build": "next build --webpack",
     "start": "next start",
+    "format": "prettier . --write --ignore-unknown",
+    "format:check": "prettier . --check --ignore-unknown",
     "lint": "eslint . --max-warnings=0",
     "test": "node --test tests/*.test.mjs",
     "lint:fix": "eslint . --fix --max-warnings=0",
@@ -39,6 +41,7 @@
   },
   "devDependencies": {
     "@eslint/js": "9.39.2",
+    "@prettier/plugin-xml": "3.4.2",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
