@@ -1,9 +1,25 @@
-.offerImageLink:focus-visible { outline-offset: -5px; outline: 3px solid var(--focus); box-shadow: inset 0 0 0 6px var(--color-surface); z-index: 1; }
-.offerImage img { object-fit: cover; transition: transform var(--motion-photo) var(--ease-out); }
+.offerImageLink:focus-visible {
+  outline-offset: -5px;
+  outline: 3px solid var(--focus);
+  box-shadow: inset 0 0 0 6px var(--color-surface);
+  z-index: 1;
+}
+.offerImage img {
+  object-fit: cover;
+  transition: transform var(--motion-photo) var(--ease-out);
+}
 @media (hover: hover) and (pointer: fine) {
-  .offerCard:hover .offerImage:not(:global(.offer-image-illustration)) img { transform: scale(1.035); }
+  .offerCard:hover .offerImage:not(:global(.offer-image-illustration)) img {
+    transform: scale(1.035);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .offerImage img { transition: none; transform: none !important; }
+  .offerImage img {
+    transition: none;
+    transform: none !important;
+  }
 }
-.offerImage:global(.offer-image-illustration) img { object-fit: contain; padding: var(--space-5); }
+.offerImage:global(.offer-image-illustration) img {
+  object-fit: contain;
+  padding: var(--space-5);
+}

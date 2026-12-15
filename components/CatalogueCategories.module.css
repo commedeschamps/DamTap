@@ -1,1 +1,5 @@
-.catalogueCategories { overscroll-behavior-inline: contain; scrollbar-width: thin; scrollbar-color: var(--color-border) transparent; }
+.catalogueCategories {
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}

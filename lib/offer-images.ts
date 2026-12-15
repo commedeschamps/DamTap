@@ -47,5 +47,7 @@ const photos: Record<string, StaticImageData> = {
 // Next generates tiny blur previews at build time; no full-size image enters JS.
 export function offerImageProps(path: string) {
   const photo = photos[path];
-  return photo ? { src: photo, placeholder: "blur" as const } : { src: path, placeholder: "empty" as const };
+  return photo
+    ? { src: photo, placeholder: "blur" as const }
+    : { src: path, placeholder: "empty" as const };
 }

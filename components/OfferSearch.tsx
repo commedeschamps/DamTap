@@ -6,7 +6,13 @@ import Image from "next/image";
 import { Command } from "cmdk";
 import * as Popover from "@radix-ui/react-popover";
 import { ArrowUpLeft, History, Search, Store, X } from "lucide-react";
-import { forwardRef, useEffect, useRef, useState, type ComponentPropsWithoutRef } from "react";
+import {
+  forwardRef,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentPropsWithoutRef,
+} from "react";
 import type { Coordinates } from "@/features/catalogue/model/filters";
 import { useSuggestions } from "@/features/catalogue/api/useSuggestions";
 import { formatPrice } from "@/features/offers/model/price";
@@ -22,13 +28,25 @@ type Props = {
 };
 
 // cmdk supplies the role and control IDs; the popover supplies its expanded state.
-const SearchInput = forwardRef<HTMLInputElement, ComponentPropsWithoutRef<"input">>(
-  function SearchInput(props, ref) {
-    return <input {...props} ref={ref} />;
-  },
-);
+const SearchInput = forwardRef<
+  HTMLInputElement,
+  ComponentPropsWithoutRef<"input">
+>(function SearchInput(props, ref) {
+  return (
+    <input
+      {...props}
+      ref={ref}
+    />
+  );
+});
 
-export default function OfferSearch({ params, origin, query, hasFilters, onSearch }: Props) {
+export default function OfferSearch({
+  params,
+  origin,
+  query,
+  hasFilters,
+  onSearch,
+}: Props) {
   const [open, setOpen] = useState(false);
   const { history, remember, clear } = useSearchHistory();
   const [draft, setDraft] = useState({ source: query, value: query });
@@ -39,7 +57,8 @@ export default function OfferSearch({ params, origin, query, hasFilters, onSearc
 
   useEffect(() => {
     function keyboard(event: KeyboardEvent) {
-      if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey)) return;
+      if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey))
+        return;
       if (document.querySelector('[role="dialog"][data-state="open"]')) return;
       event.preventDefault();
       input.current?.focus();
@@ -60,7 +79,10 @@ export default function OfferSearch({ params, origin, query, hasFilters, onSearc
   const response = useSuggestions(params, origin, open ? value.trim() : "");
   const suggestions = response?.items ?? [];
   const venues = [...new Set(suggestions.map((offer) => offer.venue))]
-    .filter((venue) => normalized && venue.toLocaleLowerCase("ru").includes(normalized))
+    .filter(
+      (venue) =>
+        normalized && venue.toLocaleLowerCase("ru").includes(normalized),
+    )
     .slice(0, 3);
 
   return (
@@ -71,7 +93,10 @@ export default function OfferSearch({ params, origin, query, hasFilters, onSearc
       vimBindings={false}
       className="offer-search"
     >
-      <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Root
+        open={open}
+        onOpenChange={setOpen}
+      >
         <Popover.Anchor asChild>
           <form
             ref={anchor}
@@ -86,7 +111,10 @@ export default function OfferSearch({ params, origin, query, hasFilters, onSearc
               select(value.trim());
             }}
           >
-            <Search size={22} aria-hidden="true" />
+            <Search
+              size={22}
+              aria-hidden="true"
+            />
             <Command.Input
               asChild
               ref={input}
@@ -98,16 +126,24 @@ export default function OfferSearch({ params, origin, query, hasFilters, onSearc
               onFocus={() => setOpen(true)}
               onClick={() => setOpen(true)}
               onKeyDown={(event) => {
-                if (event.key === "Home" || event.key === "End") event.stopPropagation();
+                if (event.key === "Home" || event.key === "End")
+                  event.stopPropagation();
                 if (event.key === "Escape") {
                   event.preventDefault();
                   setOpen(false);
                 }
-                if ((event.key === "ArrowDown" || event.key === "ArrowUp") && !open) {
+                if (
+                  (event.key === "ArrowDown" || event.key === "ArrowUp") &&
+                  !open
+                ) {
                   event.preventDefault();
                   setOpen(true);
                 }
-                if (event.key === "Enter" && !open && !event.nativeEvent.isComposing) {
+                if (
+                  event.key === "Enter" &&
+                  !open &&
+                  !event.nativeEvent.isComposing
+                ) {
                   event.preventDefault();
                   select(value.trim());
                 }
@@ -140,7 +176,10 @@ export default function OfferSearch({ params, origin, query, hasFilters, onSearc
                 ⌘ / Ctrl K
               </kbd>
             )}
-            <button className={buttonClass("primary", "min-w-26 phone:min-w-0")} type="submit">
+            <button
+              className={buttonClass("primary", "min-w-26 phone:min-w-0")}
+              type="submit"
+            >
               Найти
             </button>
           </form>
@@ -155,18 +194,27 @@ export default function OfferSearch({ params, origin, query, hasFilters, onSearc
             onOpenAutoFocus={(event) => event.preventDefault()}
             onCloseAutoFocus={(event) => event.preventDefault()}
             onInteractOutside={(event) => {
-              if (event.target instanceof Node && anchor.current?.contains(event.target))
+              if (
+                event.target instanceof Node &&
+                anchor.current?.contains(event.target)
+              )
                 event.preventDefault();
             }}
             aria-label="Подсказки поиска"
           >
-            <Command.List className={`command-results ${styles.commandResults}`} label="Подсказки поиска">
+            <Command.List
+              className={`command-results ${styles.commandResults}`}
+              label="Подсказки поиска"
+            >
               <Command.Item
                 value="search-query"
                 onSelect={() => select(value.trim())}
                 className={`command-search-all text-label ${styles.commandSearchAll}`}
               >
-                <Search size={18} aria-hidden="true" />
+                <Search
+                  size={18}
+                  aria-hidden="true"
+                />
                 <span>
                   {normalized
                     ? `Искать «${value.trim()}»`
@@ -174,7 +222,10 @@ export default function OfferSearch({ params, origin, query, hasFilters, onSearc
                       ? "Показать предложения с этими фильтрами"
                       : "Показать все предложения"}
                 </span>
-                <ArrowUpLeft size={16} aria-hidden="true" />
+                <ArrowUpLeft
+                  size={16}
+                  aria-hidden="true"
+                />
               </Command.Item>
               {!normalized && history.length > 0 && (
                 <Command.Group heading="Недавние запросы">
@@ -185,15 +236,24 @@ export default function OfferSearch({ params, origin, query, hasFilters, onSearc
                       onSelect={() => select(query)}
                       className={`command-recent ${styles.commandRecent}`}
                     >
-                      <History size={18} aria-hidden="true" />
+                      <History
+                        size={18}
+                        aria-hidden="true"
+                      />
                       <span>{query}</span>
-                      <ArrowUpLeft size={16} aria-hidden="true" />
+                      <ArrowUpLeft
+                        size={16}
+                        aria-hidden="true"
+                      />
                     </Command.Item>
                   ))}
                 </Command.Group>
               )}
               {response?.status && (
-                <p role="status" className="p-3 text-label text-muted-readable">
+                <p
+                  role="status"
+                  className="p-3 text-label text-muted-readable"
+                >
                   {response.status}
                 </p>
               )}
@@ -207,7 +267,11 @@ export default function OfferSearch({ params, origin, query, hasFilters, onSearc
               {suggestions.length > 0 && (
                 <Command.Group
                   heading={
-                    hasFilters ? "Подходят под ваши фильтры" : normalized ? "Блюда" : "Можно попробовать"
+                    hasFilters
+                      ? "Подходят под ваши фильтры"
+                      : normalized
+                        ? "Блюда"
+                        : "Можно попробовать"
                   }
                 >
                   {suggestions.map((offer) => (
@@ -217,7 +281,12 @@ export default function OfferSearch({ params, origin, query, hasFilters, onSearc
                       onSelect={() => select(offer.title)}
                       className={`command-offer ${styles.commandOffer}`}
                     >
-                      <Image {...offerImageProps(offer.image)} alt="" width={48} height={48} />
+                      <Image
+                        {...offerImageProps(offer.image)}
+                        alt=""
+                        width={48}
+                        height={48}
+                      />
                       <span>
                         <strong>{offer.title}</strong>
                         <small>{offer.venue}</small>
@@ -236,9 +305,15 @@ export default function OfferSearch({ params, origin, query, hasFilters, onSearc
                       onSelect={() => select(venue)}
                       className={`command-venue text-label ${styles.commandVenue}`}
                     >
-                      <Store size={18} aria-hidden="true" />
+                      <Store
+                        size={18}
+                        aria-hidden="true"
+                      />
                       <span>{venue}</span>
-                      <ArrowUpLeft size={16} aria-hidden="true" />
+                      <ArrowUpLeft
+                        size={16}
+                        aria-hidden="true"
+                      />
                     </Command.Item>
                   ))}
                 </Command.Group>

@@ -56,7 +56,11 @@ export default function OfferCard({
           <OfferImage
             key={offer.image}
             path={offer.image}
-            alt={offer.imageIsIllustration ? "Иллюстрация категории продуктов" : offer.title}
+            alt={
+              offer.imageIsIllustration
+                ? "Иллюстрация категории продуктов"
+                : offer.title
+            }
             fill
             sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 1199px) 40vw, 380px"
           />
@@ -73,7 +77,9 @@ export default function OfferCard({
       </div>
       <div
         className={
-          catalogue ? "offer-body contents [&>*]:mx-3.5" : "offer-body flex min-w-0 flex-1 flex-col p-4"
+          catalogue
+            ? "offer-body contents [&>*]:mx-3.5"
+            : "offer-body flex min-w-0 flex-1 flex-col p-4"
         }
       >
         <h3
@@ -91,7 +97,11 @@ export default function OfferCard({
             {offer.title}
           </Link>
         </h3>
-        <div className={catalogue ? "card-price-row my-1" : "card-price-row mt-2 mb-3"}>
+        <div
+          className={
+            catalogue ? "card-price-row my-1" : "card-price-row mt-2 mb-3"
+          }
+        >
           <div className="prices flex flex-wrap items-baseline gap-2 tabular-nums">
             <strong
               className={`text-price leading-[1.2] tracking-tight whitespace-nowrap ${catalogue ? "font-extrabold text-primary" : "font-bold text-primary-dark"}`}
@@ -111,17 +121,29 @@ export default function OfferCard({
           className={`venue leading-(--leading-meta) wrap-anywhere text-muted-readable ${catalogue ? "text-caption font-medium" : "text-label"}`}
         >
           {catalogue && (
-            <Store aria-hidden="true" size={14} className="mr-1.5 inline-block align-[-2px] text-text" />
+            <Store
+              aria-hidden="true"
+              size={14}
+              className="mr-1.5 inline-block align-[-2px] text-text"
+            />
           )}
-          {offer.venue} · <span className="card-location">{offer.district}</span>
+          {offer.venue} ·{" "}
+          <span className="card-location">{offer.district}</span>
           {offer.userDistanceKm !== undefined && (
-            <span className="card-distance"> · {distance.format(offer.userDistanceKm)} км</span>
+            <span className="card-distance">
+              {" "}
+              · {distance.format(offer.userDistanceKm)} км
+            </span>
           )}
         </p>
         <p
           className={`card-pickup flex items-start leading-(--leading-meta) font-semibold text-success ${catalogue ? "mt-1 mb-2 gap-1.5 text-meta" : "mt-3 mb-4 gap-2 text-label"}`}
         >
-          <Clock3 className="mt-[3px] shrink-0" size={catalogue ? 14 : 16} aria-hidden="true" />
+          <Clock3
+            className="mt-[3px] shrink-0"
+            size={catalogue ? 14 : 16}
+            aria-hidden="true"
+          />
           {offer.quantityLeft > 0 ? pickup : "Порции закончились"}
         </p>
         <div
@@ -141,7 +163,11 @@ export default function OfferCard({
             onClick={(event) => rememberOfferNavigation(offer.id, event)}
           >
             Подробнее
-            <ArrowUpRight className="shrink-0" size={16} aria-hidden="true" />
+            <ArrowUpRight
+              className="shrink-0"
+              size={16}
+              aria-hidden="true"
+            />
           </Link>
         </div>
       </div>

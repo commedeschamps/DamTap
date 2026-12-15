@@ -1,12 +1,22 @@
 import type { ReactNode } from "react";
 
-export const loadingPage = "page-container route-loading grid min-h-[60vh] place-items-center";
+export const loadingPage =
+  "page-container route-loading grid min-h-[60vh] place-items-center";
 export const statusPage = "page-container min-h-[65dvh] py-(--section-space)";
 export const statusDescription = "mt-4 max-w-[60ch] text-muted-readable";
 
-export function StatusTitle({ id, children }: { id: string; children: ReactNode }) {
+export function StatusTitle({
+  id,
+  children,
+}: {
+  id: string;
+  children: ReactNode;
+}) {
   return (
-    <h1 id={id} className="text-page leading-(--leading-heading) tracking-tight">
+    <h1
+      id={id}
+      className="text-page leading-(--leading-heading) tracking-tight"
+    >
       {children}
     </h1>
   );

@@ -12,21 +12,37 @@ import { navigationSpring } from "@/lib/motion";
 import { Heart, Info, MapPin, Menu, Search, Utensils, X } from "lucide-react";
 import Logo from "./Logo";
 
-type Props = { onFavorites: () => void; favoritesOnly: boolean; favoriteCount: number };
+type Props = {
+  onFavorites: () => void;
+  favoritesOnly: boolean;
+  favoriteCount: number;
+};
 
 const mobileItem =
   "relative isolate flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 bg-transparent p-1 text-caption leading-tight font-semibold text-muted-readable aria-[current]:text-primary-dark focus-visible:outline-offset-[-3px]";
-const indicator = "mobile-nav-indicator absolute inset-0 -z-1 rounded-small bg-green-soft";
+const indicator =
+  "mobile-nav-indicator absolute inset-0 -z-1 rounded-small bg-green-soft";
 
-export default function Header({ onFavorites, favoritesOnly, favoriteCount }: Props) {
+export default function Header({
+  onFavorites,
+  favoritesOnly,
+  favoriteCount,
+}: Props) {
   const pathname = usePathname();
   const isCatalogue = pathname === "/offers" || pathname.startsWith("/offers/");
   const [menuOpen, setMenuOpen] = useState(false);
-  const mobileActive = isCatalogue ? (favoritesOnly ? "favorites" : "offers") : "home";
+  const mobileActive = isCatalogue
+    ? favoritesOnly
+      ? "favorites"
+      : "offers"
+    : "home";
 
   return (
     <>
-      <a className="fixed -top-24 left-4 z-100 rounded-button bg-white p-3 focus:top-3" href="#main">
+      <a
+        className="fixed -top-24 left-4 z-100 rounded-button bg-white p-3 focus:top-3"
+        href="#main"
+      >
         Перейти к содержимому
       </a>
       <header className="site-header sticky top-0 z-30 border-b border-border bg-white">
@@ -42,19 +58,29 @@ export default function Header({ onFavorites, favoritesOnly, favoriteCount }: Pr
             className={`desktop-menu flex items-center gap-1 text-label font-semibold compact:hidden ${styles.desktopMenu}`}
             aria-label="Основная навигация"
           >
-            <Link href="/offers" aria-current={isCatalogue && !favoritesOnly ? "page" : undefined}>
+            <Link
+              href="/offers"
+              aria-current={isCatalogue && !favoritesOnly ? "page" : undefined}
+            >
               Предложения
             </Link>
             <Link href="/#how-it-works">Как это работает</Link>
             <Link href="/#business">Для заведений</Link>
             <Link href="/#about">О DamTap</Link>
           </nav>
-          <Popover.Root open={menuOpen} onOpenChange={setMenuOpen}>
+          <Popover.Root
+            open={menuOpen}
+            onOpenChange={setMenuOpen}
+          >
             <Popover.Trigger
               className={`tablet-menu-trigger ${styles.tabletMenuTrigger} ${iconButton}`}
               aria-label="Меню навигации"
             >
-              {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+              {menuOpen ? (
+                <X aria-hidden="true" />
+              ) : (
+                <Menu aria-hidden="true" />
+              )}
             </Popover.Trigger>
             <Popover.Portal>
               <Popover.Content
@@ -66,18 +92,29 @@ export default function Header({ onFavorites, favoritesOnly, favoriteCount }: Pr
                 <nav aria-label="Навигация на планшете">
                   <Link
                     href="/offers"
-                    aria-current={isCatalogue && !favoritesOnly ? "page" : undefined}
+                    aria-current={
+                      isCatalogue && !favoritesOnly ? "page" : undefined
+                    }
                     onClick={() => setMenuOpen(false)}
                   >
                     Предложения
                   </Link>
-                  <Link href="/#how-it-works" onClick={() => setMenuOpen(false)}>
+                  <Link
+                    href="/#how-it-works"
+                    onClick={() => setMenuOpen(false)}
+                  >
                     Как это работает
                   </Link>
-                  <Link href="/#business" onClick={() => setMenuOpen(false)}>
+                  <Link
+                    href="/#business"
+                    onClick={() => setMenuOpen(false)}
+                  >
                     Для заведений
                   </Link>
-                  <Link href="/#about" onClick={() => setMenuOpen(false)}>
+                  <Link
+                    href="/#about"
+                    onClick={() => setMenuOpen(false)}
+                  >
                     О DamTap
                   </Link>
                 </nav>
@@ -85,7 +122,10 @@ export default function Header({ onFavorites, favoritesOnly, favoriteCount }: Pr
             </Popover.Portal>
           </Popover.Root>
           <span className="header-city ml-auto inline-flex items-center gap-2 text-label font-semibold whitespace-nowrap text-primary-dark compact:ml-0 phone:gap-1 phone:text-meta">
-            <MapPin size={18} aria-hidden="true" />
+            <MapPin
+              size={18}
+              aria-hidden="true"
+            />
             Астана
           </span>
           <div className={`header-actions flex gap-1 ${styles.headerActions}`}>
@@ -122,7 +162,10 @@ export default function Header({ onFavorites, favoritesOnly, favoriteCount }: Pr
               aria-label={`Избранное: ${favoriteCount}`}
               aria-pressed={favoritesOnly}
             >
-              <Heart aria-hidden="true" fill={favoritesOnly ? "currentColor" : "none"} />
+              <Heart
+                aria-hidden="true"
+                fill={favoritesOnly ? "currentColor" : "none"}
+              />
               {favoriteCount > 0 && (
                 <span className="favorite-count absolute top-0 right-0 rounded-pill bg-primary px-1 text-caption text-white">
                   {favoriteCount}
@@ -164,7 +207,10 @@ export default function Header({ onFavorites, favoritesOnly, favoriteCount }: Pr
               transition={navigationSpring}
             />
           )}
-          <Utensils size={23} aria-hidden="true" />
+          <Utensils
+            size={23}
+            aria-hidden="true"
+          />
           <span>Каталог</span>
         </Link>
         <button
@@ -181,7 +227,11 @@ export default function Header({ onFavorites, favoritesOnly, favoriteCount }: Pr
               transition={navigationSpring}
             />
           )}
-          <Heart size={23} aria-hidden="true" fill={favoritesOnly ? "currentColor" : "none"} />
+          <Heart
+            size={23}
+            aria-hidden="true"
+            fill={favoritesOnly ? "currentColor" : "none"}
+          />
           <span>Избранное</span>
           {favoriteCount > 0 && (
             <span
@@ -192,8 +242,14 @@ export default function Header({ onFavorites, favoritesOnly, favoriteCount }: Pr
             </span>
           )}
         </button>
-        <Link className={mobileItem} href="/#about">
-          <Info size={23} aria-hidden="true" />
+        <Link
+          className={mobileItem}
+          href="/#about"
+        >
+          <Info
+            size={23}
+            aria-hidden="true"
+          />
           <span>О DamTap</span>
         </Link>
       </nav>

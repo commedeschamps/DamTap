@@ -38,7 +38,10 @@ const next = spawn(
     "127.0.0.1",
   ],
   {
-    env: { ...process.env, BACKEND_URL: "http://127.0.0.1:" + api.address().port },
+    env: {
+      ...process.env,
+      BACKEND_URL: "http://127.0.0.1:" + api.address().port,
+    },
     stdio: "inherit",
   },
 );
@@ -57,7 +60,10 @@ try {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   for (const width of [1920, 1440, 1280, 1024, 768, 390, 360]) {
-    const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
+    const page = await browser.newPage({
+      viewport: { width, height: 900 },
+      reducedMotion: "reduce",
+    });
     hold = true;
     page.setDefaultTimeout(6000);
     await page.goto(origin, { waitUntil: "commit" });
@@ -68,16 +74,30 @@ try {
       ["error", "#api-error-title"],
     ]) {
       await page.locator(id).waitFor({ timeout: 8000 });
-      await page.waitForFunction(() => document.fonts.status === "loaded", undefined, { timeout: 4000 });
+      await page.waitForFunction(
+        () => document.fonts.status === "loaded",
+        undefined,
+        { timeout: 4000 },
+      );
       await page.evaluate(async () => {
-        await Promise.all([...document.querySelectorAll("header img")].map((image) => image.decode()));
+        await Promise.all(
+          [...document.querySelectorAll("header img")].map((image) =>
+            image.decode(),
+          ),
+        );
       });
       const file = state + "-" + width + ".png";
-      const image = await page.screenshot({ path: dir + "/" + run + "/" + file, animations: "disabled" });
+      const image = await page.screenshot({
+        path: dir + "/" + run + "/" + file,
+        animations: "disabled",
+      });
       hold = false;
       for (const response of pending) fail(response);
       pending.clear();
-      if (reference && !image.equals(await readFile(dir + "/" + reference + "/" + file))) {
+      if (
+        reference &&
+        !image.equals(await readFile(dir + "/" + reference + "/" + file))
+      ) {
         console.log("Review", file);
         process.exitCode = 1;
       }

@@ -19,18 +19,26 @@ export default function Footer() {
         >
           <Logo />
         </Link>
-        <p className="phone:col-span-full phone:row-start-2">Еда со скидкой. Больше вкуса, меньше отходов.</p>
+        <p className="phone:col-span-full phone:row-start-2">
+          Еда со скидкой. Больше вкуса, меньше отходов.
+        </p>
         <small className="text-caption phone:col-start-2 phone:row-start-1">
           © {new Date().getFullYear()} DamTap
         </small>
       </div>
-      <nav className={footerLinks} aria-label="Покупателям">
+      <nav
+        className={footerLinks}
+        aria-label="Покупателям"
+      >
         <h2 className={heading}>Покупателям</h2>
         <Link href="/offers">Смотреть предложения</Link>
         <Link href="/offers?favorites=true">Избранное</Link>
         <Link href="/#how-it-works">Как это работает</Link>
       </nav>
-      <nav className={footerLinks} aria-label="О сервисе">
+      <nav
+        className={footerLinks}
+        aria-label="О сервисе"
+      >
         <h2 className={heading}>О DamTap</h2>
         <Link href="/#business">Для заведений</Link>
       </nav>

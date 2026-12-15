@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState, type HTMLAttributes } from "react";
 
-export default function useCarousel(count: number, intervalMs: number, pauseOnAnyFocus = false) {
+export default function useCarousel(
+  count: number,
+  intervalMs: number,
+  pauseOnAnyFocus = false,
+) {
   const touch = useRef<{ x: number; y: number } | null>(null);
   const [slide, setSlide] = useState({ index: 0, direction: 0 });
   const [paused, setPaused] = useState(false);
@@ -12,7 +16,14 @@ export default function useCarousel(count: number, intervalMs: number, pauseOnAn
   const [hidden, setHidden] = useState(false);
   const [reduced, setReduced] = useState(true);
   const index = slide.index < count ? slide.index : 0;
-  const playing = count > 1 && !paused && !hovered && !focused && !touching && !hidden && !reduced;
+  const playing =
+    count > 1 &&
+    !paused &&
+    !hovered &&
+    !focused &&
+    !touching &&
+    !hidden &&
+    !reduced;
 
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -38,35 +49,58 @@ export default function useCarousel(count: number, intervalMs: number, pauseOnAn
   }, [playing, count, index, slide, intervalMs]);
 
   function select(target: number) {
-    setSlide({ index: (target + count) % count, direction: Math.sign(target - index) });
+    setSlide({
+      index: (target + count) % count,
+      direction: Math.sign(target - index),
+    });
   }
 
   const interactions: HTMLAttributes<HTMLElement> = {
-    onPointerEnter: event => { if (event.pointerType === "mouse") setHovered(true); },
+    onPointerEnter: (event) => {
+      if (event.pointerType === "mouse") setHovered(true);
+    },
     onPointerLeave: () => setHovered(false),
-    onFocus: event => setFocused(pauseOnAnyFocus || event.target.matches(":focus-visible")),
-    onBlur: event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); },
+    onFocus: (event) =>
+      setFocused(pauseOnAnyFocus || event.target.matches(":focus-visible")),
+    onBlur: (event) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+    },
   };
   const swipe: HTMLAttributes<HTMLElement> = {
-    onTouchStart: event => {
+    onTouchStart: (event) => {
       const point = event.touches[0];
-      touch.current = event.touches.length === 1 ? { x: point.clientX, y: point.clientY } : null;
+      touch.current =
+        event.touches.length === 1
+          ? { x: point.clientX, y: point.clientY }
+          : null;
       setTouching(true);
     },
-    onTouchCancel: () => { touch.current = null; setTouching(false); },
-    onTouchEnd: event => {
+    onTouchCancel: () => {
+      touch.current = null;
+      setTouching(false);
+    },
+    onTouchEnd: (event) => {
       setTouching(false);
       const start = touch.current;
       touch.current = null;
       if (!start || count < 2) return;
       const dx = event.changedTouches[0].clientX - start.x;
       const dy = event.changedTouches[0].clientY - start.y;
-      if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) select(index - Math.sign(dx));
+      if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy))
+        select(index - Math.sign(dx));
     },
   };
 
   return {
-    interactions, swipe, index, direction: slide.direction, playing, paused, reduced,
-    select, setFocused, toggle: () => setPaused(value => !value),
+    interactions,
+    swipe,
+    index,
+    direction: slide.direction,
+    playing,
+    paused,
+    reduced,
+    select,
+    setFocused,
+    toggle: () => setPaused((value) => !value),
   };
 }

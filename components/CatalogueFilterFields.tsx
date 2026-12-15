@@ -4,10 +4,17 @@ import styles from "./CatalogueFilterFields.module.css";
 import * as Slider from "@radix-ui/react-slider";
 import { Check, ChevronDown, LocateFixed } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
-import { PRICE_LIMIT, type CatalogueFilters } from "@/features/catalogue/model/filters";
+import {
+  PRICE_LIMIT,
+  type CatalogueFilters,
+} from "@/features/catalogue/model/filters";
 import { formatPrice } from "@/features/offers/model/price";
 
-import { priceScaleMaximum, readPriceDraft, type PriceDraft } from "@/features/catalogue/model/price-range";
+import {
+  priceScaleMaximum,
+  readPriceDraft,
+  type PriceDraft,
+} from "@/features/catalogue/model/price-range";
 
 const filterOption =
   "filter-option flex min-h-control cursor-pointer items-center gap-2 py-1 text-meta leading-(--leading-meta) has-checked:font-bold has-checked:text-primary-dark [&_span]:wrap-anywhere";
@@ -30,12 +37,23 @@ export function PriceFilterFields({
     setScale((previous) => priceScaleMaximum(next, previous));
     onChange(next);
   };
-  const sliderMin = Math.max(floor, Math.min(ceiling, Number.isFinite(min) ? min : floor));
-  const sliderMax = Math.max(sliderMin, Math.min(ceiling, Number.isFinite(max) ? max : ceiling));
+  const sliderMin = Math.max(
+    floor,
+    Math.min(ceiling, Number.isFinite(min) ? min : floor),
+  );
+  const sliderMax = Math.max(
+    sliderMin,
+    Math.min(ceiling, Number.isFinite(max) ? max : ceiling),
+  );
   return (
     <>
-      <div className={`price-inputs grid grid-cols-2 gap-2 ${styles.priceInputs}`}>
-        <label className="min-w-0 text-meta text-muted-readable" htmlFor={`${id}-min`}>
+      <div
+        className={`price-inputs grid grid-cols-2 gap-2 ${styles.priceInputs}`}
+      >
+        <label
+          className="min-w-0 text-meta text-muted-readable"
+          htmlFor={`${id}-min`}
+        >
           <span className="sr-only">От, ₸</span>
           <input
             className={inputField}
@@ -47,12 +65,17 @@ export function PriceFilterFields({
             step={1}
             placeholder="0"
             value={draft.lower}
-            onChange={(event) => change({ ...draft, lower: event.target.value })}
+            onChange={(event) =>
+              change({ ...draft, lower: event.target.value })
+            }
             aria-invalid={!!error}
             aria-describedby={error ? `${id}-error` : undefined}
           />
         </label>
-        <label className="min-w-0 text-meta text-muted-readable" htmlFor={`${id}-max`}>
+        <label
+          className="min-w-0 text-meta text-muted-readable"
+          htmlFor={`${id}-max`}
+        >
           <span className="sr-only">До, ₸</span>
           <input
             className={inputField}
@@ -64,7 +87,9 @@ export function PriceFilterFields({
             step={1}
             placeholder="Без лимита"
             value={draft.upper}
-            onChange={(event) => change({ ...draft, upper: event.target.value })}
+            onChange={(event) =>
+              change({ ...draft, upper: event.target.value })
+            }
             aria-invalid={!!error}
             aria-describedby={error ? `${id}-error` : undefined}
           />
@@ -81,13 +106,27 @@ export function PriceFilterFields({
         onValueChange={([lower, upper]) => {
           if (lower === undefined || upper === undefined) return;
           change({
-            lower: lower === sliderMin ? draft.lower : lower === floor ? "" : String(lower),
-            upper: upper === sliderMax ? draft.upper : upper === ceiling ? "" : String(upper),
+            lower:
+              lower === sliderMin
+                ? draft.lower
+                : lower === floor
+                  ? ""
+                  : String(lower),
+            upper:
+              upper === sliderMax
+                ? draft.upper
+                : upper === ceiling
+                  ? ""
+                  : String(upper),
           });
         }}
       >
-        <Slider.Track className={`price-slider-track ${styles.priceSliderTrack}`}>
-          <Slider.Range className={`price-slider-range ${styles.priceSliderRange}`} />
+        <Slider.Track
+          className={`price-slider-track ${styles.priceSliderTrack}`}
+        >
+          <Slider.Range
+            className={`price-slider-range ${styles.priceSliderRange}`}
+          />
         </Slider.Track>
         <Slider.Thumb
           className={`price-slider-thumb ${styles.priceSliderThumb}`}
@@ -97,7 +136,9 @@ export function PriceFilterFields({
         <Slider.Thumb
           className={`price-slider-thumb ${styles.priceSliderThumb}`}
           aria-label="Максимальная цена"
-          aria-valuetext={draft.upper === "" ? "Без ограничения" : formatPrice(sliderMax)}
+          aria-valuetext={
+            draft.upper === "" ? "Без ограничения" : formatPrice(sliderMax)
+          }
         />
       </Slider.Root>
 
@@ -109,14 +150,21 @@ export function PriceFilterFields({
             aria-pressed={max === limit}
             className="min-h-10 rounded-small border border-border bg-surface text-caption font-semibold whitespace-nowrap shadow-search hover:border-primary aria-pressed:border-primary aria-pressed:bg-green-soft"
             onClick={() =>
-              change({ lower: min > limit ? "" : draft.lower, upper: max === limit ? "" : String(limit) })
+              change({
+                lower: min > limit ? "" : draft.lower,
+                upper: max === limit ? "" : String(limit),
+              })
             }
           >
             до {formatPrice(limit)}
           </button>
         ))}
       </div>
-      <p className="price-error text-meta text-error empty:hidden" id={`${id}-error`} role="status">
+      <p
+        className="price-error text-meta text-error empty:hidden"
+        id={`${id}-error`}
+        role="status"
+      >
         {error}
       </p>
     </>
@@ -138,10 +186,15 @@ function FilterSelect({
   const id = useId();
   return (
     <div className="filter-select grid min-w-0 gap-1 text-meta text-muted-readable">
-      <label className={label === "Район" ? "sr-only" : undefined} htmlFor={id}>
+      <label
+        className={label === "Район" ? "sr-only" : undefined}
+        htmlFor={id}
+      >
         {label}
       </label>
-      <span className={`native-select grid min-w-0 items-center ${styles.nativeSelect}`}>
+      <span
+        className={`native-select grid min-w-0 items-center ${styles.nativeSelect}`}
+      >
         <select
           className={inputField}
           id={id}
@@ -154,7 +207,10 @@ function FilterSelect({
         >
           {children}
         </select>
-        <ChevronDown aria-hidden="true" size={16} />
+        <ChevronDown
+          aria-hidden="true"
+          size={16}
+        />
       </span>
     </div>
   );
@@ -170,12 +226,21 @@ export function DistrictFilterFields({
   onChange: (value: string) => void;
 }) {
   return (
-    <FilterSelect label="Район" value={value} onChange={onChange}>
-      {["", ...new Set([...districts, ...(value ? [value] : [])])].map((district) => (
-        <option key={district} value={district}>
-          {district || "Все районы"}
-        </option>
-      ))}
+    <FilterSelect
+      label="Район"
+      value={value}
+      onChange={onChange}
+    >
+      {["", ...new Set([...districts, ...(value ? [value] : [])])].map(
+        (district) => (
+          <option
+            key={district}
+            value={district}
+          >
+            {district || "Все районы"}
+          </option>
+        ),
+      )}
     </FilterSelect>
   );
 }
@@ -221,9 +286,17 @@ export function NearbyFilterFields({
         disabled={nearby.pending}
         onClick={toggle}
       >
-        <LocateFixed size={18} aria-hidden="true" />
+        <LocateFixed
+          size={18}
+          aria-hidden="true"
+        />
         Рядом со мной
-        {active && <Check size={18} aria-hidden="true" />}
+        {active && (
+          <Check
+            size={18}
+            aria-hidden="true"
+          />
+        )}
       </button>
       <p
         className={`nearby-status mt-2 text-meta text-muted-readable empty:hidden ${styles.nearbyStatus}`}
@@ -238,9 +311,17 @@ export function NearbyFilterFields({
               : "Примените фильтры, чтобы отключить поиск рядом."
             : ""}
       </p>
-      {selected && <RadiusControl radius={filters.radius} onChange={(radius) => onChange({ radius })} />}
+      {selected && (
+        <RadiusControl
+          radius={filters.radius}
+          onChange={(radius) => onChange({ radius })}
+        />
+      )}
       {nearby.error && (
-        <p className="location-error max-w-[65ch]" role="alert">
+        <p
+          className="location-error max-w-[65ch]"
+          role="alert"
+        >
           {nearby.error}
         </p>
       )}
@@ -277,11 +358,24 @@ export function PickupFilterFields({
     </>
   );
 }
-export function RadiusControl({ radius, onChange }: { radius: number; onChange: (radius: number) => void }) {
+export function RadiusControl({
+  radius,
+  onChange,
+}: {
+  radius: number;
+  onChange: (radius: number) => void;
+}) {
   return (
-    <FilterSelect label="Радиус поиска" value={radius} onChange={(value) => onChange(Number(value))}>
+    <FilterSelect
+      label="Радиус поиска"
+      value={radius}
+      onChange={(value) => onChange(Number(value))}
+    >
       {[1, 3, 5].map((value) => (
-        <option key={value} value={value}>
+        <option
+          key={value}
+          value={value}
+        >
           {value} км
         </option>
       ))}

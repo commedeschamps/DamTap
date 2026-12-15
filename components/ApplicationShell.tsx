@@ -9,16 +9,38 @@ function Navigation() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [favorites] = useFavorites([]);
-  const favoritesOnly = pathname === "/offers" && searchParams.get("favorites") === "true";
+  const favoritesOnly =
+    pathname === "/offers" && searchParams.get("favorites") === "true";
   function openFavorites() {
-    const params = new URLSearchParams(pathname === "/offers" ? searchParams.toString() : "");
-    if (favoritesOnly) params.delete("favorites"); else params.set("favorites", "true");
+    const params = new URLSearchParams(
+      pathname === "/offers" ? searchParams.toString() : "",
+    );
+    if (favoritesOnly) params.delete("favorites");
+    else params.set("favorites", "true");
     params.delete("page");
     router.push(`/offers${params.size ? `?${params}` : ""}`);
   }
-  return <Header onFavorites={openFavorites} favoritesOnly={favoritesOnly} favoriteCount={favorites.length} />;
+  return (
+    <Header
+      onFavorites={openFavorites}
+      favoritesOnly={favoritesOnly}
+      favoriteCount={favorites.length}
+    />
+  );
 }
 
-export default function ApplicationShell({ children }: { children: React.ReactNode }) {
-  return <><Suspense><Navigation /></Suspense>{children}<Footer /></>;
+export default function ApplicationShell({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <>
+      <Suspense>
+        <Navigation />
+      </Suspense>
+      {children}
+      <Footer />
+    </>
+  );
 }

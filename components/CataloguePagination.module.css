@@ -1,5 +1,18 @@
-.pageControls button:hover:enabled { border-color: var(--action); background: var(--secondary-action); }
-.pageControls button[aria-current="page"], .pageControls button[aria-current="page"]:hover {
-  background: var(--action); border-color: var(--action); color: var(--color-surface); font-weight: var(--weight-display); cursor: default;
+.pageControls button:hover:enabled {
+  border-color: var(--action);
+  background: var(--secondary-action);
 }
-.pageControls button:disabled { background: var(--color-disabled); border-color: var(--color-border); color: var(--color-muted-readable); opacity: 1; }
+.pageControls button[aria-current="page"],
+.pageControls button[aria-current="page"]:hover {
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--color-surface);
+  font-weight: var(--weight-display);
+  cursor: default;
+}
+.pageControls button:disabled {
+  background: var(--color-disabled);
+  border-color: var(--color-border);
+  color: var(--color-muted-readable);
+  opacity: 1;
+}

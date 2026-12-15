@@ -6,7 +6,10 @@ import { buttonClass, iconButton, textLink } from "@/components/ui/actions";
 import { Drawer } from "vaul";
 import { SlidersHorizontal, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { PRICE_LIMIT, type CatalogueFilters } from "@/features/catalogue/model/filters";
+import {
+  PRICE_LIMIT,
+  type CatalogueFilters,
+} from "@/features/catalogue/model/filters";
 import {
   DistrictFilterFields,
   PickupFilterFields,
@@ -15,7 +18,10 @@ import {
   type NearbyState,
 } from "./CatalogueFilterFields";
 
-import { priceDraft, readPriceDraft } from "@/features/catalogue/model/price-range";
+import {
+  priceDraft,
+  readPriceDraft,
+} from "@/features/catalogue/model/price-range";
 
 type Props = {
   filters: CatalogueFilters;
@@ -42,8 +48,10 @@ function FilterForm({
   const [draft, setDraft] = useState(filters);
   const [price, setPrice] = useState(() => priceDraft(filters));
   const values = readPriceDraft(price);
-  const update = (value: Partial<CatalogueFilters>) => setDraft((previous) => ({ ...previous, ...value }));
-  const blocked = !!values.error || nearby.pending || (draft.nearby && !nearby.ready);
+  const update = (value: Partial<CatalogueFilters>) =>
+    setDraft((previous) => ({ ...previous, ...value }));
+  const blocked =
+    !!values.error || nearby.pending || (draft.nearby && !nearby.ready);
   function resetDraft() {
     setDraft({
       ...filters,
@@ -87,10 +95,18 @@ function FilterForm({
             className="flex items-center gap-2 text-value font-extrabold tracking-normal"
             id="catalogue-filters-title"
           >
-            <SlidersHorizontal size={20} aria-hidden="true" className="text-primary-dark" />
+            <SlidersHorizontal
+              size={20}
+              aria-hidden="true"
+              className="text-primary-dark"
+            />
             Фильтры
           </h2>
-          {(activeCount > 0 || dirty || filters.sort !== "recommended" || nearby.pending || nearby.error) && (
+          {(activeCount > 0 ||
+            dirty ||
+            filters.sort !== "recommended" ||
+            nearby.pending ||
+            nearby.error) && (
             <button
               type="button"
               className={textLink}
@@ -113,7 +129,11 @@ function FilterForm({
       >
         <fieldset>
           <legend>Цена, ₸</legend>
-          <PriceFilterFields draft={price} onChange={setPrice} bounds={bounds} />
+          <PriceFilterFields
+            draft={price}
+            onChange={setPrice}
+            bounds={bounds}
+          />
         </fieldset>
         <fieldset>
           <legend>Местоположение</legend>
@@ -131,7 +151,10 @@ function FilterForm({
         </fieldset>
         <fieldset>
           <legend>Самовывоз</legend>
-          <PickupFilterFields filters={draft} onChange={update} />
+          <PickupFilterFields
+            filters={draft}
+            onChange={update}
+          />
         </fieldset>
       </div>
       <div
@@ -142,11 +165,19 @@ function FilterForm({
         }
       >
         {close && (
-          <button type="button" className={textLink} onClick={resetDraft}>
+          <button
+            type="button"
+            className={textLink}
+            onClick={resetDraft}
+          >
             Сбросить
           </button>
         )}
-        <button type="submit" className={buttonClass()} disabled={blocked}>
+        <button
+          type="submit"
+          className={buttonClass()}
+          disabled={blocked}
+        >
           {close ? "Применить фильтры" : "Применить"}
         </button>
       </div>
@@ -172,7 +203,10 @@ function MobileFilters(props: Props) {
       <Drawer.Trigger
         className={`catalogue-filter-button mobile-filter-trigger inline-flex min-h-control max-w-full flex-none items-center justify-center gap-2 text-left font-semibold hover:bg-green-soft data-[state=open]:bg-green-soft [&>svg]:shrink-0 ${field}`}
       >
-        <SlidersHorizontal size={18} aria-hidden="true" />
+        <SlidersHorizontal
+          size={18}
+          aria-hidden="true"
+        />
         Фильтры
         {activeCount > 0 && (
           <span className="filter-count phone:min-w-6 phone:text-center phone:text-primary-dark phone:tabular-nums">
@@ -187,15 +221,27 @@ function MobileFilters(props: Props) {
           aria-describedby={undefined}
         >
           <div className="drawer-handle-area flex min-h-7 shrink-0 items-center justify-center pt-2">
-            <Drawer.Handle className="drawer-handle" aria-label="Потяните вниз, чтобы закрыть фильтры" />
+            <Drawer.Handle
+              className="drawer-handle"
+              aria-label="Потяните вниз, чтобы закрыть фильтры"
+            />
           </div>
           <div className="drawer-heading flex shrink-0 items-center justify-between px-6">
             <Drawer.Title className="text-dialog">Фильтры</Drawer.Title>
-            <Drawer.Close className={iconButton} aria-label="Закрыть фильтры">
-              <X size={20} aria-hidden="true" />
+            <Drawer.Close
+              className={iconButton}
+              aria-label="Закрыть фильтры"
+            >
+              <X
+                size={20}
+                aria-hidden="true"
+              />
             </Drawer.Close>
           </div>
-          <FilterForm {...props} close={() => setOpen(false)} />
+          <FilterForm
+            {...props}
+            close={() => setOpen(false)}
+          />
         </Drawer.Content>
       </Drawer.Portal>
     </Drawer.Root>
@@ -209,7 +255,10 @@ export default function CatalogueFilters(props: Props) {
         className="catalogue-sidebar sticky top-[calc(var(--header-height)+1rem)] max-h-[calc(100dvh-var(--header-height)-2rem)] min-w-0 [scrollbar-width:thin] self-start overflow-y-auto rounded-card border border-border bg-surface px-4 pt-[11px] pb-4 shadow-search compact:hidden"
         aria-labelledby="catalogue-filters-title"
       >
-        <FilterForm key={JSON.stringify(filters)} {...props} />
+        <FilterForm
+          key={JSON.stringify(filters)}
+          {...props}
+        />
       </aside>
       <div
         className={`mobile-filter-controls hidden min-w-0 justify-between gap-2 compact:flex ${styles.mobileFilterControls}`}

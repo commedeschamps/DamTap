@@ -39,13 +39,19 @@ export default function CatalogueCategories({
   const rail = useRef<HTMLElement>(null);
   useEffect(() => {
     const element = rail.current;
-    const active = element?.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+    const active = element?.querySelector<HTMLButtonElement>(
+      '[aria-pressed="true"]',
+    );
     if (!element || !active) return;
     const bounds = element.getBoundingClientRect();
     const item = active.getBoundingClientRect();
     if (item.left < bounds.left || item.right > bounds.right) {
       element.scrollTo({
-        left: element.scrollLeft + item.left - bounds.left - (element.clientWidth - item.width) / 2,
+        left:
+          element.scrollLeft +
+          item.left -
+          bounds.left -
+          (element.clientWidth - item.width) / 2,
         behavior: "instant",
       });
     }
@@ -72,7 +78,10 @@ export default function CatalogueCategories({
           aria-pressed={selected === id}
           onClick={() => onSelect(id)}
         >
-          <Icon size={21} aria-hidden="true" />
+          <Icon
+            size={21}
+            aria-hidden="true"
+          />
           {label}
         </button>
       ))}

@@ -6,7 +6,11 @@ import * as Select from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import type { ReactNode } from "react";
 
-type Option<Value extends string> = { value: Value; label: string; description?: string };
+type Option<Value extends string> = {
+  value: Value;
+  label: string;
+  description?: string;
+};
 type Props<Value extends string> = {
   value: Value;
   onValueChange: (value: Value) => void;
@@ -34,7 +38,9 @@ export default function SelectControl<Value extends string>({
     <Select.Root
       value={value || emptyValue}
       onValueChange={(next) => {
-        const option = options.find((option) => (option.value || emptyValue) === next);
+        const option = options.find(
+          (option) => (option.value || emptyValue) === next,
+        );
         if (option) onValueChange(option.value);
       }}
     >
@@ -44,7 +50,10 @@ export default function SelectControl<Value extends string>({
         aria-label={triggerLabel ?? label}
       >
         {icon && (
-          <span className="select-leading-icon inline-flex shrink-0 text-primary" aria-hidden="true">
+          <span
+            className="select-leading-icon inline-flex shrink-0 text-primary"
+            aria-hidden="true"
+          >
             {icon}
           </span>
         )}
@@ -52,7 +61,10 @@ export default function SelectControl<Value extends string>({
           <Select.Value>{selected?.label ?? label}</Select.Value>
         </span>
         <Select.Icon className={`select-chevron ${styles.selectChevron}`}>
-          <ChevronDown size={16} aria-hidden="true" />
+          <ChevronDown
+            size={16}
+            aria-hidden="true"
+          />
         </Select.Icon>
       </Select.Trigger>
       <Select.Portal>
@@ -63,7 +75,10 @@ export default function SelectControl<Value extends string>({
           collisionPadding={12}
         >
           <Select.ScrollUpButton className="select-scroll flex h-7 items-center justify-center bg-white text-primary">
-            <ChevronUp size={16} aria-hidden="true" />
+            <ChevronUp
+              size={16}
+              aria-hidden="true"
+            />
           </Select.ScrollUpButton>
           <Select.Viewport className="select-viewport p-2">
             <Select.Group>
@@ -86,14 +101,20 @@ export default function SelectControl<Value extends string>({
                     )}
                   </span>
                   <Select.ItemIndicator className="select-check inline-flex shrink-0 text-primary">
-                    <Check size={16} aria-hidden="true" />
+                    <Check
+                      size={16}
+                      aria-hidden="true"
+                    />
                   </Select.ItemIndicator>
                 </Select.Item>
               ))}
             </Select.Group>
           </Select.Viewport>
           <Select.ScrollDownButton className="select-scroll flex h-7 items-center justify-center bg-white text-primary">
-            <ChevronDown size={16} aria-hidden="true" />
+            <ChevronDown
+              size={16}
+              aria-hidden="true"
+            />
           </Select.ScrollDownButton>
         </Select.Content>
       </Select.Portal>

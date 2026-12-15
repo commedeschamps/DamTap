@@ -13,14 +13,23 @@ const pageButton =
 
 const plural = new Intl.PluralRules("ru");
 
-export default function CataloguePagination({ page, size, totalElements, visible, onPage }: Props) {
+export default function CataloguePagination({
+  page,
+  size,
+  totalElements,
+  visible,
+  onPage,
+}: Props) {
   const count = Math.ceil(totalElements / size);
   if (count <= 1 || page >= count) return null;
   const start = page * size;
   const form = plural.select(totalElements);
   const noun = form === "one" ? "предложения" : "предложений";
   return (
-    <nav className="catalogue-pagination mt-5 text-center tabular-nums" aria-label="Страницы каталога">
+    <nav
+      className="catalogue-pagination mt-5 text-center tabular-nums"
+      aria-label="Страницы каталога"
+    >
       <div
         className={`page-controls flex flex-wrap items-center justify-center gap-1.5 ${styles.pageControls}`}
       >
@@ -30,11 +39,18 @@ export default function CataloguePagination({ page, size, totalElements, visible
           disabled={page === 0}
           onClick={() => onPage(page - 1)}
         >
-          <ChevronLeft size={18} aria-hidden="true" />
+          <ChevronLeft
+            size={18}
+            aria-hidden="true"
+          />
         </button>
         {pageSlots(page, count).map((slot, index) =>
           slot === "gap" ? (
-            <span className="min-w-5 text-muted-readable" key={`gap-${index}`} aria-hidden="true">
+            <span
+              className="min-w-5 text-muted-readable"
+              key={`gap-${index}`}
+              aria-hidden="true"
+            >
               …
             </span>
           ) : (
@@ -57,12 +73,18 @@ export default function CataloguePagination({ page, size, totalElements, visible
           disabled={page === count - 1}
           onClick={() => onPage(page + 1)}
         >
-          <ChevronRight size={18} aria-hidden="true" />
+          <ChevronRight
+            size={18}
+            aria-hidden="true"
+          />
         </button>
       </div>
       <p className="mt-2 text-meta text-muted-readable">
-        Показано {visible ? `${start + 1}–${Math.min(start + visible, totalElements)}` : 0} из {totalElements}{" "}
-        {noun}
+        Показано{" "}
+        {visible
+          ? `${start + 1}–${Math.min(start + visible, totalElements)}`
+          : 0}{" "}
+        из {totalElements} {noun}
       </p>
     </nav>
   );

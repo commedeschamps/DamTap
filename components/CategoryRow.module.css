@@ -1,5 +1,16 @@
-.category:focus-visible { outline-offset: -3px; }
-@media (min-width: 768px) and (max-width: 1023px) {
-  .categories { grid-auto-columns: minmax(224px, 1fr); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+.category:focus-visible {
+  outline-offset: -3px;
 }
-.category { transition: background var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out); }
+@media (min-width: 768px) and (max-width: 1023px) {
+  .categories {
+    grid-auto-columns: minmax(224px, 1fr);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+}
+.category {
+  transition:
+    background var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out);
+}

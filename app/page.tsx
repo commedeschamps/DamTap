@@ -8,7 +8,18 @@ export const dynamic = "force-dynamic";
 async function HomeData() {
   const page = await loadHomeCatalogue(getHomePage).catch(() => null);
   if (!page) return <ApiUnavailable />;
-  return <HomeExperience initialPage={page} initialNow={page.initialNow} />;
+  return (
+    <HomeExperience
+      initialPage={page}
+      initialNow={page.initialNow}
+    />
+  );
 }
 
-export default function Home() { return <Suspense fallback={<OffersLoading />}><HomeData /></Suspense>; }
+export default function Home() {
+  return (
+    <Suspense fallback={<OffersLoading />}>
+      <HomeData />
+    </Suspense>
+  );
+}

@@ -8,14 +8,19 @@ export default function useDataRefresh() {
   useEffect(() => {
     let last = Date.now();
     function refresh() {
-      if (document.visibilityState !== "visible" || Date.now() - last < 60_000) return;
+      if (document.visibilityState !== "visible" || Date.now() - last < 60_000)
+        return;
       last = Date.now();
       startTransition(() => router.refresh());
     }
     const timer = window.setInterval(refresh, 60_000);
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("focus", refresh);
-    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", refresh); window.removeEventListener("focus", refresh); };
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
   }, [router]);
   return pending;
 }

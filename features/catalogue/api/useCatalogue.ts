@@ -15,8 +15,15 @@ export default function useCatalogue(
 ) {
   const latitude = origin?.latitude,
     longitude = origin?.longitude;
-  const key = origin ? `${query}:${origin.latitude}:${origin.longitude}` : query;
-  const [state, setState] = useState({ query: initialQuery, data: initialPage, error: "", version: 0 });
+  const key = origin
+    ? `${query}:${origin.latitude}:${origin.longitude}`
+    : query;
+  const [state, setState] = useState({
+    query: initialQuery,
+    data: initialPage,
+    error: "",
+    version: 0,
+  });
   const [refresh, setRefresh] = useState(0);
   useEffect(() => {
     if (!enabled || (key === initialQuery && refresh === 0)) return;
@@ -26,10 +33,13 @@ export default function useCatalogue(
       fetchCataloguePage(
         params,
         controller.signal,
-        latitude === undefined || longitude === undefined ? null : { latitude, longitude },
+        latitude === undefined || longitude === undefined
+          ? null
+          : { latitude, longitude },
         query === null,
       );
-    const request = query === null ? loadHomeCatalogue(fetchPage) : fetchPage(query);
+    const request =
+      query === null ? loadHomeCatalogue(fetchPage) : fetchPage(query);
     void request.then(
       (data) => {
         if (active) setState({ query: key, data, error: "", version: refresh });
@@ -40,7 +50,10 @@ export default function useCatalogue(
             query: key,
             data: initialPage,
             version: refresh,
-            error: cause instanceof ApiError ? cause.message : "Не удалось загрузить предложения.",
+            error:
+              cause instanceof ApiError
+                ? cause.message
+                : "Не удалось загрузить предложения.",
           });
       },
     );
@@ -48,13 +61,24 @@ export default function useCatalogue(
       active = false;
       controller.abort();
     };
-  }, [query, key, latitude, longitude, enabled, refresh, initialPage, initialQuery]);
+  }, [
+    query,
+    key,
+    latitude,
+    longitude,
+    enabled,
+    refresh,
+    initialPage,
+    initialQuery,
+  ]);
   useEffect(() => {
     const timer = setInterval(() => {
-      if (document.visibilityState === "visible") setRefresh((value) => value + 1);
+      if (document.visibilityState === "visible")
+        setRefresh((value) => value + 1);
     }, 60_000);
     const visible = () => {
-      if (document.visibilityState === "visible") setRefresh((value) => value + 1);
+      if (document.visibilityState === "visible")
+        setRefresh((value) => value + 1);
     };
     document.addEventListener("visibilitychange", visible);
     return () => {

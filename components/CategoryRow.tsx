@@ -36,14 +36,18 @@ export default function CategoryRow({
   onSelect: (id: OfferCategory | "all") => void;
 }) {
   const rail = useRef<HTMLElement>(null);
-  const [navigation, setNavigation] = useState({ previous: false, next: false });
+  const [navigation, setNavigation] = useState({
+    previous: false,
+    next: false,
+  });
   useEffect(() => {
     const element = rail.current;
     if (!element) return;
     const sync = () =>
       setNavigation({
         previous: element.scrollLeft > 1,
-        next: element.scrollLeft + element.clientWidth < element.scrollWidth - 1,
+        next:
+          element.scrollLeft + element.clientWidth < element.scrollWidth - 1,
       });
     const observer = new ResizeObserver(sync);
     observer.observe(element);
@@ -59,7 +63,9 @@ export default function CategoryRow({
     if (element)
       element.scrollBy({
         left: direction * element.clientWidth * 0.8,
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
       });
   }
   const categories = categoryCounts(offers).map((item) => ({
@@ -69,7 +75,8 @@ export default function CategoryRow({
   const featured = featuredIds
     .map((id) => categories.find((category) => category.id === id))
     .filter(
-      (category): category is typeof category & { image: string } => !!category?.image && category.count > 0,
+      (category): category is typeof category & { image: string } =>
+        !!category?.image && category.count > 0,
     );
   if (!featured.length) return null;
   return (
@@ -82,7 +89,10 @@ export default function CategoryRow({
             onClick={() => scroll(-1)}
             aria-label="Предыдущие категории"
           >
-            <ArrowLeft size={18} aria-hidden="true" />
+            <ArrowLeft
+              size={18}
+              aria-hidden="true"
+            />
           </button>
           <button
             className={scrollButton}
@@ -90,7 +100,10 @@ export default function CategoryRow({
             onClick={() => scroll(1)}
             aria-label="Следующие категории"
           >
-            <ArrowRight size={18} aria-hidden="true" />
+            <ArrowRight
+              size={18}
+              aria-hidden="true"
+            />
           </button>
         </div>
       )}
@@ -107,10 +120,17 @@ export default function CategoryRow({
             onClick={() => onSelect(selected === id ? "all" : id)}
           >
             <span className="category-photo relative aspect-square w-15 flex-none overflow-hidden rounded-button bg-surface-subtle phone:w-10 [&_img]:object-cover">
-              <Image {...offerImageProps(image)} alt="" fill sizes="(max-width: 767px) 40px, 60px" />
+              <Image
+                {...offerImageProps(image)}
+                alt=""
+                fill
+                sizes="(max-width: 767px) 40px, 60px"
+              />
             </span>
             <span className="category-copy grid max-w-full min-w-0 gap-1 wrap-anywhere phone:gap-0">
-              <strong className="text-card leading-(--leading-ui) phone:text-label">{label}</strong>
+              <strong className="text-card leading-(--leading-ui) phone:text-label">
+                {label}
+              </strong>
               <small className="text-meta text-muted-readable phone:text-caption">{`${count} ${countWords[countPlural.select(count)]}`}</small>
             </span>
           </button>

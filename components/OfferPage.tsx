@@ -25,7 +25,13 @@ const dateFormat = new Intl.DateTimeFormat("ru-RU", {
   timeZone: "Asia/Almaty",
 });
 
-export default function OfferPage({ offer, initialNow }: { offer: Offer; initialNow: number }) {
+export default function OfferPage({
+  offer,
+  initialNow,
+}: {
+  offer: Offer;
+  initialNow: number;
+}) {
   useDataRefresh();
   const [favorites, toggleFavorite] = useFavorites([offer]);
   const searchParams = useSearchParams();
@@ -36,7 +42,9 @@ export default function OfferPage({ offer, initialNow }: { offer: Offer; initial
   const back = catalogueReturnPath(searchParams.get("returnTo"));
   async function share() {
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/offers/${offer.id}`);
+      await navigator.clipboard.writeText(
+        `${window.location.origin}/offers/${offer.id}`,
+      );
       toast.success(`Ссылка скопирована: ${offer.title}`, {
         description: "Можно отправить её другу.",
         id: "share-offer",
@@ -50,12 +58,19 @@ export default function OfferPage({ offer, initialNow }: { offer: Offer; initial
   }
   return (
     <>
-      <main id="main" className="detail-page page-container pt-7 phone:pt-5">
+      <main
+        id="main"
+        className="detail-page page-container pt-7 phone:pt-5"
+      >
         <nav
           className="detail-breadcrumb mb-6 flex flex-wrap items-center justify-between gap-4"
           aria-label="Навигация предложения"
         >
-          <Link className={textLink} href={back} scroll={false}>
+          <Link
+            className={textLink}
+            href={back}
+            scroll={false}
+          >
             <ArrowLeft size={18} />К предложениям
           </Link>
           <button
@@ -78,7 +93,11 @@ export default function OfferPage({ offer, initialNow }: { offer: Offer; initial
               {offer.venue}
             </p>
             <p className="detail-location flex items-start gap-2 text-label text-muted-readable">
-              <MapPin className="mt-[3px] shrink-0" size={17} aria-hidden="true" />
+              <MapPin
+                className="mt-[3px] shrink-0"
+                size={17}
+                aria-hidden="true"
+              />
               <span>{offer.district}, Астана</span>
             </p>
             <div className="detail-price-row flex flex-wrap items-baseline gap-x-3 gap-y-2 pt-2 tabular-nums">
@@ -87,7 +106,9 @@ export default function OfferPage({ offer, initialNow }: { offer: Offer; initial
               </strong>
               {offer.oldPrice > offer.price && (
                 <>
-                  <del className="text-body text-muted-readable">{formatPrice(offer.oldPrice)}</del>
+                  <del className="text-body text-muted-readable">
+                    {formatPrice(offer.oldPrice)}
+                  </del>
                   <span className="basis-full text-meta text-primary-dark">
                     Экономия {formatPrice(offer.oldPrice - offer.price)}
                   </span>
@@ -95,7 +116,11 @@ export default function OfferPage({ offer, initialNow }: { offer: Offer; initial
               )}
             </div>
             <div className="detail-availability flex items-center gap-2 text-label text-primary-dark">
-              <Package className="shrink-0" size={18} aria-hidden="true" />
+              <Package
+                className="shrink-0"
+                size={18}
+                aria-hidden="true"
+              />
               <span>
                 {expired
                   ? offer.quantityLeft <= 0
@@ -109,7 +134,10 @@ export default function OfferPage({ offer, initialNow }: { offer: Offer; initial
               aria-labelledby="detail-pickup-title"
             >
               <h2 id="detail-pickup-title">
-                <Clock3 size={20} aria-hidden="true" />
+                <Clock3
+                  size={20}
+                  aria-hidden="true"
+                />
                 Самовывоз
               </h2>
               <p
@@ -124,7 +152,10 @@ export default function OfferPage({ offer, initialNow }: { offer: Offer; initial
                   {dateFormat.format(new Date(offer.pickupStartsAt))}
                 </time>
                 <br />
-                до <time dateTime={offer.endsAt}>{dateFormat.format(new Date(offer.endsAt))}</time>
+                до{" "}
+                <time dateTime={offer.endsAt}>
+                  {dateFormat.format(new Date(offer.endsAt))}
+                </time>
               </p>
               <small>Время Астаны</small>
             </section>
@@ -132,11 +163,16 @@ export default function OfferPage({ offer, initialNow }: { offer: Offer; initial
               className={buttonClass("primary", `detail-save ${styles.save}`)}
               favorite={favorite}
               onToggle={() => toggleFavorite(offer.id)}
-              label={favorite ? "Убрать из избранного" : "Сохранить в избранное"}
+              label={
+                favorite ? "Убрать из избранного" : "Сохранить в избранное"
+              }
             >
               {favorite ? "Сохранено в избранном" : "Сохранить в избранное"}
             </FavoriteButton>
-            <div className="detail-order-status border-t border-border pt-4 text-meta" role="note">
+            <div
+              className="detail-order-status border-t border-border pt-4 text-meta"
+              role="note"
+            >
               <strong className="mb-2 block font-semibold">
                 {expired
                   ? offer.quantityLeft <= 0
@@ -150,7 +186,10 @@ export default function OfferPage({ offer, initialNow }: { offer: Offer; initial
                   : "Цена и остаток получены с сервера. Заведение и исходные данные не проверены. Заказ и бронирование пока недоступны. Можно сохранить блюдо в избранное."}
               </p>
               {expired && (
-                <Link href={back} className={textLink}>
+                <Link
+                  href={back}
+                  className={textLink}
+                >
                   Выбрать другое предложение
                 </Link>
               )}
@@ -161,27 +200,41 @@ export default function OfferPage({ offer, initialNow }: { offer: Offer; initial
           >
             <section aria-labelledby="collection-title">
               <h2 id="collection-title">Где и как забрать</h2>
-              <p className="detail-address min-w-0 text-value font-bold wrap-anywhere">{offer.address}</p>
+              <p className="detail-address min-w-0 text-value font-bold wrap-anywhere">
+                {offer.address}
+              </p>
               <p>{offer.district}, Астана</p>
               <p>{offer.pickupInstructions}</p>
               <p className="demo-note text-label leading-(--leading-meta) text-muted-readable">
-                Адрес и правила выдачи приведены для примера и не подтверждены заведением.
+                Адрес и правила выдачи приведены для примера и не подтверждены
+                заведением.
               </p>
             </section>
             <section aria-labelledby="allergens-title">
               <h2 id="allergens-title">Аллергены</h2>
               <ul className="allergen-list mb-5 flex list-none flex-wrap gap-2 p-0">
                 {offer.allergens.map((allergen) => (
-                  <li className="rounded-pill border border-border px-3 py-1.5 text-meta" key={allergen}>
+                  <li
+                    className="rounded-pill border border-border px-3 py-1.5 text-meta"
+                    key={allergen}
+                  >
                     {allergen}
                   </li>
                 ))}
               </ul>
               <p className="demo-note text-label leading-(--leading-meta) text-muted-readable">
-                Состав указан для демонстрации. Перед покупкой уточните его у заведения.
+                Состав указан для демонстрации. Перед покупкой уточните его у
+                заведения.
               </p>
-              <Link href="/offers" className={textLink}>
-                Посмотреть другие предложения <ArrowLeft className="arrow-forward rotate-180" size={16} />
+              <Link
+                href="/offers"
+                className={textLink}
+              >
+                Посмотреть другие предложения{" "}
+                <ArrowLeft
+                  className="arrow-forward rotate-180"
+                  size={16}
+                />
               </Link>
             </section>
           </div>
