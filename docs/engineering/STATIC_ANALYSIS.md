@@ -57,3 +57,7 @@ Type-aware ESLint scope now also includes `features/**/*.{ts,tsx}` and `shared/*
 No rule suppression or coverage threshold changes were introduced. Decoders and
 structured HTTP failures are tested at external trust boundaries. Backend catalogue
 predicates, page DTO and PricingService read integration pass the existing gates.
+
+## Local agent runtime
+
+ESLint excludes `.github/modernize/.runtime/agent-hooks/**`. GitHub Modernize installs its own scripts there and marks them ignored via a nested Git ignore file. The local hook `guardModernizeDelegation.mjs` raised four unused-variable warnings in the initial audit. No DamTap source or workflow belongs there. The zero-warning threshold and all project rules remain active. Prettier leaves the entire external runtime untouched.

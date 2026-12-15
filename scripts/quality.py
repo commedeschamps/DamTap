@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pinned repository quality tools. No global installs; no source modification."""
+"""Pinned quality tools. Only the format command writes source files."""
 
 import argparse
 import hashlib
