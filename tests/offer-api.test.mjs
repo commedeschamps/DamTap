@@ -332,7 +332,7 @@ test("empty, sold out, expired, malformed and undiscounted offers are ineligible
   assert.deepEqual(featuredOffers([...invalid, offer], now), [offer]);
 });
 
-test("home reads all pages once, ranks later deals and backfills expired or sold out slides", async () => {
+test("home uses one global selection and backfills expired or sold out slides", async () => {
   const items = Array.from({ length: 102 }, (_, i) => ({
     ...offer,
     id: String(i),
@@ -341,22 +341,24 @@ test("home reads all pages once, ranks later deals and backfills expired or sold
   const calls = [];
   const data = await loadHomeCatalogue(async (query) => {
     calls.push(query);
-    const n = Number(new URLSearchParams(query).get("page"));
     return {
       ...page,
-      page: n,
-      size: 100,
+      size: 15,
       totalElements: items.length,
-      items: items.slice(n * 100, (n + 1) * 100),
+      categoryCounts: { ...counts, all: items.length },
+      items: [...items.slice(0, 8), ...items.slice(-7).reverse()],
     };
   });
-  assert.deepEqual(calls, ["page=0&size=100", "page=1&size=100"]);
+  assert.deepEqual(calls, ["view=home"]);
+  assert.equal(data.categoryCounts.all, 102);
+  assert.equal(data.items.length, 15);
   const ids = () => featuredOffers(data.items, now).map((item) => item.id);
   assert.deepEqual(ids(), ["101", "100", "99", "98", "97"]);
   items[101].quantityLeft = 0;
   items[100].endsAt = new Date(now).toISOString();
-  items[42].price = 1;
-  assert.deepEqual(ids(), ["42", "99", "98", "97", "96"]);
+  assert.deepEqual(ids(), ["99", "98", "97", "96", "95"]);
+  items[4].price = 1;
+  assert.deepEqual(ids(), ["4", "99", "98", "97", "96"]);
 });
 
 test("home discards corrupt prices and stock without dropping valid offers or accepting unsafe content", () => {

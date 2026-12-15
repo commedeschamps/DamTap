@@ -6,8 +6,10 @@ import java.time.Clock;
 import java.util.*;
 import kz.damtap.backend.offer.OfferModels.*;
 import kz.damtap.backend.pricing.PricingService;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -43,17 +45,50 @@ public class OfferService {
         .toList();
   }
 
+  // Two spare rows per collection allow local expiry between refreshes.
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+  public CataloguePage home() {
+    var filters = CatalogueFilters.defaults();
+    var selection = catalogue.priced("", filters, pricing);
+    var grid = PageRequest.of(0, 8);
+    var featured = PageRequest.of(0, 7);
+    var unique = new LinkedHashMap<String, OfferView>();
+    var recommended = selection.search("", "all", "recommended", grid);
+    var deals = selection.search("", "all", "featured", featured);
+    for (var collection : List.of(recommended, deals)) {
+      for (Offer item : collection) {
+        unique.computeIfAbsent(item.id(), id -> OfferView.from(item, selection.price(item)));
+      }
+    }
+    var counts = categoryCounts(selection, "", filters);
+    return new CataloguePage(
+        List.copyOf(unique.values()),
+        0,
+        grid.getPageSize() + featured.getPageSize(),
+        counts.get("all"),
+        counts,
+        List.of(),
+        null,
+        0);
+  }
+
+  private static Map<String, Long> categoryCounts(
+      OfferCatalogue selection, String query, CatalogueFilters extra) {
+    var counts = new HashMap<String, Long>();
+    for (String key : CATEGORIES) counts.put(key, selection.count(query, key, extra));
+    return counts;
+  }
+
   public CataloguePage page(
       String query, String category, String sort, int page, int size, CatalogueFilters extra) {
     validateFilters(category, sort);
-    var request = org.springframework.data.domain.PageRequest.of(page, size);
+    var request = PageRequest.of(page, size);
     var selection = catalogue.priced(query, extra, pricing);
     var items =
         selection.search(query, category, sort, request, extra).stream()
             .map(offer -> OfferView.from(offer, selection.price(offer), extra.origin()))
             .toList();
-    var counts = new java.util.HashMap<String, Long>();
-    for (String key : CATEGORIES) counts.put(key, selection.count(query, key, extra));
+    var counts = categoryCounts(selection, query, extra);
     return new CataloguePage(
         items,
         page,

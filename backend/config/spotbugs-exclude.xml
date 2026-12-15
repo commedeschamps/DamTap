@@ -53,7 +53,9 @@
   <!-- Informational endpoint inventory, not a defect. Routes are documented via OpenAPI; auth/validation gates remain enabled. -->
   <Match>
     <Class name="kz.damtap.backend.offer.OfferController"/>
-    <Method name="~(offers|offer|page|createOffer|updatePricing|priceHistory)"/>
+    <Method
+      name="~(offers|offer|page|home|createOffer|updatePricing|priceHistory)"
+    />
     <Bug pattern="SPRING_ENDPOINT"/>
   </Match>
   <!-- Informational endpoint inventory, not a defect. Admin/verified-email checks have behavioral tests. -->

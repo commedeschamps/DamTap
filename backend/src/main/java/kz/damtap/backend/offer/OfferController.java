@@ -35,6 +35,11 @@ class OfferController {
     return service.offers(q, category, sort);
   }
 
+  @GetMapping(value = "/v2/offers", params = "view=home")
+  CataloguePage home() {
+    return service.home();
+  }
+
   @GetMapping("/v2/offers")
   CataloguePage page(
       @RequestParam(defaultValue = "") @Size(max = 200) String q,

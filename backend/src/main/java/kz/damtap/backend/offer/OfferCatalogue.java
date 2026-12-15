@@ -34,8 +34,9 @@ class OfferCatalogue {
   // Evaluate only variable-price candidates once per request. Reuse the same quotes for
   // SQL ordering, budget predicates, facets and the returned page without changing stored prices.
   OfferCatalogue priced(String query, CatalogueFilters extra, PricingService pricing) {
-    if ("static".equals(pricing.strategyName())) return this;
     var snapshot = Clock.fixed(clock.instant(), clock.getZone());
+    if ("static".equals(pricing.strategyName()))
+      return new OfferCatalogue(entityManager, snapshot, Map.of());
     var cb = entityManager.getCriteriaBuilder();
     var criteria = cb.createQuery(Offer.class);
     var offer = criteria.from(Offer.class);
@@ -81,12 +82,17 @@ class OfferCatalogue {
                   ? offer.get("distanceKm")
                   : distance(cb, offer, extra.origin());
           case "ending" -> offer.get("endsAt");
-          case "discount" ->
+          case "discount", "featured" ->
               // Promote before division. Criteria as(Double.class) can leave SQL integer division.
               cb.quot(cb.prod(price(cb, offer), 1.0), offer.get("oldPrice"));
           default -> offer.get("createdAt");
         };
-    criteria.orderBy(cb.asc(key), cb.asc(offer.get("createdAt")), cb.asc(offer.get("id")));
+    var order = new java.util.ArrayList<Order>();
+    order.add(cb.asc(key));
+    if ("featured".equals(sort)) order.add(cb.asc(offer.get("endsAt")));
+    order.add(cb.asc(offer.get("createdAt")));
+    order.add(cb.asc(offer.get("id")));
+    criteria.orderBy(order);
     var typed = entityManager.createQuery(criteria);
     if (page != null)
       typed.setFirstResult(Math.toIntExact(page.getOffset())).setMaxResults(page.getPageSize());
