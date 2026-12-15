@@ -90,7 +90,8 @@ function FeaturedCard({
           <Link href={href}>{offer.title}</Link>
         </h2>
         <p>
-          {offer.venue} ·{" "}
+          {offer.venue}
+          {" · "}
           <MapPin
             size={14}
             aria-hidden="true"

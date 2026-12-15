@@ -34,7 +34,7 @@ export default function OfferStrip({
           className={`${textLink} phone:ml-auto phone:shrink-0`}
           href="/offers"
         >
-          Открыть каталог{" "}
+          {"Открыть каталог "}
           <ArrowRight
             size={18}
             aria-hidden="true"

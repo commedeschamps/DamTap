@@ -158,12 +158,13 @@ export default function OfferCard({
               className="mr-1.5 inline-block align-[-2px] text-text"
             />
           )}
-          {offer.venue} ·{" "}
+          {offer.venue}
+          {" · "}
           <span className="card-location">{offer.district}</span>
           {offer.userDistanceKm !== undefined && (
             <span className="card-distance">
-              {" "}
-              · {distance.format(offer.userDistanceKm)} км
+              {" · "}
+              {distance.format(offer.userDistanceKm)} км
             </span>
           )}
         </p>

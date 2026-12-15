@@ -111,7 +111,7 @@ export default function BusinessBanner({
             id="business-title"
             className={s.title}
           >
-            Закрывайте смену,{" "}
+            {"Закрывайте смену, "}
             <span className="block text-green-soft">а не возможности.</span>
           </h2>
           <p className="max-w-[42ch] pt-4 pb-5 text-pretty max-[1201px]:py-3 max-[1201px]:text-label">

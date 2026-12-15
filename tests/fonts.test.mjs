@@ -54,10 +54,10 @@ test("root font setup has no build-time font service dependency", () => {
   assert.equal(dependencies["@fontsource-variable/manrope"], undefined);
   assert.match(
     layout,
-    /rel="preload" href="\/fonts\/manrope-cyrillic-variable\.woff2"/,
+    /<link\s+rel="preload"\s+href="\/fonts\/manrope-cyrillic-variable\.woff2"/,
   );
   assert.match(
     layout,
-    /rel="preload" href="\/fonts\/manrope-latin-variable\.woff2"/,
+    /<link\s+rel="preload"\s+href="\/fonts\/manrope-latin-variable\.woff2"/,
   );
 });

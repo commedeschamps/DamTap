@@ -86,11 +86,12 @@ export default function CataloguePagination({
         </button>
       </div>
       <p className="mt-2 text-meta text-muted-readable">
-        Показано{" "}
+        {"Показано "}
         {visible
           ? `${start + 1}–${Math.min(start + visible, totalElements)}`
-          : 0}{" "}
-        из {totalElements} {noun}
+          : 0}
+        {" из "}
+        {totalElements} {noun}
       </p>
     </nav>
   );

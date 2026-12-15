@@ -544,7 +544,7 @@ export default function Catalogue({
                   className="nearby-coverage mb-4 max-w-[65ch] text-meta text-muted-readable"
                   role="status"
                 >
-                  Предложения без координат не показаны:{" "}
+                  {"Предложения без координат не показаны: "}
                   {data.withoutCoordinates}.
                 </p>
               )}

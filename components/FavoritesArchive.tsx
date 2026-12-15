@@ -96,7 +96,7 @@ export default function FavoritesArchive({
         ref={summary}
       >
         <span>
-          Архив избранного{" "}
+          {"Архив избранного "}
           <small className="ml-2 text-meta text-muted-readable">
             {entries.length}
           </small>
@@ -110,7 +110,7 @@ export default function FavoritesArchive({
         <p role="status">Загружаем архив…</p>
       ) : resolved?.error ? (
         <p role="alert">
-          Не удалось проверить архив.{" "}
+          {"Не удалось проверить архив. "}
           <button
             className={textLink}
             onClick={() => setRevision((value) => value + 1)}

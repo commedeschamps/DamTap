@@ -170,7 +170,7 @@ export default function OfferPage({
                   {dateFormat.format(new Date(offer.pickupStartsAt))}
                 </time>
                 <br />
-                до{" "}
+                {"до "}
                 <time dateTime={offer.endsAt}>
                   {dateFormat.format(new Date(offer.endsAt))}
                 </time>
@@ -248,7 +248,7 @@ export default function OfferPage({
                 href="/offers"
                 className={textLink}
               >
-                Посмотреть другие предложения{" "}
+                {"Посмотреть другие предложения "}
                 <ArrowLeft
                   className="arrow-forward rotate-180"
                   size={16}
