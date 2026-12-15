@@ -96,8 +96,21 @@ try {
         );
       });
       const heading = await page.locator("#hero-title").boundingBox();
-      if (state === "loading") heroTop = heading.y;
-      else assert.ok(Math.abs(heading.y - heroTop) <= 1, "Hero stays anchored");
+      if (state === "loading") {
+        heroTop = heading.y;
+        if (width < 768) {
+          const slot = await page
+            .locator('.hero [role="status"]')
+            .boundingBox();
+          const hero = await page.locator(".hero").boundingBox();
+          assert.ok(
+            slot.width >= hero.width * 0.85,
+            "Mobile placeholder fills the card slot",
+          );
+        }
+      } else {
+        assert.ok(Math.abs(heading.y - heroTop) <= 1, "Hero stays anchored");
+      }
       const file = state + "-" + width + ".png";
       const image = await page.screenshot({
         path: dir + "/" + run + "/" + file,
