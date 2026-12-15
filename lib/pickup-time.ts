@@ -24,3 +24,17 @@ export function pickupWindow(startsAt: string, endsAt: string, now: number) {
     end: `${startDay === endDay ? "" : `${endDay}, `}${timeFormat.format(new Date(endsAt))}`,
   };
 }
+
+export function pickupLabel(start: string, end: string, now: number) {
+  const from = Date.parse(start);
+  const until = Date.parse(end);
+  if (![from, until, now].every(Number.isFinite) || from >= until) return "Время выдачи не указано";
+  if (until <= now) return "Предложение завершено";
+  if (from > now) {
+    const window = pickupWindow(start, end, now);
+    return `Забрать ${window.start} – ${window.end}`;
+  }
+  const minutes = Math.ceil((until - now) / 60_000);
+  const deadline = `${pickupDay(end, now)} до ${timeFormat.format(until)}`;
+  return minutes <= 60 ? `До ${timeFormat.format(until)} · осталось ${minutes} мин` : `Забрать ${deadline}`;
+}

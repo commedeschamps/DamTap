@@ -43,9 +43,12 @@ predicates, excluding the selected category. Existing envelope fields are retain
 
 Active prices come through PricingService; unavailable details retain stored price.
 StaticPricingStrategy remains the default; main also provides the opt-in dynamic
-strategy via PRICING_STRATEGY=dynamic. Price/discount SQL order and budget predicates
-still use the stored base price; they are aligned with static pricing and must not
-be described as effective-price filtering/order under dynamic pricing.
+strategy via PRICING_STRATEGY=dynamic. Catalogue price bounds, budgets, category counts
+and price or discount order use the same effective prices as the returned page.
+The dynamic strategy evaluates variable-price candidates at a single instant per
+request. Only changed prices enter the SQL CASE expression before pagination.
+This adds a candidate query and SQL size proportional to the markdown count.
+The static strategy continues to use the price column directly.
 Frontend integration introduces no additional pricing algorithm or schema migrations.
 The main-branch V3/V4 migrations add price history and reservation lifecycle; preserve
 them when integrating the branches. Existing production security remains intact. Unverified development seed expands to the established 20 examples

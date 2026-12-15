@@ -47,6 +47,22 @@ class DynamicPricingIntegrationTest {
   }
 
   @Test
+  void currentPricesDriveDiscountOrderBudgetFacetsAndBounds() throws Exception {
+    Instant now = Instant.now();
+    createOffer(900, 2000, 900, 4, now.minusSeconds(60), now.plusSeconds(3000));
+    String best = createOffer(1000, 2000, 500, 4, now.minusSeconds(11400), now.plusSeconds(3000));
+    mvc.perform(get("/api/v2/offers").param("sort", "discount").param("size", "1"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items[0].id").value(best))
+        .andExpect(jsonPath("$.priceBounds.min").value(600));
+    mvc.perform(get("/api/v2/offers").param("maxPrice", "700"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(1))
+        .andExpect(jsonPath("$.categoryCounts.ready").value(1))
+        .andExpect(jsonPath("$.items[0].price").value(600));
+  }
+
+  @Test
   void dynamicStrategyMarkdownsPriceAndPreservesReservationSnapshot() throws Exception {
     Instant now = Instant.now();
     String offerId =

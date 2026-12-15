@@ -1,5 +1,7 @@
 "use client";
 
+import styles from "./OfferPage.module.css";
+import { buttonClass, textLink } from "@/components/ui/actions";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Clock3, MapPin, Package, Share2 } from "lucide-react";
@@ -15,7 +17,13 @@ import { pickupStatus } from "@/lib/pickup-status";
 
 import useDataRefresh from "./useDataRefresh";
 
-const dateFormat = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Almaty" });
+const dateFormat = new Intl.DateTimeFormat("ru-RU", {
+  day: "numeric",
+  month: "long",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Asia/Almaty",
+});
 
 export default function OfferPage({ offer, initialNow }: { offer: Offer; initialNow: number }) {
   useDataRefresh();
@@ -29,28 +37,156 @@ export default function OfferPage({ offer, initialNow }: { offer: Offer; initial
   async function share() {
     try {
       await navigator.clipboard.writeText(`${window.location.origin}/offers/${offer.id}`);
-      toast.success(`Ссылка скопирована: ${offer.title}`, { description: "Можно отправить её другу.", id: "share-offer" });
-    } catch { toast.error("Не удалось скопировать ссылку", { description: "Скопируйте адрес страницы из браузера.", id: "share-offer" }); }
+      toast.success(`Ссылка скопирована: ${offer.title}`, {
+        description: "Можно отправить её другу.",
+        id: "share-offer",
+      });
+    } catch {
+      toast.error("Не удалось скопировать ссылку", {
+        description: "Скопируйте адрес страницы из браузера.",
+        id: "share-offer",
+      });
+    }
   }
-  return <>
-    <main id="main" className="detail-page page-container">
-      <nav className="detail-breadcrumb" aria-label="Навигация предложения"><Link className="text-link" href={back} scroll={false}><ArrowLeft size={18} />К предложениям</Link><button className="text-link" onClick={() => { void share(); }}><Share2 size={17} />Поделиться</button></nav>
-      <div className="detail-layout">
-        <OfferPhoto offer={offer} />
-        <div className="detail-summary">
-          <h1>{offer.title}</h1><p className="detail-venue">{offer.venue}</p>
-          <p className="detail-location"><MapPin size={17} aria-hidden="true" /><span>{offer.district}, Астана</span></p>
-          <div className="detail-price-row"><strong>{formatPrice(offer.price)}</strong><del>{formatPrice(offer.oldPrice)}</del><span>Экономия {formatPrice(offer.oldPrice - offer.price)}</span></div>
-          <div className="detail-availability"><Package size={18} aria-hidden="true" /><span>{expired ? (offer.quantityLeft <= 0 ? "Все порции разобрали" : "Предложение завершено") : `Осталось порций: ${offer.quantityLeft}`}</span></div>
-          <section className="detail-pickup-summary" aria-labelledby="detail-pickup-title"><h2 id="detail-pickup-title"><Clock3 size={20} aria-hidden="true" />Самовывоз</h2><p className="pickup-status" data-state={status.state}>{status.label}</p><p>С <time dateTime={offer.pickupStartsAt}>{dateFormat.format(new Date(offer.pickupStartsAt))}</time><br />до <time dateTime={offer.endsAt}>{dateFormat.format(new Date(offer.endsAt))}</time></p><small>Время Астаны</small></section>
-          <FavoriteButton className="button button-primary detail-save" favorite={favorite} onToggle={() => toggleFavorite(offer.id)} label={favorite ? "Убрать из избранного" : "Сохранить в избранное"}>{favorite ? "Сохранено в избранном" : "Сохранить в избранное"}</FavoriteButton>
-          <div className="detail-order-status" role="note"><strong>{expired ? (offer.quantityLeft <= 0 ? "Все порции разобрали" : "Срок предложения истёк") : "Бронирование пока недоступно"}</strong><p>{expired ? "Время самовывоза закончилось или порций больше нет. Посмотрите другие предложения в каталоге." : "Цена и остаток получены с сервера. Заведение и исходные данные не проверены. Заказ и бронирование пока недоступны. Можно сохранить блюдо в избранное."}</p>{expired && <Link href={back} className="text-link">Выбрать другое предложение</Link>}</div>
+  return (
+    <>
+      <main id="main" className="detail-page page-container pt-7 phone:pt-5">
+        <nav
+          className="detail-breadcrumb mb-6 flex flex-wrap items-center justify-between gap-4"
+          aria-label="Навигация предложения"
+        >
+          <Link className={textLink} href={back} scroll={false}>
+            <ArrowLeft size={18} />К предложениям
+          </Link>
+          <button
+            className={textLink}
+            onClick={() => {
+              void share();
+            }}
+          >
+            <Share2 size={17} />
+            Поделиться
+          </button>
+        </nav>
+        <div className="detail-layout grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-start gap-x-12 gap-y-8 laptop:gap-x-8 phone:grid-cols-1 phone:gap-6">
+          <OfferPhoto offer={offer} />
+          <div className="detail-summary sticky top-[calc(var(--header-height)+var(--space-6))] col-start-2 row-span-2 row-start-1 grid gap-4 rounded-card bg-white p-8 laptop:p-6 phone:static phone:col-start-1 phone:row-auto phone:p-5">
+            <h1 className="text-page leading-(--leading-heading) font-bold tracking-[-.03em] wrap-anywhere compact:text-page-compact">
+              {offer.title}
+            </h1>
+            <p className="detail-venue min-w-0 text-body font-semibold wrap-anywhere text-primary">
+              {offer.venue}
+            </p>
+            <p className="detail-location flex items-start gap-2 text-label text-muted-readable">
+              <MapPin className="mt-[3px] shrink-0" size={17} aria-hidden="true" />
+              <span>{offer.district}, Астана</span>
+            </p>
+            <div className="detail-price-row flex flex-wrap items-baseline gap-x-3 gap-y-2 pt-2 tabular-nums">
+              <strong className="text-page leading-[1.2] font-extrabold tracking-[-.03em]">
+                {formatPrice(offer.price)}
+              </strong>
+              {offer.oldPrice > offer.price && (
+                <>
+                  <del className="text-body text-muted-readable">{formatPrice(offer.oldPrice)}</del>
+                  <span className="basis-full text-meta text-primary-dark">
+                    Экономия {formatPrice(offer.oldPrice - offer.price)}
+                  </span>
+                </>
+              )}
+            </div>
+            <div className="detail-availability flex items-center gap-2 text-label text-primary-dark">
+              <Package className="shrink-0" size={18} aria-hidden="true" />
+              <span>
+                {expired
+                  ? offer.quantityLeft <= 0
+                    ? "Все порции разобрали"
+                    : "Предложение завершено"
+                  : `Осталось порций: ${offer.quantityLeft}`}
+              </span>
+            </div>
+            <section
+              className={`detail-pickup-summary rounded-button bg-surface-subtle p-4 tabular-nums ${styles.detailPickupSummary}`}
+              aria-labelledby="detail-pickup-title"
+            >
+              <h2 id="detail-pickup-title">
+                <Clock3 size={20} aria-hidden="true" />
+                Самовывоз
+              </h2>
+              <p
+                className="pickup-status block text-label font-semibold text-primary-dark data-[state=ended]:text-muted-readable data-[state=waiting]:text-muted-readable"
+                data-state={status.state}
+              >
+                {status.label}
+              </p>
+              <p>
+                С{" "}
+                <time dateTime={offer.pickupStartsAt}>
+                  {dateFormat.format(new Date(offer.pickupStartsAt))}
+                </time>
+                <br />
+                до <time dateTime={offer.endsAt}>{dateFormat.format(new Date(offer.endsAt))}</time>
+              </p>
+              <small>Время Астаны</small>
+            </section>
+            <FavoriteButton
+              className={buttonClass("primary", `detail-save ${styles.save}`)}
+              favorite={favorite}
+              onToggle={() => toggleFavorite(offer.id)}
+              label={favorite ? "Убрать из избранного" : "Сохранить в избранное"}
+            >
+              {favorite ? "Сохранено в избранном" : "Сохранить в избранное"}
+            </FavoriteButton>
+            <div className="detail-order-status border-t border-border pt-4 text-meta" role="note">
+              <strong className="mb-2 block font-semibold">
+                {expired
+                  ? offer.quantityLeft <= 0
+                    ? "Все порции разобрали"
+                    : "Срок предложения истёк"
+                  : "Бронирование пока недоступно"}
+              </strong>
+              <p className="text-muted-readable">
+                {expired
+                  ? "Время самовывоза закончилось или порций больше нет. Посмотрите другие предложения в каталоге."
+                  : "Цена и остаток получены с сервера. Заведение и исходные данные не проверены. Заказ и бронирование пока недоступны. Можно сохранить блюдо в избранное."}
+              </p>
+              {expired && (
+                <Link href={back} className={textLink}>
+                  Выбрать другое предложение
+                </Link>
+              )}
+            </div>
+          </div>
+          <div
+            className={`detail-information col-start-1 row-start-2 grid gap-8 phone:row-auto phone:gap-6 ${styles.detailInformation}`}
+          >
+            <section aria-labelledby="collection-title">
+              <h2 id="collection-title">Где и как забрать</h2>
+              <p className="detail-address min-w-0 text-value font-bold wrap-anywhere">{offer.address}</p>
+              <p>{offer.district}, Астана</p>
+              <p>{offer.pickupInstructions}</p>
+              <p className="demo-note text-label leading-(--leading-meta) text-muted-readable">
+                Адрес и правила выдачи приведены для примера и не подтверждены заведением.
+              </p>
+            </section>
+            <section aria-labelledby="allergens-title">
+              <h2 id="allergens-title">Аллергены</h2>
+              <ul className="allergen-list mb-5 flex list-none flex-wrap gap-2 p-0">
+                {offer.allergens.map((allergen) => (
+                  <li className="rounded-pill border border-border px-3 py-1.5 text-meta" key={allergen}>
+                    {allergen}
+                  </li>
+                ))}
+              </ul>
+              <p className="demo-note text-label leading-(--leading-meta) text-muted-readable">
+                Состав указан для демонстрации. Перед покупкой уточните его у заведения.
+              </p>
+              <Link href="/offers" className={textLink}>
+                Посмотреть другие предложения <ArrowLeft className="arrow-forward rotate-180" size={16} />
+              </Link>
+            </section>
+          </div>
         </div>
-      <div className="detail-information">
-        <section aria-labelledby="collection-title"><h2 id="collection-title">Где и как забрать</h2><p className="detail-address">{offer.address}</p><p>{offer.district}, Астана</p><p>{offer.pickupInstructions}</p><p className="demo-note">Адрес и правила выдачи приведены для примера и не подтверждены заведением.</p></section>
-        <section aria-labelledby="allergens-title"><h2 id="allergens-title">Аллергены</h2><ul className="allergen-list">{offer.allergens.map(allergen => <li key={allergen}>{allergen}</li>)}</ul><p className="demo-note">Состав указан для демонстрации. Перед покупкой уточните его у заведения.</p><Link href="/offers" className="text-link">Посмотреть другие предложения <ArrowLeft className="arrow-forward" size={16} /></Link></section>
-      </div>
-      </div>
-    </main>
-  </>;
+      </main>
+    </>
+  );
 }

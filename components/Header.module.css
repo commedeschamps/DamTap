@@ -1,0 +1,17 @@
+.desktopMenu a { display: flex; align-items: center; min-height: 44px; padding-inline: var(--space-3); border-radius: var(--radius-small); transition: background var(--motion-fast) var(--ease-out); }
+.desktopMenu a:hover { background: var(--background); }
+.desktopMenu a[aria-current] { background: var(--color-green-soft); color: var(--color-primary-dark); }
+.tabletMenuTrigger { display: none; }
+.tabletMenuPanel a { display: flex; align-items: center; min-height: 48px; padding-inline: var(--space-4); border-radius: var(--radius-small); font-size: var(--type-label); }
+.tabletMenuPanel a:hover { background: var(--color-green-soft); }
+@media (max-width: 1023px) {
+  .tabletMenuTrigger { display: grid; order: 3; }
+}
+@media (max-width: 767px) {
+  .headerActions :global(.favorites-control), .tabletMenuTrigger { display: none; }
+  body:has(:global(.food-search), :global(.catalogue-search)) .headerActions { display: none; }
+  .mobileNav :global(.logo-symbol) { width: 22px; height: 22px; }
+  .mobileNav > a > :global(.lucide), .mobileNav > button > :global(.lucide) { width: 24px; height: 24px; }
+}
+.mobileNav a > span:not(:global(.mobile-nav-indicator)), .mobileNav button > span:not(:global(.mobile-nav-indicator)) { max-width: 100%; overflow-wrap: anywhere; }
+.desktopMenu a[aria-current="page"], .tabletMenuPanel a[aria-current="page"] { text-decoration: underline; text-underline-offset: 6px; }

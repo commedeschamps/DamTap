@@ -76,6 +76,23 @@ class ApiIntegrationTest {
   }
 
   @Test
+  void discountOrdersByFractionBeforePagination() throws Exception {
+    String half = createOffer("Хлеб", "bakery", 500, 3);
+    String best = createOffer("Кекс", "bakery", 750, 3);
+    jdbc.update("update offers set old_price = ? where id = ?", 1900, best);
+    for (int page = 0; page < 2; page++) {
+      mvc.perform(
+              get("/api/v2/offers")
+                  .param("sort", "discount")
+                  .param("category", "bakery")
+                  .param("size", "1")
+                  .param("page", String.valueOf(page)))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.items[0].id").value(page == 0 ? best : half));
+    }
+  }
+
+  @Test
   void soldOutAndExpiredOffersAreExcludedFromCatalog() throws Exception {
     createOffer("Sold out", "bakery", 750, 0);
     String expiredId = createOffer("Expired", "bakery", 750, 3);
@@ -248,6 +265,18 @@ class ApiIntegrationTest {
   }
 
   @Test
+  void dessertFilterPreservesBakeryCounts() throws Exception {
+    createOffer("Классический чизкейк", "bakery", 750, 2);
+    createOffer("Торт", "bakery", 900, 2);
+    createOffer("Хлеб", "bakery", 500, 1);
+    mvc.perform(get("/api/v2/offers").param("category", "desserts"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items", hasSize(2)))
+        .andExpect(jsonPath("$.categoryCounts.desserts").value(2))
+        .andExpect(jsonPath("$.categoryCounts.bakery").value(3));
+  }
+
+  @Test
   void pagedCataloguePreservesArrayContractAndUsesSqlPagination() throws Exception {
     createOffer("Первый", "ready", 1100, 2);
     createOffer("Второй", "bakery", 700, 2);
@@ -306,6 +335,100 @@ class ApiIntegrationTest {
         .andExpect(jsonPath("$.price").value(525))
         .andExpect(jsonPath("$.quantityLeft").value(1));
     mvc.perform(get("/api/v2/offers").param("maxPrice", "-1")).andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void priceRangeAndPickupNowApplyToCountsFacetsAndPages() throws Exception {
+    String current = createOffer("Можно забрать", "ready", 700, 2);
+    String future = createOffer("Позже", "bakery", 900, 2);
+    createOffer("Дешевле бюджета", "bakery", 400, 2);
+    Instant now = Instant.now();
+    jdbc.update(
+        "update offers set pickup_starts_at = ? where id = ?",
+        java.sql.Timestamp.from(now.minusSeconds(60)),
+        current);
+    jdbc.update(
+        "update offers set pickup_starts_at = ? where id = ?",
+        java.sql.Timestamp.from(now.plusSeconds(600)),
+        future);
+    mvc.perform(
+            get("/api/v2/offers")
+                .param("minPrice", "600")
+                .param("maxPrice", "900")
+                .param("size", "1"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(2))
+        .andExpect(jsonPath("$.items", hasSize(1)))
+        .andExpect(jsonPath("$.categoryCounts.ready").value(1))
+        .andExpect(jsonPath("$.categoryCounts.bakery").value(1));
+    mvc.perform(get("/api/v2/offers").param("minPrice", "600").param("availableNow", "true"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(1))
+        .andExpect(jsonPath("$.items[0].id").value(current))
+        .andExpect(jsonPath("$.categoryCounts.bakery").value(0));
+    mvc.perform(get("/api/v2/offers").param("minPrice", "700").param("maxPrice", "700"))
+        .andExpect(jsonPath("$.totalElements").value(1));
+    mvc.perform(get("/api/v2/offers").param("minPrice", "900").param("maxPrice", "600"))
+        .andExpect(status().isBadRequest());
+    mvc.perform(get("/api/v2/offers").param("minPrice", "-1")).andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void geographicFilteringUsesCoordinatesBeforeCountsPagingAndDistanceSort() throws Exception {
+    String near = createOffer("Близко", "bakery", 700, 2);
+    String medium = createOffer("Дальше", "ready", 900, 2);
+    String far = createOffer("За радиусом", "ready", 1200, 2);
+    createOffer("Без координат", "bakery", 500, 2);
+    // Deliberately synthetic coordinates confined to this disposable test database.
+    jdbc.update("update offers set latitude = 0, longitude = 0.005 where id = ?", near);
+    jdbc.update("update offers set latitude = 0, longitude = 0.02 where id = ?", medium);
+    jdbc.update("update offers set latitude = 0, longitude = 0.04 where id = ?", far);
+    mvc.perform(
+            get("/api/v2/offers")
+                .param("nearby", "true")
+                .param("radiusKm", "3")
+                .param("sort", "distance")
+                .param("size", "1")
+                .header("X-User-Latitude", "0")
+                .header("X-User-Longitude", "0"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(2))
+        .andExpect(jsonPath("$.items[0].id").value(near))
+        .andExpect(
+            jsonPath("$.items[0].userDistanceKm", org.hamcrest.Matchers.closeTo(0.556, 0.002)))
+        .andExpect(jsonPath("$.categoryCounts.bakery").value(1))
+        .andExpect(jsonPath("$.withoutCoordinates").value(1))
+        .andExpect(jsonPath("$.priceBounds.min").value(700))
+        .andExpect(jsonPath("$.priceBounds.max").value(900));
+    mvc.perform(
+            get("/api/v2/offers")
+                .param("nearby", "true")
+                .param("radiusKm", "1")
+                .header("X-User-Latitude", "0")
+                .header("X-User-Longitude", "0"))
+        .andExpect(jsonPath("$.totalElements").value(1));
+    mvc.perform(
+            get("/api/v2/offers")
+                .param("nearby", "true")
+                .param("radiusKm", "5")
+                .param("sort", "distance")
+                .param("page", "1")
+                .param("size", "1")
+                .header("X-User-Latitude", "0")
+                .header("X-User-Longitude", "0"))
+        .andExpect(jsonPath("$.totalElements").value(3))
+        .andExpect(jsonPath("$.items[0].id").value(medium));
+    mvc.perform(get("/api/v2/offers").param("nearby", "true")).andExpect(status().isBadRequest());
+    mvc.perform(get("/api/v2/offers").param("radiusKm", "2")).andExpect(status().isBadRequest());
+    mvc.perform(
+            get("/api/v2/offers")
+                .param("nearby", "true")
+                .header("X-User-Latitude", "91")
+                .header("X-User-Longitude", "0"))
+        .andExpect(status().isBadRequest());
+    mvc.perform(get("/api/v2/offers").param("sort", "distance")).andExpect(status().isBadRequest());
+    mvc.perform(get("/api/v2/offers").param("minPrice", "800"))
+        .andExpect(jsonPath("$.priceBounds.min").value(500));
   }
 
   @Test

@@ -19,6 +19,7 @@ export default function FavoriteButton({ favorite, onToggle, label, className, c
   const heart = useAnimationControls();
   const reducedMotion = useReducedMotion();
   const button = <motion.button
+    tabIndex={0}
     className={`${className} motion-pressable`}
     aria-label={label}
     aria-pressed={favorite}
@@ -28,6 +29,6 @@ export default function FavoriteButton({ favorite, onToggle, label, className, c
       onToggle();
       if (!reducedMotion) void heart.start({ scale: [1, 0.85, 1.18, 1], rotate: [0, -8, 0], transition: { duration: 0.36, ease: motionEase } });
     }}
-  ><motion.span className="favorite-glyph" initial={false} animate={heart}><Heart size={children ? 19 : 22} fill={favorite ? "currentColor" : "none"} aria-hidden="true" /></motion.span>{children}</motion.button>;
+  ><motion.span className="favorite-glyph inline-flex shrink-0 origin-center items-center justify-center" initial={false} animate={heart}><Heart size={children ? 19 : 22} fill={favorite ? "currentColor" : "none"} aria-hidden="true" /></motion.span>{children}</motion.button>;
   return hint ? <Hint label={hint}>{button}</Hint> : button;
 }

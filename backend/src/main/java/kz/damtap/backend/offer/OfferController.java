@@ -1,5 +1,7 @@
 package kz.damtap.backend.offer;
 
+import static kz.damtap.backend.shared.BusinessErrors.error;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -8,6 +10,7 @@ import java.net.URI;
 import java.util.List;
 import kz.damtap.backend.offer.OfferModels.*;
 import kz.damtap.backend.security.AdminAccess;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -40,17 +43,57 @@ class OfferController {
       @RequestParam(defaultValue = "0") @Min(0) @Max(100000) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
       @RequestParam(defaultValue = "") @Size(max = 100) String district,
+      @RequestParam(defaultValue = "0") @Min(0) @Max(1000000) int minPrice,
+      @RequestParam(defaultValue = "false") boolean availableNow,
       @RequestParam(defaultValue = "1000000") @Min(0) @Max(1000000) int maxPrice,
       @RequestParam(defaultValue = "false") boolean soon,
       @RequestParam(defaultValue = "") @Size(max = 100) List<@Size(max = 36) String> ids,
-      @RequestParam(defaultValue = "false") boolean includeUnavailable) {
+      @RequestParam(defaultValue = "false") boolean includeUnavailable,
+      @RequestParam(defaultValue = "false") boolean nearby,
+      @RequestParam(defaultValue = "3") int radiusKm,
+      @RequestHeader(value = "X-User-Latitude", required = false)
+          @jakarta.validation.constraints.DecimalMin("-90")
+          @jakarta.validation.constraints.DecimalMax("90")
+          Double latitude,
+      @RequestHeader(value = "X-User-Longitude", required = false)
+          @jakarta.validation.constraints.DecimalMin("-180")
+          @jakarta.validation.constraints.DecimalMax("180")
+          Double longitude) {
+    if (minPrice > maxPrice)
+      throw error(HttpStatus.BAD_REQUEST, "Минимальная цена превышает максимальную");
+    if (!java.util.Set.of(1, 3, 5).contains(radiusKm))
+      throw error(HttpStatus.BAD_REQUEST, "Выберите радиус 1, 3 или 5 км");
+    GeoPoint origin = visitorOrigin(nearby, latitude, longitude);
+    if (sort.equals("distance") && origin == null)
+      throw error(HttpStatus.BAD_REQUEST, "Сортировка по расстоянию требует геолокацию");
     return service.page(
         q,
         category,
         sort,
         page,
         size,
-        new CatalogueFilters(district, maxPrice, soon, ids, includeUnavailable));
+        new CatalogueFilters(
+            district,
+            minPrice,
+            maxPrice,
+            soon,
+            availableNow,
+            ids,
+            includeUnavailable,
+            origin,
+            radiusKm));
+  }
+
+  private static GeoPoint visitorOrigin(boolean nearby, Double latitude, Double longitude) {
+    if (!nearby) return null;
+    if (latitude == null || longitude == null)
+      throw error(HttpStatus.BAD_REQUEST, "Разрешите геолокацию для поиска рядом");
+    try {
+      return new GeoPoint(latitude, longitude);
+    } catch (IllegalArgumentException invalid) {
+      throw new org.springframework.web.server.ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "Некорректные координаты", invalid);
+    }
   }
 
   @GetMapping("/offers/{id}")

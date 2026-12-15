@@ -1,5 +1,7 @@
 "use client";
 
+import { inputField } from "./ui/fields";
+import styles from "./SelectControl.module.css";
 import * as Select from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import type { ReactNode } from "react";
@@ -17,23 +19,84 @@ type Props<Value extends string> = {
 };
 const emptyValue = "__damtap_all__";
 
-export default function SelectControl<Value extends string>({ value, onValueChange, options, label, triggerLabel, id, icon, className = "" }: Props<Value>) {
-  const selected = options.find(option => option.value === value);
-  return <Select.Root value={value || emptyValue} onValueChange={next => { const option = options.find(option => (option.value || emptyValue) === next); if (option) onValueChange(option.value); }}>
-    <Select.Trigger id={id} className={`select-trigger ${className}`} aria-label={triggerLabel ?? label}>
-      {icon && <span className="select-leading-icon" aria-hidden="true">{icon}</span>}
-      <span className="select-value"><Select.Value>{selected?.label ?? label}</Select.Value></span>
-      <Select.Icon className="select-chevron"><ChevronDown size={16} aria-hidden="true" /></Select.Icon>
-    </Select.Trigger>
-    <Select.Portal><Select.Content className="select-popover" position="popper" sideOffset={6} collisionPadding={12}>
-      <Select.ScrollUpButton className="select-scroll"><ChevronUp size={16} aria-hidden="true" /></Select.ScrollUpButton>
-      <Select.Viewport className="select-viewport"><Select.Group><Select.Label className="select-group-label">{label}</Select.Label>
-        {options.map(option => <Select.Item key={option.value} value={option.value || emptyValue} className="select-option" textValue={option.label}>
-          <span className="select-option-copy"><Select.ItemText>{option.label}</Select.ItemText>{option.description && <small>{option.description}</small>}</span>
-          <Select.ItemIndicator className="select-check"><Check size={16} aria-hidden="true" /></Select.ItemIndicator>
-        </Select.Item>)}
-      </Select.Group></Select.Viewport>
-      <Select.ScrollDownButton className="select-scroll"><ChevronDown size={16} aria-hidden="true" /></Select.ScrollDownButton>
-    </Select.Content></Select.Portal>
-  </Select.Root>;
+export default function SelectControl<Value extends string>({
+  value,
+  onValueChange,
+  options,
+  label,
+  triggerLabel,
+  id,
+  icon,
+  className = "",
+}: Props<Value>) {
+  const selected = options.find((option) => option.value === value);
+  return (
+    <Select.Root
+      value={value || emptyValue}
+      onValueChange={(next) => {
+        const option = options.find((option) => (option.value || emptyValue) === next);
+        if (option) onValueChange(option.value);
+      }}
+    >
+      <Select.Trigger
+        id={id}
+        className={`select-trigger ${styles.selectTrigger} ${inputField} data-[state=open]:border-primary ${className}`}
+        aria-label={triggerLabel ?? label}
+      >
+        {icon && (
+          <span className="select-leading-icon inline-flex shrink-0 text-primary" aria-hidden="true">
+            {icon}
+          </span>
+        )}
+        <span className="select-value min-w-0 flex-1 truncate">
+          <Select.Value>{selected?.label ?? label}</Select.Value>
+        </span>
+        <Select.Icon className={`select-chevron ${styles.selectChevron}`}>
+          <ChevronDown size={16} aria-hidden="true" />
+        </Select.Icon>
+      </Select.Trigger>
+      <Select.Portal>
+        <Select.Content
+          className={`select-popover ${styles.selectPopover}`}
+          position="popper"
+          sideOffset={6}
+          collisionPadding={12}
+        >
+          <Select.ScrollUpButton className="select-scroll flex h-7 items-center justify-center bg-white text-primary">
+            <ChevronUp size={16} aria-hidden="true" />
+          </Select.ScrollUpButton>
+          <Select.Viewport className="select-viewport p-2">
+            <Select.Group>
+              <Select.Label className="select-group-label px-3 py-2.5 text-caption font-medium text-muted-readable">
+                {label}
+              </Select.Label>
+              {options.map((option) => (
+                <Select.Item
+                  key={option.value}
+                  value={option.value || emptyValue}
+                  className={`select-option relative flex min-h-[46px] cursor-pointer items-center justify-between gap-5 rounded-small p-3 outline-none select-none data-highlighted:bg-green-soft data-highlighted:text-primary-dark data-[state=checked]:text-primary-dark ${styles.selectOption}`}
+                  textValue={option.label}
+                >
+                  <span className="select-option-copy grid min-w-0 gap-1 text-label leading-(--leading-ui) font-semibold wrap-anywhere">
+                    <Select.ItemText>{option.label}</Select.ItemText>
+                    {option.description && (
+                      <small className="text-caption leading-(--leading-meta) font-normal text-muted-readable">
+                        {option.description}
+                      </small>
+                    )}
+                  </span>
+                  <Select.ItemIndicator className="select-check inline-flex shrink-0 text-primary">
+                    <Check size={16} aria-hidden="true" />
+                  </Select.ItemIndicator>
+                </Select.Item>
+              ))}
+            </Select.Group>
+          </Select.Viewport>
+          <Select.ScrollDownButton className="select-scroll flex h-7 items-center justify-center bg-white text-primary">
+            <ChevronDown size={16} aria-hidden="true" />
+          </Select.ScrollDownButton>
+        </Select.Content>
+      </Select.Portal>
+    </Select.Root>
+  );
 }

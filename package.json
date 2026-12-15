@@ -13,7 +13,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test:ci": "node --test --test-reporter=junit tests/*.test.mjs",
     "test:responsive": "node --test tests/responsive.browser.mjs",
-    "test:integration": "node tests/run-browser.mjs"
+    "test:integration": "node tests/run-browser.mjs",
+    "demo": "node scripts/demo.mjs"
   },
   "dependencies": {
     "@number-flow/react": "^0.6.2",
@@ -45,6 +46,8 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "playwright": "1.65.2",
+    "prettier": "3.8.1",
+    "prettier-plugin-tailwindcss": "0.6.14",
     "tailwindcss": "^4",
     "typescript": "^5",
     "typescript-eslint": "8.74.0"

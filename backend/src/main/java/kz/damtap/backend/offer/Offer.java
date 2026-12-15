@@ -32,6 +32,8 @@ public class Offer {
   private String image;
 
   private double distanceKm;
+  private Double latitude;
+  private Double longitude;
   private int price;
   private int oldPrice;
   // Nullable for legacy rows. Do not fabricate historical values during schema upgrade.
@@ -82,6 +84,8 @@ public class Offer {
     address = input.address().strip();
     image = input.image();
     distanceKm = input.distanceKm();
+    latitude = input.latitude();
+    longitude = input.longitude();
     price = input.price();
     oldPrice = input.oldPrice();
     initialMarketplacePrice = price;
@@ -125,6 +129,14 @@ public class Offer {
 
   public double distanceKm() {
     return distanceKm;
+  }
+
+  public Double latitude() {
+    return latitude;
+  }
+
+  public Double longitude() {
+    return longitude;
   }
 
   public int price() {

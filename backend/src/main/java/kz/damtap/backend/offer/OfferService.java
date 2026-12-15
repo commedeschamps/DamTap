@@ -14,7 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class OfferService {
   private static final Set<String> CATEGORIES =
-      Set.of("all", "ready", "bakery", "fruits", "dairy", "meat", "groceries", "drinks");
+      Set.of(
+          "all", "ready", "bakery", "fruits", "dairy", "meat", "groceries", "drinks", "desserts");
   private final OfferRepository offers;
   private final OfferPriceHistoryRepository priceHistory;
   private final PricingService pricing;
@@ -36,19 +37,32 @@ public class OfferService {
 
   public List<OfferView> offers(String query, String category, String sort) {
     validateFilters(category, sort);
-    return catalogue.search(query, category, sort, null).stream().map(this::toView).toList();
+    var selection = catalogue.priced(query, CatalogueFilters.defaults(), pricing);
+    return selection.search(query, category, sort, null).stream()
+        .map(offer -> OfferView.from(offer, selection.price(offer)))
+        .toList();
   }
 
   public CataloguePage page(
       String query, String category, String sort, int page, int size, CatalogueFilters extra) {
     validateFilters(category, sort);
     var request = org.springframework.data.domain.PageRequest.of(page, size);
+    var selection = catalogue.priced(query, extra, pricing);
     var items =
-        catalogue.search(query, category, sort, request, extra).stream().map(this::toView).toList();
+        selection.search(query, category, sort, request, extra).stream()
+            .map(offer -> OfferView.from(offer, selection.price(offer), extra.origin()))
+            .toList();
     var counts = new java.util.HashMap<String, Long>();
-    for (String key : CATEGORIES) counts.put(key, catalogue.count(query, key, extra));
+    for (String key : CATEGORIES) counts.put(key, selection.count(query, key, extra));
     return new CataloguePage(
-        items, page, size, catalogue.count(query, category, extra), counts, catalogue.districts());
+        items,
+        page,
+        size,
+        selection.count(query, category, extra),
+        counts,
+        selection.districts(),
+        selection.priceBounds(query, category, extra),
+        selection.withoutCoordinates(query, category, extra));
   }
 
   private static void validateFilters(String category, String sort) {

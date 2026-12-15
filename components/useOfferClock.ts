@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import type { Offer } from "@/features/offers/model/offer";
 import { nextOfferChange } from "@/lib/offer-clock";
 
-export default function useOfferClock(initialNow: number, offers: Offer | Offer[]) {
+export default function useOfferClock(initialNow: number, offers: Offer | Offer[], countdown = false) {
   const [now, setNow] = useState(initialNow);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
@@ -11,7 +11,7 @@ export default function useOfferClock(initialNow: number, offers: Offer | Offer[
       clearTimeout(timer);
       const current = Date.now();
       setNow(current);
-      const next = nextOfferChange(Array.isArray(offers) ? offers : [offers], current);
+      const next = nextOfferChange(Array.isArray(offers) ? offers : [offers], current, countdown);
       if (next !== null) timer = setTimeout(tick, Math.min(next - current, 2_147_483_647));
     };
     const onVisible = () => { if (document.visibilityState === "visible") tick(); };
@@ -24,6 +24,6 @@ export default function useOfferClock(initialNow: number, offers: Offer | Offer[
       window.removeEventListener("focus", tick);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [offers]);
+  }, [offers, countdown]);
   return now;
 }
