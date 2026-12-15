@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { mkdir } from "node:fs/promises";
+
 test(
   "stopped Spring server produces honest failures on every data route",
   { timeout: 60000 },

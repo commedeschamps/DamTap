@@ -84,6 +84,7 @@ export default function Catalogue({
       void setFilters({ page: safePage }, { history: "replace" });
     }
   }, [locationRequired, loading, error, filters.page, safePage, setFilters]);
+
   const offers = data.items;
   const now = useOfferClock(initialNow, offers);
   const results = offers.filter(
@@ -100,12 +101,14 @@ export default function Catalogue({
     filters.soon ||
     filters.now ||
     filters.nearby;
+
   const changePage = (page: number) => {
     void setFilters({ page });
     const heading = document.getElementById("catalogue-results-title");
     heading?.focus({ preventScroll: true });
     heading?.scrollIntoView({ block: "start", behavior: "instant" });
   };
+
   const update = (value: Partial<CatalogueFilters>) => {
     const { category, ...rest } = value;
     if (category === undefined) {
@@ -116,6 +119,7 @@ export default function Catalogue({
     if (parsedCategory !== null)
       void setFilters({ ...rest, category: parsedCategory, page: 0 });
   };
+
   const reset = () => {
     geolocation.clear();
     void setFilters({
@@ -133,6 +137,7 @@ export default function Catalogue({
       soon: null,
     });
   };
+
   const params = new URLSearchParams();
   if (filters.q) params.set("q", filters.q);
   if (filters.category !== "all") params.set("category", filters.category);
@@ -149,106 +154,109 @@ export default function Catalogue({
   if (filters.soon) params.set("soon", "true");
   if (filters.view !== "list") params.set("view", filters.view);
   if (filters.page > 0) params.set("page", String(filters.page));
+
   const returnTo = `/offers${params.size ? `?${params}` : ""}`;
   const hrefFor = (offer: Offer) =>
     `/offers/${offer.id}?returnTo=${encodeURIComponent(returnTo)}`;
-  const chips = [
-    ...(filters.sort === "discount"
-      ? [
-          {
-            key: "discount",
-            label: "Самые выгодные",
-            clear: () => update({ sort: "recommended" }),
-          },
-        ]
-      : []),
-    ...(filters.q
-      ? [
-          {
-            key: "q",
-            label: `Поиск: ${filters.q}`,
-            clear: () => update({ q: "" }),
-          },
-        ]
-      : []),
-    ...(filters.category !== "all"
-      ? [
-          {
-            key: "category",
-            label:
-              catalogueCategories.find((item) => item.id === filters.category)
-                ?.label ?? filters.category,
-            clear: () => update({ category: "all" }),
-          },
-        ]
-      : []),
-    ...(filters.district
-      ? [
-          {
-            key: "district",
-            label: filters.district,
-            clear: () => update({ district: "" }),
-          },
-        ]
-      : []),
-    ...(filters.min > 0 || filters.max !== PRICE_LIMIT
-      ? [
-          {
-            key: "price",
-            label: `${filters.min > 0 ? `От ${filters.min.toLocaleString("ru-RU")} ₸` : ""}${filters.min > 0 && filters.max !== PRICE_LIMIT ? " · " : ""}${filters.max !== PRICE_LIMIT ? `До ${filters.max.toLocaleString("ru-RU")} ₸` : ""}`,
-            clear: () => update({ min: 0, max: PRICE_LIMIT }),
-          },
-        ]
-      : []),
-    ...(filters.nearby
-      ? [
-          {
-            key: "nearby",
-            label: `В радиусе ${filters.radius} км`,
-            clear: () => {
-              update({
-                nearby: false,
-                radius: 3,
-                sort:
-                  filters.sort === "distance" ? "recommended" : filters.sort,
-              });
-              geolocation.clear();
-            },
-          },
-        ]
-      : []),
-    ...(filters.now
-      ? [
-          {
-            key: "now",
-            label: "Можно забрать сейчас",
-            clear: () => update({ now: false }),
-          },
-        ]
-      : []),
-    ...(filters.soon
-      ? [
-          {
-            key: "soon",
-            label: "В течение 2 часов",
-            clear: () => update({ soon: false }),
-          },
-        ]
-      : []),
-    ...(filters.favorites
-      ? [
-          {
-            key: "favorites",
-            label: "Избранное",
-            clear: () => update({ favorites: false }),
-          },
-        ]
-      : []),
-  ];
+
+  const chips: { key: string; label: string; clear: () => void }[] = [];
+
+  if (filters.sort === "discount") {
+    chips.push({
+      key: "discount",
+      label: "Самые выгодные",
+      clear: () => update({ sort: "recommended" }),
+    });
+  }
+
+  if (filters.q) {
+    chips.push({
+      key: "q",
+      label: `Поиск: ${filters.q}`,
+      clear: () => update({ q: "" }),
+    });
+  }
+
+  if (filters.category !== "all") {
+    chips.push({
+      key: "category",
+      label:
+        catalogueCategories.find((item) => item.id === filters.category)
+          ?.label ?? filters.category,
+      clear: () => update({ category: "all" }),
+    });
+  }
+
+  if (filters.district) {
+    chips.push({
+      key: "district",
+      label: filters.district,
+      clear: () => update({ district: "" }),
+    });
+  }
+
+  if (filters.min > 0 || filters.max !== PRICE_LIMIT) {
+    chips.push({
+      key: "price",
+      label: [
+        filters.min > 0 ? `От ${filters.min.toLocaleString("ru-RU")} ₸` : "",
+        filters.max !== PRICE_LIMIT
+          ? `До ${filters.max.toLocaleString("ru-RU")} ₸`
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      clear: () => update({ min: 0, max: PRICE_LIMIT }),
+    });
+  }
+
+  if (filters.nearby) {
+    chips.push({
+      key: "nearby",
+      label: `В радиусе ${filters.radius} км`,
+      clear: () => {
+        update({
+          nearby: false,
+          radius: 3,
+          sort: filters.sort === "distance" ? "recommended" : filters.sort,
+        });
+        geolocation.clear();
+      },
+    });
+  }
+
+  if (filters.now) {
+    chips.push({
+      key: "now",
+      label: "Можно забрать сейчас",
+      clear: () => update({ now: false }),
+    });
+  }
+
+  if (filters.soon) {
+    chips.push({
+      key: "soon",
+      label: "В течение 2 часов",
+      clear: () => update({ soon: false }),
+    });
+  }
+
+  if (filters.favorites) {
+    chips.push({
+      key: "favorites",
+      label: "Избранное",
+      clear: () => update({ favorites: false }),
+    });
+  }
+
+  const sortLabel =
+    filters.sort === "distance"
+      ? "Ближе ко мне"
+      : sortOptions.find((option) => option.value === filters.sort)?.label;
   const sorting = (
     <SelectControl
       label="Сортировка"
-      triggerLabel={`Сортировка: ${filters.sort === "distance" ? "Ближе ко мне" : sortOptions.find((option) => option.value === filters.sort)?.label}`}
+      triggerLabel={`Сортировка: ${sortLabel}`}
       value={filters.sort}
       onValueChange={(sort) => update({ sort })}
       options={
@@ -307,7 +315,13 @@ export default function Catalogue({
         </>
       )}
       <div
-        className={`catalogue-layout mt-2 grid grid-cols-[var(--filter-sidebar-width)_minmax(0,1fr)] items-start gap-(--catalogue-gap) compact:mt-1 compact:grid-cols-1 compact:gap-2 ${styles.catalogueLayout}`}
+        className={[
+          "catalogue-layout mt-2 grid",
+          "grid-cols-[var(--filter-sidebar-width)_minmax(0,1fr)] items-start",
+          "gap-(--catalogue-gap) compact:mt-1 compact:grid-cols-1",
+          "compact:gap-2",
+          styles.catalogueLayout,
+        ].join(" ")}
       >
         {!firstFavorite && (
           <CatalogueFilterPanel
@@ -327,7 +341,12 @@ export default function Catalogue({
                   {sorting}
                 </div>
                 <button
-                  className="mobile-view-toggle hidden size-control shrink-0 place-items-center rounded-button bg-surface text-primary-dark shadow-search phone:grid"
+                  className={[
+                    "mobile-view-toggle hidden size-control shrink-0 place-items-center",
+                    "rounded-button bg-surface",
+                    "text-primary-dark shadow-search",
+                    "phone:grid",
+                  ].join(" ")}
                   aria-label={
                     filters.view === "map"
                       ? "Показать карточки"
@@ -370,7 +389,13 @@ export default function Catalogue({
             <div className="catalogue-toolbar mb-1 flex min-h-control flex-wrap items-center gap-3 pt-3 compact:pt-0 phone:min-h-6 phone:gap-1">
               <h2
                 id="catalogue-results-title"
-                className="result-count mr-auto inline-flex items-baseline gap-2 text-value font-extrabold tracking-normal phone:mr-0 phone:min-w-0 phone:flex-1 phone:text-label phone:whitespace-nowrap [&_.animated-number]:text-primary-dark"
+                className={[
+                  "result-count mr-auto inline-flex items-baseline gap-2",
+                  "text-value font-extrabold tracking-normal",
+                  "phone:mr-0 phone:min-w-0 phone:flex-1 phone:text-label",
+                  "phone:whitespace-nowrap",
+                  "[&_.animated-number]:text-primary-dark",
+                ].join(" ")}
                 tabIndex={-1}
               >
                 <span

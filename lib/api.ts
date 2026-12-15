@@ -1,4 +1,5 @@
 import { requestApi } from "../shared/api/client";
+
 export type Reservation = {
   id: string;
   offerId: string;

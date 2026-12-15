@@ -83,9 +83,23 @@ export default function OfferPage({
             Поделиться
           </button>
         </nav>
-        <div className="detail-layout grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-start gap-x-12 gap-y-8 laptop:gap-x-8 phone:grid-cols-1 phone:gap-6">
+        <div
+          className={[
+            "detail-layout grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]",
+            "items-start gap-x-12 gap-y-8",
+            "laptop:gap-x-8 phone:grid-cols-1 phone:gap-6",
+          ].join(" ")}
+        >
           <OfferPhoto offer={offer} />
-          <div className="detail-summary sticky top-[calc(var(--header-height)+var(--space-6))] col-start-2 row-span-2 row-start-1 grid gap-4 rounded-card bg-white p-8 laptop:p-6 phone:static phone:col-start-1 phone:row-auto phone:p-5">
+          <div
+            className={[
+              "detail-summary sticky",
+              "top-[calc(var(--header-height)+var(--space-6))] col-start-2",
+              "row-span-2 row-start-1 grid gap-4",
+              "rounded-card bg-white p-8",
+              "laptop:p-6 phone:static phone:col-start-1 phone:row-auto phone:p-5",
+            ].join(" ")}
+          >
             <h1 className="text-page leading-(--leading-heading) font-bold tracking-[-.03em] wrap-anywhere compact:text-page-compact">
               {offer.title}
             </h1>
@@ -141,7 +155,11 @@ export default function OfferPage({
                 Самовывоз
               </h2>
               <p
-                className="pickup-status block text-label font-semibold text-primary-dark data-[state=ended]:text-muted-readable data-[state=waiting]:text-muted-readable"
+                className={[
+                  "pickup-status block text-label font-semibold text-primary-dark",
+                  "data-[state=ended]:text-muted-readable",
+                  "data-[state=waiting]:text-muted-readable",
+                ].join(" ")}
                 data-state={status.state}
               >
                 {status.label}

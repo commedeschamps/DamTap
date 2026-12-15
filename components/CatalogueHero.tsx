@@ -13,7 +13,13 @@ export default function CatalogueHero({
 }) {
   return (
     <header
-      className={`catalogue-heading relative isolate overflow-hidden rounded-section bg-green-soft px-10 py-4 laptop:px-6 phone:px-4 phone:py-3 ${styles.hero}`}
+      className={[
+        "catalogue-heading relative isolate overflow-hidden",
+        "rounded-section bg-green-soft",
+        "px-10 py-4 laptop:px-6",
+        "phone:px-4 phone:py-3",
+        styles.hero,
+      ].join(" ")}
     >
       <div className="relative z-1 w-[66%] phone:w-full">
         <span className="inline-flex items-center gap-1.5 rounded-pill bg-surface px-3 py-0.5 text-meta font-bold text-primary-dark">
@@ -23,7 +29,14 @@ export default function CatalogueHero({
           />
           Астана
         </span>
-        <h1 className="mt-1 text-(length:--type-section) leading-tight font-extrabold tracking-tight phone:text-price small-phone:max-w-[65%] small-phone:text-[clamp(var(--type-card),5.25vw,var(--type-title))]">
+        <h1
+          className={[
+            "mt-1 text-(length:--type-section)",
+            "leading-tight font-extrabold tracking-tight",
+            "phone:text-price small-phone:max-w-[65%]",
+            "small-phone:text-[clamp(var(--type-card),5.25vw,var(--type-title))]",
+          ].join(" ")}
+        >
           {favorites ? (
             "Ваше избранное"
           ) : (
@@ -35,7 +48,13 @@ export default function CatalogueHero({
             </>
           )}
         </h1>
-        <p className="mt-1 mb-3 text-body leading-snug font-medium text-muted-readable min-[541px]:max-[767px]:max-w-[73%] compact:text-label phone:mt-1 phone:mb-2 phone:text-meta">
+        <p
+          className={[
+            "mt-1 mb-3 text-body leading-snug font-medium text-muted-readable",
+            "min-[541px]:max-[767px]:max-w-[73%]",
+            "compact:text-label phone:mt-1 phone:mb-2 phone:text-meta",
+          ].join(" ")}
+        >
           {favorites
             ? "Сохранённые блюда, к которым хочется вернуться."
             : "Выгодные предложения заведений Астаны по приятной цене."}
@@ -44,7 +63,12 @@ export default function CatalogueHero({
       </div>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute right-[1%] bottom-0 aspect-2/1 max-h-full w-[34%] max-w-[400px] phone:top-1 phone:bottom-auto phone:w-[25%] phone:max-w-[166px] small-phone:top-2 small-phone:w-[35%] small-phone:max-w-[144px]"
+        className={[
+          "pointer-events-none absolute right-[1%] bottom-0 aspect-2/1",
+          "max-h-full w-[34%] max-w-[400px]",
+          "phone:top-1 phone:bottom-auto phone:w-[25%] phone:max-w-[166px]",
+          "small-phone:top-2 small-phone:w-[35%] small-phone:max-w-[144px]",
+        ].join(" ")}
       >
         <Image
           src={artwork}

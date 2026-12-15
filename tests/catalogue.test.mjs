@@ -5,6 +5,7 @@ import path from "node:path";
 import os from "node:os";
 import ts from "typescript";
 import { fileURLToPath, pathToFileURL } from "node:url";
+
 const testDirectory = path.dirname(fileURLToPath(import.meta.url));
 // Compile the real pure modules into a temporary directory; no browser or framework mock.
 const output = fs.mkdtempSync(path.join(os.tmpdir(), "damtap-test-"));
@@ -476,6 +477,7 @@ test("search, category, price and favorites intersect", () => {
     0,
   );
 });
+
 test("district and sort use the full filtered result set", () => {
   const result = filterOffers(
     offers,
@@ -488,6 +490,7 @@ test("district and sort use the full filtered result set", () => {
     [750, 1000, 1300],
   );
 });
+
 test("soon means the next two hours and excludes expired or empty offers", () => {
   const fixtures = [
     ...offers,
@@ -506,6 +509,7 @@ test("soon means the next two hours and excludes expired or empty offers", () =>
   );
   assert.equal(filterOffers(offers, base, [], now + 6 * 3_600_000).length, 0);
 });
+
 test("malformed price extremes are bounded and empty categories stay empty", () => {
   assert.equal(filterOffers(offers, { ...base, max: -50 }, [], now).length, 0);
   assert.equal(
@@ -521,6 +525,7 @@ test("malformed price extremes are bounded and empty categories stay empty", () 
     0,
   );
 });
+
 test("search suggestions remain selectable under retained constraints", () => {
   const filters = {
     ...base,
@@ -559,6 +564,7 @@ test("search suggestions remain selectable under retained constraints", () => {
     );
   }
 });
+
 test("category availability changes with inventory instead of promising empty choices", () => {
   assert.deepEqual(
     categoryCounts(offers)
@@ -662,6 +668,7 @@ test("specific food sections preserve broad categories and intersect with catalo
     0,
   );
 });
+
 test("demo deadlines stay stable while active and renew after the final offer expires", () => {
   const initial = demoSessionStart(undefined, now);
   const later = now + 10 * 60_000;
@@ -689,6 +696,7 @@ test("demo deadlines stay stable while active and renew after the final offer ex
   for (const invalid of ["", "NaN", "Infinity", "-1", "123", String(later)])
     assert.equal(demoSessionStart(invalid, now), now);
 });
+
 test("detail return URL preserves filters but rejects foreign URLs and routes", () => {
   assert.equal(
     catalogueReturnPath("/offers?category=bakery&max=1500"),
@@ -800,6 +808,7 @@ const { readPriceDraft, priceDraft, priceScaleMaximum } = await import(
   pathToFileURL(path.join(output, "features/catalogue/model/price-range.js"))
     .href
 );
+
 test("price drafts retain zero, equal bounds and an open upper bound; reject invalid integer KZT", () => {
   assert.deepEqual(readPriceDraft({ lower: "", upper: "" }), {
     min: 0,

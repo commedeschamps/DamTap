@@ -5,6 +5,34 @@ export type ApiFailure =
   | "cancelled"
   | "json"
   | "schema";
+function failureMessage(kind: ApiFailure, status: number) {
+  if (kind === "schema" || kind === "json") {
+    return "Сервер вернул некорректные данные. Попробуйте ещё раз.";
+  }
+  if (kind === "network") {
+    return "Не удалось связаться с сервером. Попробуйте позже.";
+  }
+
+  switch (status) {
+    case 400:
+      return "Проверьте параметры поиска.";
+    case 401:
+      return "Требуется вход в аккаунт.";
+    case 403:
+      return "Доступ к этому действию закрыт.";
+    case 404:
+      return "Предложение не найдено.";
+    case 409:
+      return "Данные изменились. Обновите страницу.";
+    case 429:
+      return "Слишком много запросов. Попробуйте позже.";
+    default:
+      return kind === "timeout"
+        ? "Сервер не ответил вовремя. Попробуйте ещё раз."
+        : "Сервис временно недоступен. Попробуйте позже.";
+  }
+}
+
 export class ApiError extends Error {
   constructor(
     public readonly kind: ApiFailure,
@@ -13,41 +41,25 @@ export class ApiError extends Error {
     public readonly requestId: string | null = null,
     public readonly retryAfter: string | null = null,
   ) {
-    super(
-      kind === "schema" || kind === "json"
-        ? "Сервер вернул некорректные данные. Попробуйте ещё раз."
-        : kind === "network"
-          ? "Не удалось связаться с сервером. Попробуйте позже."
-          : status === 401
-            ? "Требуется вход в аккаунт."
-            : status === 403
-              ? "Доступ к этому действию закрыт."
-              : status === 404
-                ? "Предложение не найдено."
-                : status === 409
-                  ? "Данные изменились. Обновите страницу."
-                  : status === 429
-                    ? "Слишком много запросов. Попробуйте позже."
-                    : status === 400
-                      ? "Проверьте параметры поиска."
-                      : kind === "timeout"
-                        ? "Сервер не ответил вовремя. Попробуйте ещё раз."
-                        : "Сервис временно недоступен. Попробуйте позже.",
-    );
+    super(failureMessage(kind, status));
     this.name = "ApiError";
   }
 }
+
 export function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
+
 export function queryString(
   values: Readonly<Record<string, string | number | boolean | undefined>>,
 ): string {
   const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(values))
+  for (const [key, value] of Object.entries(values)) {
     if (value !== undefined) params.set(key, String(value));
+  }
   return params.toString();
 }
+
 type Options = {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
@@ -62,11 +74,13 @@ export async function requestApi<T>(
   options: Options = {},
 ): Promise<T> {
   const method = options.method ?? "GET";
+
   for (let attempt = 0; ; attempt++) {
     const timeout = AbortSignal.timeout(options.timeoutMs ?? 8000);
     const signal = options.signal
       ? AbortSignal.any([options.signal, timeout])
       : timeout;
+
     try {
       const headers = new Headers(options.headers);
       headers.set("Accept", "application/json");
@@ -82,13 +96,14 @@ export async function requestApi<T>(
         redirect: "error",
         credentials: "same-origin",
       });
+
       const requestId = response.headers.get("X-Request-Id");
       const payload: unknown = await response.json().catch(() => {
         if (response.ok)
           throw new ApiError("json", response.status, null, requestId);
         return null;
       });
-      if (!response.ok)
+      if (!response.ok) {
         throw new ApiError(
           "http",
           response.status,
@@ -96,6 +111,8 @@ export async function requestApi<T>(
           requestId,
           response.headers.get("Retry-After"),
         );
+      }
+
       try {
         return decode(payload);
       } catch (cause) {
@@ -113,17 +130,20 @@ export async function requestApi<T>(
                   ? "timeout"
                   : "network",
             );
+
+      const transient =
+        error.kind === "network" ||
+        error.kind === "timeout" ||
+        [502, 503, 504].includes(error.status);
       if (
         method !== "GET" ||
         attempt >= 1 ||
         options.signal?.aborted ||
-        !(
-          error.kind === "network" ||
-          error.kind === "timeout" ||
-          [502, 503, 504].includes(error.status)
-        )
-      )
+        !transient
+      ) {
         throw error;
+      }
+
       await new Promise<void>((resolve) => setTimeout(resolve, 200));
     }
   }

@@ -72,7 +72,16 @@ export default function CatalogueCategories({
       {categories.map(({ id, label, Icon }) => (
         <button
           key={id}
-          className="catalogue-category flex min-h-control shrink-0 grow snap-start items-center justify-center gap-2 rounded-button bg-surface px-3 text-meta font-bold whitespace-nowrap shadow-search transition-colors hover:bg-sage focus-visible:outline-offset-[-4px] aria-pressed:bg-green-soft aria-pressed:text-primary-dark [&_svg]:text-primary"
+          className={[
+            "catalogue-category flex min-h-control shrink-0 grow snap-start",
+            "items-center justify-center gap-2",
+            "rounded-button bg-surface",
+            "px-3 text-meta font-bold whitespace-nowrap",
+            "shadow-search transition-colors",
+            "hover:bg-sage focus-visible:outline-offset-[-4px]",
+            "aria-pressed:bg-green-soft aria-pressed:text-primary-dark",
+            "[&_svg]:text-primary",
+          ].join(" ")}
           aria-label={`${id === "all" ? "Все предложения" : label}: ${counts[id]}`}
           title={`${label}: ${counts[id]}`}
           aria-pressed={selected === id}

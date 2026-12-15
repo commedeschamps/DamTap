@@ -14,6 +14,7 @@
   touch-action: none;
   user-select: none;
 }
+
 .priceSliderTrack {
   position: relative;
   flex: 1;
@@ -22,12 +23,14 @@
   background: var(--color-control-border);
   border-radius: var(--radius-pill);
 }
+
 .priceSliderRange {
   position: absolute;
   inset-block: 0;
   background: var(--action);
   border-radius: inherit;
 }
+
 .priceSliderThumb {
   display: grid;
   place-items: center;
@@ -36,6 +39,7 @@
   border-radius: var(--radius-pill);
   cursor: grab;
 }
+
 .priceSliderThumb::after {
   content: "";
   width: var(--price-thumb-disc);
@@ -44,38 +48,47 @@
   border-radius: inherit;
   background: var(--color-surface);
 }
+
 .priceSliderThumb:hover::after {
   background: var(--secondary-action);
 }
+
 .priceSliderThumb:active {
   cursor: grabbing;
 }
+
 .priceSliderThumb:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: calc(
     (var(--price-thumb-disc) - var(--price-thumb-size)) / 2 + var(--space-1)
   );
 }
+
 .priceSlider[data-disabled] .priceSliderThumb::after {
   border-color: var(--color-control-border);
   background: var(--color-disabled);
 }
+
 .priceSlider[data-disabled] .priceSliderRange {
   background: var(--color-control-border);
 }
+
 .nativeSelect > * {
   grid-area: 1 / 1;
 }
+
 .nativeSelect svg {
   justify-self: end;
   margin-inline-end: var(--field-inset);
   pointer-events: none;
 }
+
 .nativeSelect select,
 .priceInputs input {
   width: 100%;
   font-variant-numeric: tabular-nums;
 }
+
 .nativeSelect select {
   appearance: none;
   padding-inline-end: var(--space-10);
@@ -83,9 +96,11 @@
   white-space: nowrap;
   overflow: hidden;
 }
+
 .priceInputs input {
   appearance: textfield;
 }
+
 .nearbyToggle {
   display: inline-flex;
   align-items: center;
@@ -94,33 +109,41 @@
   font-weight: var(--weight-semibold);
   text-align: left;
 }
+
 .nearbyToggle svg {
   flex: none;
   color: var(--action);
 }
+
 .nearbyToggle svg + svg {
   margin-inline-start: auto;
 }
+
 .nearbyToggle:hover:not(:disabled) {
   background: var(--color-surface-subtle);
 }
+
 .nearbyToggle[aria-pressed="true"],
 .nearbyToggle:active:not(:disabled) {
   background: var(--secondary-action);
   border-color: var(--action);
   color: var(--action-hover);
 }
+
 .nearbyToggle[aria-busy="true"] {
   cursor: progress;
 }
+
 .nearbyToggle ~ :global(.location-error) {
   font-size: var(--type-meta);
   margin-block: var(--space-2) 0;
   color: var(--color-error);
 }
+
 .nearbyStatus + :global(.filter-select) {
   margin-top: var(--space-3);
 }
+
 .nativeSelect select[data-pointer-focus]:focus,
 .nativeSelect select:focus:not(:focus-visible) {
   outline: 0;

@@ -26,7 +26,13 @@ export default function OfferPhoto({ offer }: { offer: Offer }) {
         classDialog="damtap-image-zoom"
       >
         <div
-          className={`detail-photo ${styles.detailPhoto} relative aspect-4/3 overflow-hidden rounded-card bg-surface-subtle ${offer.imageIsIllustration ? "detail-photo-illustration" : ""}`}
+          className={[
+            "detail-photo",
+            styles.detailPhoto,
+            "relative aspect-4/3 overflow-hidden",
+            "rounded-card bg-surface-subtle",
+            offer.imageIsIllustration ? "detail-photo-illustration" : "",
+          ].join(" ")}
         >
           <OfferImage
             key={offer.image}

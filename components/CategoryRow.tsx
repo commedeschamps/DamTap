@@ -21,8 +21,12 @@ const countWords = {
 
 export { catalogueCategories as categories } from "@/lib/catalogue";
 
-const scrollButton =
-  "category-scroll grid size-control place-items-center rounded-pill border border-control-border bg-white text-primary-dark enabled:hover:bg-green-soft last:order-1";
+const scrollButton = [
+  "category-scroll grid size-control place-items-center",
+  "rounded-pill border border-control-border bg-white",
+  "text-primary-dark enabled:hover:bg-green-soft",
+  "last:order-1",
+].join(" ");
 
 export default function CategoryRow({
   offers,
@@ -109,17 +113,34 @@ export default function CategoryRow({
       )}
       <nav
         ref={rail}
-        className={`categories grid min-w-0 flex-1 auto-cols-fr grid-flow-col gap-4 phone:grid-flow-row phone:grid-cols-2 phone:gap-2 ${styles.categories}`}
+        className={[
+          "categories grid min-w-0 flex-1 auto-cols-fr grid-flow-col gap-4",
+          "phone:grid-flow-row phone:grid-cols-2 phone:gap-2",
+          styles.categories,
+        ].join(" ")}
         aria-label="Категории продуктов"
       >
         {featured.map(({ id, label, count, image }) => (
           <button
             key={id}
-            className={`category flex min-w-0 snap-start items-center gap-4 rounded-card border border-border bg-white p-3 text-left hover:border-primary hover:bg-sage aria-pressed:border-primary aria-pressed:bg-sage phone:gap-2 phone:p-2 narrow:flex-col narrow:text-center ${styles.category}`}
+            className={[
+              "category flex min-w-0 snap-start items-center gap-4",
+              "rounded-card border border-border bg-white",
+              "p-3 text-left hover:border-primary hover:bg-sage",
+              "aria-pressed:border-primary aria-pressed:bg-sage",
+              "phone:gap-2 phone:p-2 narrow:flex-col narrow:text-center",
+              styles.category,
+            ].join(" ")}
             aria-pressed={selected === id}
             onClick={() => onSelect(selected === id ? "all" : id)}
           >
-            <span className="category-photo relative aspect-square w-15 flex-none overflow-hidden rounded-button bg-surface-subtle phone:w-10 [&_img]:object-cover">
+            <span
+              className={[
+                "category-photo relative aspect-square w-15 flex-none",
+                "overflow-hidden rounded-button bg-surface-subtle",
+                "phone:w-10 [&_img]:object-cover",
+              ].join(" ")}
+            >
               <Image
                 {...offerImageProps(image)}
                 alt=""

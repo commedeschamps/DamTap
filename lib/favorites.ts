@@ -21,6 +21,7 @@ export function withFavoriteMembership(
     ? [...new Set([...favorites, id])]
     : favorites.filter((item) => item !== id);
 }
+
 export function archivedFavorites(
   offers: Offer[],
   favorites: string[],

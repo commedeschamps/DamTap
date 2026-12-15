@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Header from "./Header";
 import Footer from "./Footer";
 import useFavorites from "./useFavorites";
+
 function Navigation() {
   const router = useRouter();
   const pathname = usePathname();

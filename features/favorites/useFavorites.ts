@@ -17,6 +17,7 @@ function subscribe(notify: () => void) {
     window.removeEventListener(changed, notify);
   };
 }
+
 function snapshot() {
   if (inMemory !== null) return inMemory;
   try {

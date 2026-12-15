@@ -1,6 +1,7 @@
 .searchInputWrap input:focus-visible {
   outline: none;
 }
+
 .foodSearch :global(.button) {
   gap: 0.27em;
   flex-shrink: 0;
@@ -10,10 +11,12 @@
   font-size: var(--type-value);
   font-weight: var(--weight-bold);
 }
+
 .foodSearch:focus-within {
   outline: 2px solid var(--color-primary);
   outline-offset: 3px;
 }
+
 @media (max-width: 767px) {
   .foodSearch :global(.button) {
     padding-inline: var(--space-3);
@@ -21,10 +24,12 @@
     font-size: var(--type-label);
   }
 }
+
 @media (max-width: 374px) {
   .foodSearch :global(.button) span {
     display: none;
   }
+
   .foodSearch :global(.button) {
     padding-inline: var(--space-2);
   }

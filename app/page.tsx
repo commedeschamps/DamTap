@@ -4,6 +4,7 @@ import HomeExperience from "@/components/HomeExperience";
 import ApiUnavailable from "@/components/ApiUnavailable";
 import { loadHomeCatalogue } from "@/features/offers/api/home";
 import { getHomePage } from "@/features/offers/api/server";
+
 export const dynamic = "force-dynamic";
 async function HomeData() {
   const page = await loadHomeCatalogue(getHomePage).catch(() => null);

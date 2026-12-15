@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadTs } from "./load-ts.mjs";
+
 const { postApi, readReservation } = await loadTs("lib/api");
 const { ApiError } = await loadTs("shared/api/client");
 const receipt = {

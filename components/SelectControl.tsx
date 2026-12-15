@@ -11,6 +11,7 @@ type Option<Value extends string> = {
   label: string;
   description?: string;
 };
+
 type Props<Value extends string> = {
   value: Value;
   onValueChange: (value: Value) => void;
@@ -89,7 +90,15 @@ export default function SelectControl<Value extends string>({
                 <Select.Item
                   key={option.value}
                   value={option.value || emptyValue}
-                  className={`select-option relative flex min-h-[46px] cursor-pointer items-center justify-between gap-5 rounded-small p-3 outline-none select-none data-highlighted:bg-green-soft data-highlighted:text-primary-dark data-[state=checked]:text-primary-dark ${styles.selectOption}`}
+                  className={[
+                    "select-option relative flex min-h-[46px] cursor-pointer",
+                    "items-center justify-between gap-5",
+                    "rounded-small p-3 outline-none",
+                    "select-none data-highlighted:bg-green-soft",
+                    "data-highlighted:text-primary-dark",
+                    "data-[state=checked]:text-primary-dark",
+                    styles.selectOption,
+                  ].join(" ")}
                   textValue={option.label}
                 >
                   <span className="select-option-copy grid min-w-0 gap-1 text-label leading-(--leading-ui) font-semibold wrap-anywhere">

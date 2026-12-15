@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadTs } from "./load-ts.mjs";
+
 const { readOffer, readOfferPage, readHomePage } = await loadTs(
   "features/offers/api/decoder",
 );
@@ -43,6 +44,7 @@ const page = {
   categoryCounts: counts,
   districts: ["Район"],
 };
+
 test("validated mapping preserves backend prices, stock, ISO times and local image provenance", () => {
   const result = readOffer(offer);
   assert.equal(result.price, 750);
@@ -64,6 +66,7 @@ test("validated mapping preserves backend prices, stock, ISO times and local ima
   );
   assert.equal(availability(result, Date.parse(result.endsAt)), "expired");
 });
+
 test("external schema rejects fractional money, invalid timestamps/windows, image paths and envelopes", () => {
   for (const change of [
     { price: 0.5 },
@@ -86,6 +89,7 @@ test("external schema rejects fractional money, invalid timestamps/windows, imag
   ])
     assert.throws(() => readOfferPage(value));
 });
+
 test("URL serialization preserves Unicode and uses SQL predicates with zero-based pages", () => {
   assert.equal(
     new URLSearchParams(
@@ -113,6 +117,7 @@ test("URL serialization preserves Unicode and uses SQL predicates with zero-base
   assert.equal(query.get("page"), "2");
   assert.equal(query.get("district"), "Район");
 });
+
 test("HTTP status, Problem Details, request ID and Retry-After survive without exposing internals", async (t) => {
   const mocked = t.mock.method(globalThis, "fetch", async () =>
     Response.json(
@@ -143,6 +148,7 @@ test("HTTP status, Problem Details, request ID and Retry-After survive without e
   }
   assert.equal(mocked.mock.calls.length, 8, "writes never retry");
 });
+
 test("malformed JSON/schema never succeeds, transient reads retry once, writes never retry", async (t) => {
   const mocked = t.mock.method(
     globalThis,
@@ -172,6 +178,7 @@ test("malformed JSON/schema never succeeds, transient reads retry once, writes n
   await assert.rejects(requestApi("/api/test", readOffer));
   assert.equal(mocked.mock.calls.length - before, 2);
 });
+
 test("abort and timeout remain distinct structured failures", async (t) => {
   t.mock.method(
     globalThis,

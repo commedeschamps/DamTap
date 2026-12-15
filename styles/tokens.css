@@ -140,11 +140,13 @@
     --section-space: 48px;
   }
 }
+
 @media (min-width: 1024px) {
   :root {
     --page-gutter: var(--space-10);
   }
 }
+
 @media (max-width: 767px) {
   :root {
     --header-height: 4rem;

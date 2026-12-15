@@ -1,6 +1,7 @@
 import generatedImages from "../model/generated-images.json";
 import type { Offer, OfferCategory } from "../model/offer";
 import { record } from "../../../shared/api/client";
+
 const categories: readonly string[] = [
   "ready",
   "bakery",
@@ -15,6 +16,7 @@ function text(value: unknown): string {
     throw new Error("Expected text");
   return value;
 }
+
 function validInteger(
   value: unknown,
   minimum = 0,
@@ -27,11 +29,13 @@ function validInteger(
     value <= maximum
   );
 }
+
 function integer(value: unknown, minimum = 0, maximum = 1_000_000): number {
   if (!validInteger(value, minimum, maximum))
     throw new Error("Expected integer");
   return value;
 }
+
 function timestamp(value: unknown): string {
   const result = text(value);
   if (
@@ -43,6 +47,7 @@ function timestamp(value: unknown): string {
     throw new Error("Expected ISO timestamp");
   return result;
 }
+
 function category(value: unknown): OfferCategory {
   switch (value) {
     case "ready":
@@ -76,6 +81,7 @@ export type OfferDto = {
   quantityLeft: number;
   allergens: string[];
 };
+
 function readOfferDto(payload: unknown): OfferDto {
   if (!record(payload)) throw new Error("Expected offer");
   const image = text(payload.image);
@@ -133,6 +139,7 @@ function readOfferDto(payload: unknown): OfferDto {
     allergens: [...payload.allergens],
   };
 }
+
 export function offerFromDto(dto: OfferDto): Offer {
   return {
     ...dto,
@@ -140,9 +147,11 @@ export function offerFromDto(dto: OfferDto): Offer {
     imageIsGenerated: generatedImages.includes(dto.image),
   };
 }
+
 export function readOffer(payload: unknown): Offer {
   return offerFromDto(readOfferDto(payload));
 }
+
 export type OfferPageData = {
   items: Offer[];
   page: number;
@@ -153,12 +162,15 @@ export type OfferPageData = {
   priceBounds?: { min: number; max: number } | null;
   withoutCoordinates?: number;
 };
+
 export function readOfferPage(payload: unknown): OfferPageData {
   return decodePage(payload, false);
 }
+
 export function readHomePage(payload: unknown): OfferPageData {
   return decodePage(payload, true);
 }
+
 function decodePage(
   payload: unknown,
   skipInvalidPricesAndStock: boolean,

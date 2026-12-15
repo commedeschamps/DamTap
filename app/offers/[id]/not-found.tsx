@@ -1,6 +1,7 @@
 import { emptyState } from "@/components/ui/Status";
 import { buttonClass } from "@/components/ui/actions";
 import Link from "next/link";
+
 export default function OfferNotFound() {
   return (
     <main

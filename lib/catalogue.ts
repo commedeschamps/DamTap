@@ -90,6 +90,7 @@ import {
   normalizePriceRange,
   type CatalogueFilters,
 } from "../features/catalogue/model/filters";
+
 export {
   PRICE_LIMIT,
   type CatalogueFilters,

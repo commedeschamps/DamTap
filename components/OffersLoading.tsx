@@ -3,6 +3,7 @@ import {
   statusDescription,
   statusPage,
 } from "@/components/ui/Status";
+
 const line = "loading-line mx-5 mt-5 h-4 rounded-small bg-border";
 const shortLine = `${line} loading-line-short w-[45%]`;
 
@@ -12,7 +13,14 @@ export function OfferSkeleton() {
       className="loading-offer overflow-hidden rounded-card bg-white pb-6"
       aria-hidden="true"
     >
-      <div className="loading-photo aspect-[5/2] bg-green-soft motion-safe:animate-[loading-breathe_1.6s_ease-in-out_infinite_alternate] single-column:aspect-[2/1]" />
+      <div
+        className={[
+          "loading-photo aspect-[5/2]",
+          "bg-green-soft",
+          "motion-safe:animate-[loading-breathe_1.6s_ease-in-out_infinite_alternate]",
+          "single-column:aspect-[2/1]",
+        ].join(" ")}
+      />
       <div className="loading-copy min-h-40">
         <div className={line} />
         <div className={shortLine} />

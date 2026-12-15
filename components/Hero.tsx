@@ -9,7 +9,12 @@ import styles from "./Hero.module.css";
 export default function Hero(props: FeaturedProps) {
   return (
     <section
-      className={`hero relative isolate page-container mt-5 grid overflow-hidden rounded-hero bg-cream text-text phone:mt-3 phone:rounded-section ${styles.hero}`}
+      className={[
+        "hero relative isolate page-container mt-5 grid overflow-hidden",
+        "rounded-hero bg-cream text-text",
+        "phone:mt-3 phone:rounded-section",
+        styles.hero,
+      ].join(" ")}
       aria-labelledby="hero-title"
     >
       <div
@@ -30,6 +35,7 @@ export default function Hero(props: FeaturedProps) {
           height={192}
         />
       </div>
+
       <div className={styles.copy}>
         <Logo className={styles.logo} />
         <h1 id="hero-title">
@@ -53,6 +59,7 @@ export default function Hero(props: FeaturedProps) {
           <a href="#how-it-works">Как это работает?</a>
         </div>
       </div>
+
       <FeaturedOffers {...props} />
     </section>
   );

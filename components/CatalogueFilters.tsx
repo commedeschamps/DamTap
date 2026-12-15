@@ -33,6 +33,7 @@ type Props = {
   nearby: NearbyState;
   mobileSort: ReactNode;
 };
+
 type FormProps = Omit<Props, "mobileSort"> & { close?: () => void };
 
 function FilterForm({
@@ -160,7 +161,12 @@ function FilterForm({
       <div
         className={
           close
-            ? `drawer-footer flex shrink-0 flex-wrap items-center gap-4 border-t border-border bg-white px-6 pt-4 pb-[calc(var(--space-4)+env(safe-area-inset-bottom))] ${styles.drawerFooter}`
+            ? [
+                "drawer-footer flex shrink-0 flex-wrap items-center gap-4",
+                "border-t border-border bg-white px-6 pt-4",
+                "pb-[calc(var(--space-4)+env(safe-area-inset-bottom))]",
+                styles.drawerFooter,
+              ].join(" ")
             : `sidebar-actions mt-3 ${styles.sidebarActions}`
         }
       >
@@ -201,7 +207,14 @@ function MobileFilters(props: Props) {
       shouldScaleBackground={false}
     >
       <Drawer.Trigger
-        className={`catalogue-filter-button mobile-filter-trigger inline-flex min-h-control max-w-full flex-none items-center justify-center gap-2 text-left font-semibold hover:bg-green-soft data-[state=open]:bg-green-soft [&>svg]:shrink-0 ${field}`}
+        className={[
+          "catalogue-filter-button mobile-filter-trigger inline-flex",
+          "min-h-control max-w-full flex-none items-center justify-center",
+          "gap-2 text-left font-semibold",
+          "hover:bg-green-soft data-[state=open]:bg-green-soft",
+          "[&>svg]:shrink-0",
+          field,
+        ].join(" ")}
       >
         <SlidersHorizontal
           size={18}
@@ -217,7 +230,12 @@ function MobileFilters(props: Props) {
       <Drawer.Portal>
         <Drawer.Overlay className={`filter-overlay ${overlay.filterOverlay}`} />
         <Drawer.Content
-          className="filter-drawer vaul-filter-drawer fixed inset-x-0 bottom-0 z-41 mx-auto flex max-h-[90dvh] w-full max-w-[560px] flex-col overscroll-contain rounded-t-business bg-cream text-text shadow-dialog"
+          className={[
+            "filter-drawer vaul-filter-drawer fixed inset-x-0 bottom-0 z-41",
+            "mx-auto flex max-h-[90dvh] w-full max-w-[560px] flex-col",
+            "overscroll-contain rounded-t-business bg-cream",
+            "text-text shadow-dialog",
+          ].join(" ")}
           aria-describedby={undefined}
         >
           <div className="drawer-handle-area flex min-h-7 shrink-0 items-center justify-center pt-2">
@@ -247,12 +265,20 @@ function MobileFilters(props: Props) {
     </Drawer.Root>
   );
 }
+
 export default function CatalogueFilters(props: Props) {
   const { filters } = props;
   return (
     <>
       <aside
-        className="catalogue-sidebar sticky top-[calc(var(--header-height)+1rem)] max-h-[calc(100dvh-var(--header-height)-2rem)] min-w-0 [scrollbar-width:thin] self-start overflow-y-auto rounded-card border border-border bg-surface px-4 pt-[11px] pb-4 shadow-search compact:hidden"
+        className={[
+          "catalogue-sidebar sticky top-[calc(var(--header-height)+1rem)]",
+          "max-h-[calc(100dvh-var(--header-height)-2rem)] min-w-0",
+          "[scrollbar-width:thin] self-start overflow-y-auto",
+          "rounded-card border border-border bg-surface",
+          "px-4 pt-[11px] pb-4 shadow-search",
+          "compact:hidden",
+        ].join(" ")}
         aria-labelledby="catalogue-filters-title"
       >
         <FilterForm

@@ -13,33 +13,40 @@
   position: relative;
   isolation: isolate;
 }
+
 .viewSwitch button[aria-pressed="true"] {
   color: var(--color-primary-dark);
   background: transparent;
 }
+
 .viewSwitch button > svg {
   transition: transform var(--motion-fast) var(--ease-out);
 }
+
 @media (prefers-reduced-motion: no-preference) {
   .viewSwitch button:active > svg {
     transform: scale(0.92);
   }
 }
+
 .catalogueResults > :global(.demo-note) {
   padding: 0;
   max-width: none;
   margin-bottom: var(--space-3);
 }
+
 @media (max-width: 767px) {
   .catalogueSort[data-active="true"] :global(.select-trigger) {
     background: var(--color-green-soft);
     border-color: var(--color-primary);
   }
+
   .catalogueResults > :global(.catalogue-demo-note) {
     font-size: var(--type-caption);
     margin-bottom: var(--space-3);
   }
 }
+
 :global(.catalogue-first-favorite) .catalogueLayout {
   grid-template-columns: minmax(0, 1fr);
 }

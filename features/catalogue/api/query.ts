@@ -1,5 +1,6 @@
 import { queryString } from "../../../shared/api/client";
 import { normalizePriceRange, type CatalogueFilters } from "../model/filters";
+
 export type CatalogueQuery = CatalogueFilters & { page: number };
 export function catalogueQuery(
   filters: CatalogueQuery,

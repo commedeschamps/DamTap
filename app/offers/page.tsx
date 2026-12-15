@@ -9,16 +9,20 @@ import { getCatalogue } from "@/features/offers/api/server";
 import { catalogueQuery } from "@/features/catalogue/api/query";
 import { createLoader } from "nuqs/server";
 import { catalogueParsers } from "@/lib/search-params";
+
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Предложения рядом — DamTap" };
+
 const load = createLoader(catalogueParsers);
+
 async function CatalogueData({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const filters = await load(searchParams);
-  if (["soups", "sushi", "salads"].includes(filters.category))
+
+  if (["soups", "sushi", "salads"].includes(filters.category)) {
     return (
       <main
         id="main"
@@ -34,6 +38,8 @@ async function CatalogueData({
         </Link>
       </main>
     );
+  }
+
   const query = catalogueQuery({
     ...filters,
     nearby: false,
@@ -41,6 +47,7 @@ async function CatalogueData({
   });
   const page = await getCatalogue(query).catch(() => null);
   if (!page) return <ApiUnavailable />;
+
   return (
     <Suspense
       fallback={

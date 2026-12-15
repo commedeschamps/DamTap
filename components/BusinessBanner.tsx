@@ -97,7 +97,13 @@ export default function BusinessBanner({
       <Decorations />
       <div className={`relative isolate page-container ${s.banner}`}>
         <Frame />
-        <div className="px-4 pt-7 min-[971px]:w-[45%] min-[971px]:py-5 min-[971px]:pr-0 min-[971px]:pl-[3%] min-[1201px]:py-[2.8%] min-[1201px]:pl-[4%] md:max-[971px]:px-8 md:max-[971px]:pt-8">
+        <div
+          className={[
+            "px-4 pt-7 min-[971px]:w-[45%] min-[971px]:py-5 min-[971px]:pr-0",
+            "min-[971px]:pl-[3%] min-[1201px]:py-[2.8%] min-[1201px]:pl-[4%]",
+            "md:max-[971px]:px-8 md:max-[971px]:pt-8",
+          ].join(" ")}
+        >
           <strong className="mb-3 block text-label text-green-soft">
             DamTap для заведений
           </strong>
@@ -129,7 +135,13 @@ export default function BusinessBanner({
           <small className="mt-2 block text-meta">
             Приём заявок пока закрыт.
           </small>
-          <ul className="mt-6 grid grid-cols-3 text-center text-meta leading-(--leading-ui) font-semibold max-[1201px]:text-caption max-md:-mx-2 xl:mt-8">
+          <ul
+            className={[
+              "mt-6 grid grid-cols-3 text-center text-meta leading-(--leading-ui)",
+              "font-semibold max-[1201px]:text-caption",
+              "max-md:-mx-2 xl:mt-8",
+            ].join(" ")}
+          >
             {benefits.map(({ Icon, label }) => (
               <li
                 key={label}

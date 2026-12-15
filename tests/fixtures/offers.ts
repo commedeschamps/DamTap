@@ -1,5 +1,7 @@
 import type { Offer } from "../../features/offers/model/offer";
+
 export { sortOffers } from "../../features/offers/model/offer";
+
 export type {
   Offer,
   OfferCategory,

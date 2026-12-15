@@ -1,17 +1,33 @@
 import Link from "next/link";
 import Logo from "./Logo";
 
-const footerLinks =
-  "footer-links [&>a]:flex [&>a]:min-h-control [&>a]:items-center grid content-start justify-items-start gap-1 phone:gap-0 [&>a:hover]:text-primary-dark [&>a:hover]:underline [&>a:hover]:underline-offset-4";
+const footerLinks = [
+  "footer-links [&>a]:flex [&>a]:min-h-control [&>a]:items-center",
+  "grid content-start justify-items-start gap-1",
+  "phone:gap-0 [&>a:hover]:text-primary-dark [&>a:hover]:underline",
+  "[&>a:hover]:underline-offset-4",
+].join(" ");
 const heading = "mb-2 text-label tracking-normal text-text phone:mb-1";
 
 export default function Footer() {
   return (
     <footer
-      className="site-footer page-container mt-16 grid grid-cols-[1.4fr_1fr_1fr] gap-10 border-t border-border py-10 text-label text-muted-readable phone:mt-6 phone:grid-cols-2 phone:gap-x-3 phone:gap-y-5 phone:py-5 phone:text-meta"
+      className={[
+        "site-footer page-container mt-16 grid grid-cols-[1.4fr_1fr_1fr]",
+        "gap-10 border-t border-border",
+        "py-10 text-label text-muted-readable",
+        "phone:mt-6 phone:grid-cols-2 phone:gap-x-3 phone:gap-y-5 phone:py-5",
+        "phone:text-meta",
+      ].join(" ")}
       id="about"
     >
-      <div className="footer-intro grid max-w-[32ch] justify-items-start gap-4 phone:col-span-full phone:max-w-none phone:grid-cols-[minmax(0,1fr)_auto] phone:items-center phone:gap-2">
+      <div
+        className={[
+          "footer-intro grid max-w-[32ch] justify-items-start gap-4",
+          "phone:col-span-full phone:max-w-none",
+          "phone:grid-cols-[minmax(0,1fr)_auto] phone:items-center phone:gap-2",
+        ].join(" ")}
+      >
         <Link
           href="/"
           className="footer-brand inline-flex [&_img]:h-8 [&_img]:w-32"

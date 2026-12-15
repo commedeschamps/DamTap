@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { spawn, execFileSync } from "node:child_process";
 import { mkdirSync, createWriteStream } from "node:fs";
 import { resolve } from "node:path";
+
 const root = resolve(import.meta.dirname, "..");
 const backendOrigin = "http://127.0.0.1:18080";
 const frontendOrigin = "http://127.0.0.1:3100";
@@ -19,6 +20,7 @@ function start(command, args, name, env) {
   processes.push(child);
   return child;
 }
+
 async function available(url) {
   try {
     await fetch(url, { signal: AbortSignal.timeout(500) });
@@ -27,6 +29,7 @@ async function available(url) {
     return false;
   }
 }
+
 async function ready(url, child) {
   for (let attempt = 0; attempt < 120; attempt++) {
     if (child.exitCode !== null)
@@ -36,6 +39,7 @@ async function ready(url, child) {
   }
   throw new Error(`Readiness timed out: ${url}`);
 }
+
 function run(file, env) {
   return new Promise((resolve, reject) => {
     const command =

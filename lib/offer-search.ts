@@ -75,7 +75,16 @@ function getIndex(offers: Offer[]) {
   if (!index) {
     index = new Fuse(
       offers.map((offer) => {
-        const text = `${offer.title} ${offer.venue} ${offer.district} ${offer.address} Астана Astana ${offerSearchAliases[offer.id] ?? ""} ${categorySearchAliases[offer.category] ?? ""} ${categorySearchAliases[offer.subcategory ?? ""] ?? ""}`;
+        const text = [
+          offer.title,
+          offer.venue,
+          offer.district,
+          offer.address,
+          "Астана Astana",
+          offerSearchAliases[offer.id] ?? "",
+          categorySearchAliases[offer.category] ?? "",
+          categorySearchAliases[offer.subcategory ?? ""] ?? "",
+        ].join(" ");
         return {
           offer,
           terms: [

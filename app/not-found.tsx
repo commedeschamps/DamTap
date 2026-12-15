@@ -12,7 +12,12 @@ export default function NotFound() {
   return (
     <main
       id="main"
-      className={`relative isolate page-container mt-5 grid items-center overflow-hidden rounded-hero bg-cream phone:mt-3 phone:rounded-section phone:text-center ${styles.panel}`}
+      className={[
+        "relative isolate page-container mt-5 grid items-center",
+        "overflow-hidden rounded-hero bg-cream",
+        "phone:mt-3 phone:rounded-section phone:text-center",
+        styles.panel,
+      ].join(" ")}
       aria-labelledby="not-found-title"
     >
       <div className={styles.scene}>

@@ -34,6 +34,7 @@ async function ready(page) {
     );
   }
 }
+
 async function overflow(page) {
   assert.ok(
     await page.evaluate(
@@ -42,6 +43,7 @@ async function overflow(page) {
     `Page overflow: ${page.url()}`,
   );
 }
+
 async function screenshot(page, name) {
   // Scroll through lazy illustrations before the full-page capture.
   for (const image of await page.locator("main img").all()) {
@@ -64,6 +66,7 @@ async function screenshot(page, name) {
     path: new URL(name.replace(".png", "-viewport.png"), output).pathname,
   });
 }
+
 async function currentNav(page, href) {
   const selected = page.locator(".mobile-nav [aria-current]");
   await selected.waitFor({ state: "attached" });

@@ -40,4 +40,5 @@ const CatalogueCard = forwardRef<HTMLDivElement, Props>(
     );
   },
 );
+
 export default CatalogueCard;

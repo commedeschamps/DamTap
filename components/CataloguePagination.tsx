@@ -8,8 +8,14 @@ type Props = Pick<OfferPageData, "page" | "size" | "totalElements"> & {
   onPage: (page: number) => void;
 };
 
-const pageButton =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark grid size-9 place-items-center rounded-small shadow-search bg-surface px-1 text-label font-semibold text-text max-[360px]:h-9 max-[360px]:min-w-9";
+const pageButton = [
+  "focus-visible:outline-2 focus-visible:outline-offset-2",
+  "focus-visible:outline-primary-dark",
+  "grid size-9 place-items-center",
+  "rounded-small shadow-search bg-surface",
+  "px-1 text-label font-semibold text-text",
+  "max-[360px]:h-9 max-[360px]:min-w-9",
+].join(" ");
 
 const plural = new Intl.PluralRules("ru");
 

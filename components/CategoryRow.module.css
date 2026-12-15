@@ -1,6 +1,7 @@
 .category:focus-visible {
   outline-offset: -3px;
 }
+
 @media (min-width: 768px) and (max-width: 1023px) {
   .categories {
     grid-auto-columns: minmax(224px, 1fr);
@@ -9,6 +10,7 @@
     scrollbar-width: none;
   }
 }
+
 .category {
   transition:
     background var(--motion-fast) var(--ease-out),

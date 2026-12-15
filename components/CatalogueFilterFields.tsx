@@ -16,8 +16,12 @@ import {
   type PriceDraft,
 } from "@/features/catalogue/model/price-range";
 
-const filterOption =
-  "filter-option flex min-h-control cursor-pointer items-center gap-2 py-1 text-meta leading-(--leading-meta) has-checked:font-bold has-checked:text-primary-dark [&_span]:wrap-anywhere";
+const filterOption = [
+  "filter-option flex min-h-control cursor-pointer items-center gap-2",
+  "py-1 text-meta leading-(--leading-meta)",
+  "has-checked:font-bold has-checked:text-primary-dark",
+  "[&_span]:wrap-anywhere",
+].join(" ");
 
 export function PriceFilterFields({
   draft,
@@ -148,7 +152,12 @@ export function PriceFilterFields({
             key={limit}
             type="button"
             aria-pressed={max === limit}
-            className="min-h-10 rounded-small border border-border bg-surface text-caption font-semibold whitespace-nowrap shadow-search hover:border-primary aria-pressed:border-primary aria-pressed:bg-green-soft"
+            className={[
+              "min-h-10 rounded-small border border-border bg-surface",
+              "text-caption font-semibold whitespace-nowrap",
+              "shadow-search hover:border-primary",
+              "aria-pressed:border-primary aria-pressed:bg-green-soft",
+            ].join(" ")}
             onClick={() =>
               change({
                 lower: min > limit ? "" : draft.lower,
@@ -170,6 +179,7 @@ export function PriceFilterFields({
     </>
   );
 }
+
 function FilterSelect({
   label,
   value,
@@ -244,6 +254,7 @@ export function DistrictFilterFields({
     </FilterSelect>
   );
 }
+
 export type NearbyState = {
   ready: boolean;
   pending: boolean;
@@ -251,6 +262,7 @@ export type NearbyState = {
   locate: (onSuccess: () => void) => void;
   clear: () => void;
 };
+
 export function NearbyFilterFields({
   filters,
   nearby,
@@ -328,6 +340,7 @@ export function NearbyFilterFields({
     </>
   );
 }
+
 export function PickupFilterFields({
   filters,
   onChange,
@@ -358,6 +371,7 @@ export function PickupFilterFields({
     </>
   );
 }
+
 export function RadiusControl({
   radius,
   onChange,

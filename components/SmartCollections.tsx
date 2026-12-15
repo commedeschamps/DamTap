@@ -85,7 +85,19 @@ export default function SmartCollections({
             disabled={pending}
             aria-busy={pending}
             onClick={action}
-            className={`relative flex min-h-16 items-center gap-5 rounded-card px-7 py-2 text-left shadow-search transition duration-(--motion-fast) hover:shadow-button hover:ring-1 hover:ring-primary active:brightness-95 aria-pressed:ring-2 aria-pressed:ring-primary aria-pressed:ring-inset laptop:gap-3 laptop:px-4 compact:gap-1.5 compact:px-2 phone:min-h-14 narrow:gap-1 ${color}`}
+            className={[
+              "relative flex min-h-16 items-center gap-5",
+              "rounded-card px-7 py-2",
+              "text-left shadow-search",
+              "transition duration-(--motion-fast)",
+              "hover:shadow-button hover:ring-1 hover:ring-primary",
+              "active:brightness-95 aria-pressed:ring-2 aria-pressed:ring-primary",
+              "aria-pressed:ring-inset",
+              "laptop:gap-3 laptop:px-4",
+              "compact:gap-1.5 compact:px-2",
+              "phone:min-h-14 narrow:gap-1",
+              color,
+            ].join(" ")}
           >
             <Icon
               aria-hidden="true"

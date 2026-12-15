@@ -101,7 +101,14 @@ export default function OfferSearch({
           <form
             ref={anchor}
             id="catalogue-search"
-            className={`catalogue-search flex min-h-[54px] items-center gap-3 rounded-card border border-border bg-surface py-1 pr-1 pl-4 shadow-button transition-[border-color] duration-(--motion-control) ease-(--ease-out) phone:gap-1 phone:pl-3 ${styles.catalogueSearch}`}
+            className={[
+              "catalogue-search flex min-h-[54px] items-center gap-3",
+              "rounded-card border border-border bg-surface",
+              "py-1 pr-1 pl-4 shadow-button",
+              "transition-[border-color] duration-(--motion-control)",
+              "ease-(--ease-out) phone:gap-1 phone:pl-3",
+              styles.catalogueSearch,
+            ].join(" ")}
             role="search"
             onKeyDown={(event) => {
               if (event.target !== input.current) event.stopPropagation();
@@ -154,7 +161,12 @@ export default function OfferSearch({
               enterKeyHint="search"
             >
               <SearchInput
-                className="h-control min-w-0 flex-1 border-0 bg-transparent text-label font-medium text-ellipsis text-text phone:text-body phone:placeholder:text-caption"
+                className={[
+                  "h-control min-w-0 flex-1",
+                  "border-0 bg-transparent",
+                  "text-label font-medium text-ellipsis text-text",
+                  "phone:text-body phone:placeholder:text-caption",
+                ].join(" ")}
                 name="query"
                 aria-expanded={open}
               />
@@ -321,7 +333,12 @@ export default function OfferSearch({
             </Command.List>
             {!normalized && history.length > 0 && (
               <div
-                className={`search-history-actions flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-1 text-caption text-muted-readable ${styles.searchHistoryActions}`}
+                className={[
+                  "search-history-actions flex shrink-0 flex-wrap items-center",
+                  "justify-between gap-2 border-t border-border",
+                  "px-4 py-1 text-caption text-muted-readable",
+                  styles.searchHistoryActions,
+                ].join(" ")}
               >
                 <span>Только в этом браузере</span>
                 <button
@@ -338,7 +355,14 @@ export default function OfferSearch({
                 </button>
               </div>
             )}
-            <div className="command-footer flex shrink-0 justify-between gap-4 border-t border-border px-5 py-3 text-caption text-muted-readable phone:hidden">
+            <div
+              className={[
+                "command-footer flex shrink-0 justify-between gap-4",
+                "border-t border-border",
+                "px-5 py-3 text-caption text-muted-readable",
+                "phone:hidden",
+              ].join(" ")}
+            >
               <span>Поиск по блюду, заведению или адресу</span>
               <span>↑ ↓ · Enter · Esc</span>
             </div>

@@ -18,8 +18,13 @@ type Props = {
   favoriteCount: number;
 };
 
-const mobileItem =
-  "relative isolate flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 bg-transparent p-1 text-caption leading-tight font-semibold text-muted-readable aria-[current]:text-primary-dark focus-visible:outline-offset-[-3px]";
+const mobileItem = [
+  "relative isolate flex min-h-12 min-w-0 flex-1 flex-col items-center",
+  "justify-center gap-1 bg-transparent",
+  "p-1 text-caption leading-tight font-semibold text-muted-readable",
+  "aria-[current]:text-primary-dark",
+  "focus-visible:outline-offset-[-3px]",
+].join(" ");
 const indicator =
   "mobile-nav-indicator absolute inset-0 -z-1 rounded-small bg-green-soft";
 
@@ -121,7 +126,13 @@ export default function Header({
               </Popover.Content>
             </Popover.Portal>
           </Popover.Root>
-          <span className="header-city ml-auto inline-flex items-center gap-2 text-label font-semibold whitespace-nowrap text-primary-dark compact:ml-0 phone:gap-1 phone:text-meta">
+          <span
+            className={[
+              "header-city ml-auto inline-flex items-center gap-2",
+              "text-label font-semibold whitespace-nowrap text-primary-dark",
+              "compact:ml-0 phone:gap-1 phone:text-meta",
+            ].join(" ")}
+          >
             <MapPin
               size={18}
               aria-hidden="true"
@@ -176,7 +187,14 @@ export default function Header({
         </div>
       </header>
       <nav
-        className={`mobile-nav fixed inset-x-0 bottom-0 z-30 hidden min-h-(--navigation-height) border-t border-border bg-white p-2 pb-[calc(var(--space-2)+env(safe-area-inset-bottom))] phone:flex ${styles.mobileNav}`}
+        className={[
+          "mobile-nav fixed inset-x-0 bottom-0 z-30 hidden",
+          "min-h-(--navigation-height)",
+          "border-t border-border bg-white",
+          "p-2 pb-[calc(var(--space-2)+env(safe-area-inset-bottom))]",
+          "phone:flex",
+          styles.mobileNav,
+        ].join(" ")}
         aria-label="Мобильная навигация"
       >
         <Link
@@ -235,7 +253,13 @@ export default function Header({
           <span>Избранное</span>
           {favoriteCount > 0 && (
             <span
-              className="mobile-favorite-count absolute top-0 left-[calc(50%+var(--space-1))] min-w-4.5 rounded-pill bg-primary px-1 text-caption text-white tabular-nums"
+              className={[
+                "mobile-favorite-count absolute top-0",
+                "left-[calc(50%+var(--space-1))] min-w-4.5",
+                "rounded-pill bg-primary",
+                "px-1 text-caption text-white",
+                "tabular-nums",
+              ].join(" ")}
               aria-hidden="true"
             >
               {favoriteCount}

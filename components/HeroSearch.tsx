@@ -19,7 +19,12 @@ export default function HeroSearch({ query, onQueryChange, onSearch }: Props) {
 
   return (
     <form
-      className={`food-search page-container mt-6 flex items-center gap-2 rounded-pill border border-border bg-white p-2 shadow-search phone:mt-4 phone:gap-1 phone:p-1 ${styles.foodSearch}`}
+      className={[
+        "food-search page-container mt-6 flex items-center gap-2",
+        "rounded-pill border border-border bg-white",
+        "p-2 shadow-search phone:mt-4 phone:gap-1 phone:p-1",
+        styles.foodSearch,
+      ].join(" ")}
       onSubmit={search}
       role="search"
       aria-label="Поиск еды рядом"
@@ -39,7 +44,11 @@ export default function HeroSearch({ query, onQueryChange, onSearch }: Props) {
           Название блюда, заведения, район или адрес
         </label>
         <input
-          className="h-12 w-full min-w-0 border-0 bg-transparent text-value phone:h-11 phone:text-body phone:placeholder:text-label narrow:placeholder:text-meta"
+          className={[
+            "h-12 w-full min-w-0 border-0 bg-transparent",
+            "text-value phone:h-11 phone:text-body phone:placeholder:text-label",
+            "narrow:placeholder:text-meta",
+          ].join(" ")}
           id="food-search"
           name="query"
           type="search"

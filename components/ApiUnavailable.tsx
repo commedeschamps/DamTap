@@ -3,6 +3,7 @@ import { StatusTitle, statusPage } from "@/components/ui/Status";
 import { buttonClass } from "@/components/ui/actions";
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
+
 export default function ApiUnavailable() {
   const router = useRouter();
   const [pending, startTransition] = useTransition();

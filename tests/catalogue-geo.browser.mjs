@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+
 const origin = process.env.DAMTAP_TEST_URL;
 const backend = process.env.DAMTAP_BACKEND_TEST_URL;
 async function ready(page) {

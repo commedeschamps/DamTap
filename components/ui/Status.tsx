@@ -22,9 +22,14 @@ export function StatusTitle({
   );
 }
 
+const base = [
+  "catalogue-empty flex flex-col items-center justify-center",
+  "rounded-card text-center",
+  "[&>p]:max-w-[42ch] [&>p]:text-muted-readable [&>svg]:text-primary",
+  "[&>h3]:max-w-[32ch] [&_.button]:whitespace-normal",
+].join(" ");
+
 export function emptyState(archive = false) {
-  const base =
-    "catalogue-empty flex flex-col items-center justify-center rounded-card text-center [&>p]:max-w-[42ch] [&>p]:text-muted-readable [&>svg]:text-primary [&>h3]:max-w-[32ch] [&_.button]:whitespace-normal";
   const size = archive
     ? "catalogue-empty-with-archive gap-3 p-6 [&>h3]:text-title"
     : "min-h-90 gap-4 px-6 py-10 small-phone:px-3 [&>h3]:text-dialog";

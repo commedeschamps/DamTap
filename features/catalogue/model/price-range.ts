@@ -7,6 +7,7 @@ export const priceDraft = (
   lower: filters.min ? String(filters.min) : "",
   upper: filters.max === PRICE_LIMIT ? "" : String(filters.max),
 });
+
 export function readPriceDraft(draft: PriceDraft) {
   const min = draft.lower === "" ? 0 : Number(draft.lower);
   const max = draft.upper === "" ? PRICE_LIMIT : Number(draft.upper);

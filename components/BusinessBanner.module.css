@@ -42,6 +42,7 @@
   transform: translateY(14.2857%);
   background: var(--color-primary-dark);
 }
+
 .signature::before {
   content: "";
   position: absolute;
@@ -49,6 +50,7 @@
   background: currentColor;
   mask: url("/images/business-pickup.svg") center / contain no-repeat;
 }
+
 .signature img {
   position: absolute;
   width: 8%;
@@ -67,6 +69,7 @@
 .banner li + li {
   position: relative;
 }
+
 .banner li + li::before {
   content: "";
   position: absolute;
@@ -113,9 +116,11 @@
   white-space: normal;
   padding-inline: var(--space-4);
 }
+
 .connect:hover {
   background: var(--color-green-soft);
 }
+
 .banner .link {
   display: inline-flex;
   align-items: center;
@@ -125,6 +130,7 @@
   text-decoration: underline;
   text-underline-offset: var(--space-1);
 }
+
 .banner :focus-visible {
   outline-color: var(--color-white);
 }
@@ -139,21 +145,26 @@
     mask-image: linear-gradient(transparent, var(--color-ink) 14%);
   }
 }
+
 @media (max-width: 767px) {
   .section {
     --inset: var(--page-gutter);
     padding-block: var(--inset);
   }
+
   .signature,
   .outer > .frame {
     display: none;
   }
+
   .banner > .frame {
     color: color-mix(in srgb, var(--color-green-soft) 60%, transparent);
   }
+
   .outer {
     inset: calc(var(--inset) + var(--space-1));
   }
+
   .title {
     font-size: clamp(1.25rem, 7.3vw, 2rem);
   }
