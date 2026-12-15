@@ -105,7 +105,9 @@ def main():
             results,
         )
         probe.write_text(
-            "package kz.damtap.backend; public final class QualityGateProbe { public int value() { Object missing = null; return missing.hashCode(); } }\n"
+            "package kz.damtap.backend; "
+            "public final class QualityGateProbe { "
+            "public int value() { Object missing = null; return missing.hashCode(); } }\n"
         )
         compiled = execute([*maven, "compile"], backend)
         if compiled.returncode:
@@ -120,7 +122,11 @@ def main():
             results,
         )
         probe.write_text(
-            'package kz.damtap.backend; public final class QualityGateProbe { public byte[] hash(byte[] input) throws java.security.NoSuchAlgorithmException { return java.security.MessageDigest.getInstance("MD5").digest(input); } }\n'
+            "package kz.damtap.backend; "
+            "public final class QualityGateProbe { "
+            "public byte[] hash(byte[] input) "
+            "throws java.security.NoSuchAlgorithmException { "
+            'return java.security.MessageDigest.getInstance("MD5").digest(input); } }\n'
         )
         compiled = execute([*maven, "compile"], backend)
         if compiled.returncode:
@@ -133,7 +139,10 @@ def main():
             results,
         )
         probe.write_text(
-            'package kz.damtap.backend; public final class QualityGateProbe { public void read() { try { Integer.parseInt("invalid"); } catch (NumberFormatException failure) { } } }\n'
+            "package kz.damtap.backend; "
+            "public final class QualityGateProbe { "
+            'public void read() { try { Integer.parseInt("invalid"); } '
+            "catch (NumberFormatException failure) { } } }\n"
         )
         expect_failure(
             "pmd", [*maven, "pmd:check"], backend, "EmptyCatchBlock", results
@@ -280,7 +289,7 @@ def main():
         expect_failure(
             "yaml",
             [
-                quality.yaml_python(),
+                quality.quality_python(),
                 "-m",
                 "yamllint",
                 "--strict",
@@ -294,7 +303,13 @@ def main():
         )
         bad_workflow = scratch / "workflow.yml"
         bad_workflow.write_text(
-            "name: controlled probe\non: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ${{ nonexistent.value }}\n"
+            "name: controlled probe\n"
+            "on: push\n"
+            "jobs:\n"
+            "  test:\n"
+            "    runs-on: ubuntu-latest\n"
+            "    steps:\n"
+            "      - run: echo ${{ nonexistent.value }}\n"
         )
         expect_failure(
             "actionlint",

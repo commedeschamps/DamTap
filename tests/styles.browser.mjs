@@ -139,7 +139,7 @@ async function capture(width) {
       await page.getByRole("dialog").waitFor({ state: "hidden" });
     }
     await page.getByRole("listbox").waitFor({ state: "hidden" });
-    const input = page.getByPlaceholder("Блюдо, заведение или адрес…");
+    const input = page.getByPlaceholder("Найти блюдо, заведение или адрес...");
     await input.click();
     await input.fill("хлеб");
     await page

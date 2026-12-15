@@ -29,10 +29,12 @@ integration:
 	cd backend && ./mvnw -B -ntp $(MAVEN_ARGS) -Ppostgres-it clean verify
 
 format:
+	$(PYTHON) scripts/quality.py format
 	cd backend && ./mvnw -B -ntp $(MAVEN_ARGS) spotless:apply
 	npm run format
 
 format-check:
+	$(PYTHON) scripts/quality.py format-check
 	cd backend && ./mvnw -B -ntp $(MAVEN_ARGS) spotless:check
 	npm run format:check
 

@@ -3,7 +3,10 @@ name: DamTap Backend CI
 on:
   push:
     branches:
-      [main, refactor/backend-foundation, chore/code-quality-infrastructure]
+      - main
+      - refactor/backend-foundation
+      - chore/code-quality-infrastructure
+      - chore/code-readability-standardization
   pull_request:
     branches: [main]
   workflow_dispatch:

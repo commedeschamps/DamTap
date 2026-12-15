@@ -75,7 +75,7 @@ def binary(name):
     return destination
 
 
-def yaml_python():
+def quality_python():
     venv = CACHE / "venv"
     executable = venv / (
         "Scripts/python.exe" if os.name == "nt" else "bin/python"
@@ -114,6 +114,73 @@ def source_files():
     )
 
 
+def python_format(check=True):
+    options = ["--check"] if check else []
+    run(
+        [
+            quality_python(),
+            "-m",
+            "ruff",
+            "format",
+            "--no-cache",
+            *options,
+            "scripts",
+            "backend/scripts",
+        ]
+    )
+
+
+def readability():
+    """Report line lengths without treating data or prose as code violations."""
+    import math
+    import statistics
+
+    extensions = {
+        ".ts",
+        ".tsx",
+        ".mjs",
+        ".js",
+        ".jsx",
+        ".cjs",
+        ".css",
+        ".java",
+        ".xml",
+        ".py",
+        ".properties",
+        ".yaml",
+        ".yml",
+        ".json",
+    }
+    lengths = []
+    files = 0
+    for path in source_files():
+        if path.suffix not in extensions or not (ROOT / path).is_file():
+            continue
+        if (
+            path.parts[0] in {"public", "docs", ".vscode"}
+            or ".mvn" in path.parts
+        ):
+            continue
+        if path.name in {"package-lock.json", "generated-images.json"}:
+            continue
+        files += 1
+        for number, line in enumerate(
+            (ROOT / path).read_text(encoding="utf-8").splitlines(), 1
+        ):
+            lengths.append(len(line))
+            if len(line) > 120:
+                print(f"{path}:{number} ({len(line)})")
+
+    lengths.sort()
+    print(f"{files} files, {len(lengths)} physical lines")
+    print(
+        f"mean {statistics.mean(lengths):.2f}, median {statistics.median(lengths)}, "
+        f"P95 {lengths[math.ceil(0.95 * len(lengths)) - 1]}, max {lengths[-1]}"
+    )
+    for threshold in (80, 100, 120, 150, 200):
+        print(f">{threshold}: {sum(length > threshold for length in lengths)}")
+
+
 def yaml_check():
     files = [
         path
@@ -123,7 +190,7 @@ def yaml_check():
     if files:
         run(
             [
-                yaml_python(),
+                quality_python(),
                 "-m",
                 "yamllint",
                 "--strict",
@@ -188,6 +255,9 @@ def main():
     parser.add_argument(
         "check",
         choices=[
+            "format",
+            "format-check",
+            "readability",
             "bootstrap",
             "yaml",
             "workflows",
@@ -197,10 +267,14 @@ def main():
         ],
     )
     args = parser.parse_args()
+    if args.check == "readability":
+        readability()
+    if args.check in {"repository", "format", "format-check"}:
+        python_format(check=args.check != "format")
     if args.check == "bootstrap":
         for name in ["actionlint", "gitleaks"]:
             print(f"Ready: {binary(name).name}")
-        yaml_python()
+        quality_python()
     if args.check in {"yaml", "repository"}:
         yaml_check()
     if args.check in {"workflows", "repository"}:

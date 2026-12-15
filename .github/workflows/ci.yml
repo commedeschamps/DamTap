@@ -3,7 +3,10 @@ name: DamTap Frontend CI
 on:
   push:
     branches:
-      [main, refactor/backend-foundation, chore/code-quality-infrastructure]
+      - main
+      - refactor/backend-foundation
+      - chore/code-quality-infrastructure
+      - chore/code-readability-standardization
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -36,6 +39,8 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
+      - name: Check source, documentation and XML formatting
+        run: npm run format:check
       - name: Prepare report directory
         run: mkdir -p .cache/quality
       - name: Type check application and generated route types
@@ -68,7 +73,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Check YAML, workflows and non-ignored working files for secrets
+      - name: Check Python formatting, YAML, workflows and non-ignored files for secrets
         run: python3 scripts/quality.py repository
       - name: Scan full Git history with redaction
         run: python3 scripts/quality.py secrets-history
