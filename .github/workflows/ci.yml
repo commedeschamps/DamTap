@@ -115,6 +115,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Responsive, full integration and stopped-backend checks
         run: npm run test:integration
+      - name: Check streamed homepage with a delayed and unavailable API
+        run: node tests/styles-outage.browser.mjs ci-outage
       - name: Upload browser evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

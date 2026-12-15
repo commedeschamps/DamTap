@@ -103,6 +103,12 @@ try {
     { BACKEND_URL: backendOrigin },
   );
   await ready(frontendOrigin, frontend);
+  await run("scripts/frontend-performance.mjs", {
+    DAMTAP_TEST_URL: frontendOrigin,
+  });
+  await run("tests/experience.browser.mjs", {
+    DAMTAP_TEST_URL: frontendOrigin,
+  });
   await run("tests/responsive.browser.mjs", {
     DAMTAP_TEST_URL: frontendOrigin,
   });

@@ -69,11 +69,20 @@ try {
     await page.goto(origin, { waitUntil: "commit" });
     console.log("Streaming", width);
     await page.locator("header").waitFor({ timeout: 5000 });
+    let heroTop;
     for (const [state, id] of [
       ["loading", "#loading-title"],
       ["error", "#api-error-title"],
     ]) {
       await page.locator(id).waitFor({ timeout: 8000 });
+      for (const selector of [
+        "#hero-title",
+        "#food-search",
+        "#how-title",
+        "#business",
+      ]) {
+        assert.ok(await page.locator(selector).isVisible(), selector);
+      }
       await page.waitForFunction(
         () => document.fonts.status === "loaded",
         undefined,
@@ -86,6 +95,9 @@ try {
           ),
         );
       });
+      const heading = await page.locator("#hero-title").boundingBox();
+      if (state === "loading") heroTop = heading.y;
+      else assert.ok(Math.abs(heading.y - heroTop) <= 1, "Hero stays anchored");
       const file = state + "-" + width + ".png";
       const image = await page.screenshot({
         path: dir + "/" + run + "/" + file,
