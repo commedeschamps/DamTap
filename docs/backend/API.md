@@ -2,23 +2,23 @@
 
 Base `/api`. UTF-8 JSON, ISO-8601 timestamps, string identifiers, whole KZT prices. The frontend consumes public catalogue/detail endpoints; authentication, checkout and partner submission remain disconnected. Domain types live in `features/offers/model/offer.ts`. Optional frontend subcategory/generated-image metadata still has no backend equivalent.
 
-| Method | Path | Authentication | Success |
-|---|---|---|---|
-| GET | /health | public | 200 legacy static status |
-| GET | /offers | public | 200 OfferView[] (legacy, unbounded) |
-| GET | /v2/offers | public | 200 PageResponse<OfferView> |
-| GET | /offers/{id} | public | 200 OfferView; expired detail remains readable |
-| GET | /reservations | owner bearer JWT | 200 ReservationView[] |
-| POST | /reservations | verified bearer JWT | 201 ReservationView, Location header |
-| GET | /reservations/{uuid} | owner bearer JWT | 200 ReservationView; 404 for missing/other owner |
-| POST | /reservations/{uuid}/cancel | owner bearer JWT | 200 ReservationView (`CANCELLED`, restores stock) |
-| POST | /admin/reservations/{uuid}/pickup | X-Admin-Key | 200 ReservationView (`PICKED_UP`) |
-| POST | /partner-applications | bearer JWT + matching verified email | 201 PartnerReceipt (repeat returns same receipt) |
-| POST | /admin/offers | X-Admin-Key | 201 OfferView, Location header |
-| POST | /admin/offers/{id}/pricing | X-Admin-Key | 200 OfferView (records OfferPriceHistory) |
-| GET | /admin/offers/{id}/price-history | X-Admin-Key | 200 OfferPriceHistoryView[] |
-| GET | /admin/partner-applications | X-Admin-Key | 200 PartnerView[] (legacy, unbounded) |
-| GET | /admin/v2/partner-applications | X-Admin-Key | 200 PageResponse<PartnerView> |
+| Method | Path                              | Authentication                       | Success                                           |
+| ------ | --------------------------------- | ------------------------------------ | ------------------------------------------------- |
+| GET    | /health                           | public                               | 200 legacy static status                          |
+| GET    | /offers                           | public                               | 200 OfferView[] (legacy, unbounded)               |
+| GET    | /v2/offers                        | public                               | 200 PageResponse<OfferView>                       |
+| GET    | /offers/{id}                      | public                               | 200 OfferView; expired detail remains readable    |
+| GET    | /reservations                     | owner bearer JWT                     | 200 ReservationView[]                             |
+| POST   | /reservations                     | verified bearer JWT                  | 201 ReservationView, Location header              |
+| GET    | /reservations/{uuid}              | owner bearer JWT                     | 200 ReservationView; 404 for missing/other owner  |
+| POST   | /reservations/{uuid}/cancel       | owner bearer JWT                     | 200 ReservationView (`CANCELLED`, restores stock) |
+| POST   | /admin/reservations/{uuid}/pickup | X-Admin-Key                          | 200 ReservationView (`PICKED_UP`)                 |
+| POST   | /partner-applications             | bearer JWT + matching verified email | 201 PartnerReceipt (repeat returns same receipt)  |
+| POST   | /admin/offers                     | X-Admin-Key                          | 201 OfferView, Location header                    |
+| POST   | /admin/offers/{id}/pricing        | X-Admin-Key                          | 200 OfferView (records OfferPriceHistory)         |
+| GET    | /admin/offers/{id}/price-history  | X-Admin-Key                          | 200 OfferPriceHistoryView[]                       |
+| GET    | /admin/partner-applications       | X-Admin-Key                          | 200 PartnerView[] (legacy, unbounded)             |
+| GET    | /admin/v2/partner-applications    | X-Admin-Key                          | 200 PageResponse<PartnerView>                     |
 
 Catalogue query: `q` up to 200 characters (literal case-insensitive substring over title/venue/district/address/Астана), `category` all/ready/bakery/fruits/dairy/meat/groceries/drinks, `sort` recommended/distance/price/ending/discount. Only active offers with positive stock are listed. SQL wildcards `%`, `_` and the escape character are escaped literally. Discount sort uses a floating ratio for ordering only, never monetary calculations. Ties are stabilized by createdAt/id. Cyrillic search is exercised on H2 and PostgreSQL UTF-8; arbitrary database collation equivalence is not guaranteed.
 
@@ -40,6 +40,13 @@ soon (end within 7200s), ids (CSV, <=100 entries of <=36 chars), includeUnavaila
 includeUnavailable supports local favorites archive; it does not authorize a purchase.
 Envelope adds categoryCounts (all and seven broad categories) under other active
 predicates, excluding the selected category. Existing envelope fields are retained.
+
+OfferView.dynamicPricing indicates that the time-and-inventory strategy is selected
+and the minimum price is below the base price. Only explain the policy for active
+offers with this explicit flag. It does not guarantee a future markdown.
+The dev seed uses each durationHours value once relative to the injected Clock.
+DEMO_MINIMUM_DURATION_HOURS defaults to zero and adds an optional test offset.
+endsAt closes pickup and booking. It does not establish a product use-by date.
 
 Active prices come through PricingService; unavailable details retain stored price.
 StaticPricingStrategy remains the default; main also provides the opt-in dynamic

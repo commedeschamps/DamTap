@@ -2,7 +2,7 @@
 
 import styles from "./Catalogue.module.css";
 import { emptyState } from "@/components/ui/Status";
-import { buttonClass } from "@/components/ui/actions";
+import { buttonClass, textLink } from "@/components/ui/actions";
 import { OfferSkeleton } from "./OffersLoading";
 import { useEffect } from "react";
 import CataloguePagination from "./CataloguePagination";
@@ -12,8 +12,6 @@ import SmartCollections from "./SmartCollections";
 import Image from "next/image";
 import favoritesArt from "@/public/images/mascot-favorites.webp";
 import { useQueryStates } from "nuqs";
-import { AnimatePresence, motion } from "motion/react";
-import { layoutTransition } from "@/lib/motion";
 import { Heart, LayoutGrid, Map, SearchX } from "lucide-react";
 import type { Offer } from "@/features/offers/model/offer";
 import { catalogueParsers } from "@/lib/search-params";
@@ -41,7 +39,8 @@ import { catalogueQuery } from "@/features/catalogue/api/query";
 import { normalizePriceRange } from "@/features/catalogue/model/filters";
 import type { OfferPageData } from "@/features/offers/api/decoder";
 
-const grid = "catalogue-grid relative grid grid-cols-3 gap-x-4 laptop:grid-cols-2 single-column:grid-cols-1";
+const grid =
+  "catalogue-grid relative grid grid-cols-3 gap-x-4 laptop:grid-cols-2 single-column:grid-cols-1";
 
 export default function Catalogue({
   initialPage,
@@ -52,11 +51,17 @@ export default function Catalogue({
   initialQuery: string;
   initialNow: number;
 }) {
-  const [urlFilters, setFilters] = useQueryStates(catalogueParsers, { history: "push", shallow: true });
+  const [urlFilters, setFilters] = useQueryStates(catalogueParsers, {
+    history: "push",
+    shallow: true,
+  });
   const filters = {
     ...urlFilters,
     radius: [1, 3, 5].includes(urlFilters.radius) ? urlFilters.radius : 3,
-    sort: !urlFilters.nearby && urlFilters.sort === "distance" ? ("recommended" as const) : urlFilters.sort,
+    sort:
+      !urlFilters.nearby && urlFilters.sort === "distance"
+        ? ("recommended" as const)
+        : urlFilters.sort,
     ...normalizePriceRange(urlFilters.min, urlFilters.max),
   };
   const [favorites, toggleFavorite] = useFavorites(initialPage.items);
@@ -64,22 +69,26 @@ export default function Catalogue({
   const locationRequired = filters.nearby && !geolocation.point;
   const firstFavorite = filters.favorites && favorites.length === 0;
   const query = catalogueQuery(filters, favorites.slice(0, 100));
-  const { data, loading, refreshing, error, retry } = useCatalogue(
-    query,
-    initialQuery,
-    initialPage,
-    filters.nearby ? geolocation.point : null,
-    !locationRequired,
-  );
+  const { data, loading, refreshing, refreshError, error, retry } =
+    useCatalogue(
+      query,
+      initialQuery,
+      initialPage,
+      filters.nearby ? geolocation.point : null,
+      !locationRequired,
+    );
   const safePage = boundedPage(filters.page, data.totalElements, data.size);
   useEffect(() => {
     if (!locationRequired && !loading && !error && filters.page !== safePage) {
       void setFilters({ page: safePage }, { history: "replace" });
     }
   }, [locationRequired, loading, error, filters.page, safePage, setFilters]);
+
   const offers = data.items;
   const now = useOfferClock(initialNow, offers);
-  const results = offers.filter((offer) => Date.parse(offer.endsAt) > now && offer.quantityLeft > 0);
+  const results = offers.filter(
+    (offer) => Date.parse(offer.endsAt) > now && offer.quantityLeft > 0,
+  );
   const nearby = { ...geolocation, ready: !!geolocation.point };
   const empty = catalogueEmptyState(offers, filters, favorites, now);
   const hasSearchFilters =
@@ -91,12 +100,14 @@ export default function Catalogue({
     filters.soon ||
     filters.now ||
     filters.nearby;
+
   const changePage = (page: number) => {
     void setFilters({ page });
     const heading = document.getElementById("catalogue-results-title");
     heading?.focus({ preventScroll: true });
     heading?.scrollIntoView({ block: "start", behavior: "instant" });
   };
+
   const update = (value: Partial<CatalogueFilters>) => {
     const { category, ...rest } = value;
     if (category === undefined) {
@@ -104,8 +115,10 @@ export default function Catalogue({
       return;
     }
     const parsedCategory = catalogueParsers.category.parse(category);
-    if (parsedCategory !== null) void setFilters({ ...rest, category: parsedCategory, page: 0 });
+    if (parsedCategory !== null)
+      void setFilters({ ...rest, category: parsedCategory, page: 0 });
   };
+
   const reset = () => {
     geolocation.clear();
     void setFilters({
@@ -123,6 +136,7 @@ export default function Catalogue({
       soon: null,
     });
   };
+
   const params = new URLSearchParams();
   if (filters.q) params.set("q", filters.q);
   if (filters.category !== "all") params.set("category", filters.category);
@@ -139,72 +153,120 @@ export default function Catalogue({
   if (filters.soon) params.set("soon", "true");
   if (filters.view !== "list") params.set("view", filters.view);
   if (filters.page > 0) params.set("page", String(filters.page));
+
   const returnTo = `/offers${params.size ? `?${params}` : ""}`;
-  const hrefFor = (offer: Offer) => `/offers/${offer.id}?returnTo=${encodeURIComponent(returnTo)}`;
-  const chips = [
-    ...(filters.sort === "discount"
-      ? [{ key: "discount", label: "Самые выгодные", clear: () => update({ sort: "recommended" }) }]
-      : []),
-    ...(filters.q ? [{ key: "q", label: `Поиск: ${filters.q}`, clear: () => update({ q: "" }) }] : []),
-    ...(filters.category !== "all"
-      ? [
-          {
-            key: "category",
-            label:
-              catalogueCategories.find((item) => item.id === filters.category)?.label ?? filters.category,
-            clear: () => update({ category: "all" }),
-          },
-        ]
-      : []),
-    ...(filters.district
-      ? [{ key: "district", label: filters.district, clear: () => update({ district: "" }) }]
-      : []),
-    ...(filters.min > 0 || filters.max !== PRICE_LIMIT
-      ? [
-          {
-            key: "price",
-            label: `${filters.min > 0 ? `От ${filters.min.toLocaleString("ru-RU")} ₸` : ""}${filters.min > 0 && filters.max !== PRICE_LIMIT ? " · " : ""}${filters.max !== PRICE_LIMIT ? `До ${filters.max.toLocaleString("ru-RU")} ₸` : ""}`,
-            clear: () => update({ min: 0, max: PRICE_LIMIT }),
-          },
-        ]
-      : []),
-    ...(filters.nearby
-      ? [
-          {
-            key: "nearby",
-            label: `В радиусе ${filters.radius} км`,
-            clear: () => {
-              update({
-                nearby: false,
-                radius: 3,
-                sort: filters.sort === "distance" ? "recommended" : filters.sort,
-              });
-              geolocation.clear();
-            },
-          },
-        ]
-      : []),
-    ...(filters.now
-      ? [{ key: "now", label: "Можно забрать сейчас", clear: () => update({ now: false }) }]
-      : []),
-    ...(filters.soon
-      ? [{ key: "soon", label: "В течение 2 часов", clear: () => update({ soon: false }) }]
-      : []),
-    ...(filters.favorites
-      ? [{ key: "favorites", label: "Избранное", clear: () => update({ favorites: false }) }]
-      : []),
-  ];
+  const hrefFor = (offer: Offer) =>
+    `/offers/${offer.id}?returnTo=${encodeURIComponent(returnTo)}`;
+
+  const chips: { key: string; label: string; clear: () => void }[] = [];
+
+  if (filters.sort === "discount") {
+    chips.push({
+      key: "discount",
+      label: "Самые выгодные",
+      clear: () => update({ sort: "recommended" }),
+    });
+  }
+
+  if (filters.q) {
+    chips.push({
+      key: "q",
+      label: `Поиск: ${filters.q}`,
+      clear: () => update({ q: "" }),
+    });
+  }
+
+  if (filters.category !== "all") {
+    chips.push({
+      key: "category",
+      label:
+        catalogueCategories.find((item) => item.id === filters.category)
+          ?.label ?? filters.category,
+      clear: () => update({ category: "all" }),
+    });
+  }
+
+  if (filters.district) {
+    chips.push({
+      key: "district",
+      label: filters.district,
+      clear: () => update({ district: "" }),
+    });
+  }
+
+  if (filters.min > 0 || filters.max !== PRICE_LIMIT) {
+    chips.push({
+      key: "price",
+      label: [
+        filters.min > 0 ? `От ${filters.min.toLocaleString("ru-RU")} ₸` : "",
+        filters.max !== PRICE_LIMIT
+          ? `До ${filters.max.toLocaleString("ru-RU")} ₸`
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      clear: () => update({ min: 0, max: PRICE_LIMIT }),
+    });
+  }
+
+  if (filters.nearby) {
+    chips.push({
+      key: "nearby",
+      label: `В радиусе ${filters.radius} км`,
+      clear: () => {
+        update({
+          nearby: false,
+          radius: 3,
+          sort: filters.sort === "distance" ? "recommended" : filters.sort,
+        });
+        geolocation.clear();
+      },
+    });
+  }
+
+  if (filters.now) {
+    chips.push({
+      key: "now",
+      label: "Можно забрать сейчас",
+      clear: () => update({ now: false }),
+    });
+  }
+
+  if (filters.soon) {
+    chips.push({
+      key: "soon",
+      label: "В течение 2 часов",
+      clear: () => update({ soon: false }),
+    });
+  }
+
+  if (filters.favorites) {
+    chips.push({
+      key: "favorites",
+      label: "Избранное",
+      clear: () => update({ favorites: false }),
+    });
+  }
+
+  const sortLabel =
+    filters.sort === "distance"
+      ? "Ближе ко мне"
+      : sortOptions.find((option) => option.value === filters.sort)?.label;
   const sorting = (
     <SelectControl
       label="Сортировка"
-      triggerLabel={`Сортировка: ${filters.sort === "distance" ? "Ближе ко мне" : sortOptions.find((option) => option.value === filters.sort)?.label}`}
+      triggerLabel={`Сортировка: ${sortLabel}`}
       value={filters.sort}
       onValueChange={(sort) => update({ sort })}
       options={
         geolocation.point && filters.nearby
           ? [
               ...sortOptions,
-              { value: "distance", label: "Ближе ко мне", description: "По расстоянию от вас" },
+              {
+                value: "distance",
+                label: "Ближе ко мне",
+                description: "По расстоянию от вас",
+              },
             ]
           : sortOptions
       }
@@ -231,9 +293,16 @@ export default function Catalogue({
       </CatalogueHero>
       {!firstFavorite && (
         <>
-          <SmartCollections filters={filters} nearby={nearby} onChange={update} />
+          <SmartCollections
+            filters={filters}
+            nearby={nearby}
+            onChange={update}
+          />
           {nearby.error && (
-            <p className="mt-2 text-label text-error" role="alert">
+            <p
+              className="mt-2 text-label text-error"
+              role="alert"
+            >
               {nearby.error}
             </p>
           )}
@@ -245,7 +314,13 @@ export default function Catalogue({
         </>
       )}
       <div
-        className={`catalogue-layout mt-2 grid grid-cols-[var(--filter-sidebar-width)_minmax(0,1fr)] items-start gap-(--catalogue-gap) compact:mt-1 compact:grid-cols-1 compact:gap-2 ${styles.catalogueLayout}`}
+        className={[
+          "catalogue-layout mt-2 grid",
+          "grid-cols-[var(--filter-sidebar-width)_minmax(0,1fr)] items-start",
+          "gap-(--catalogue-gap) compact:mt-1 compact:grid-cols-1",
+          "compact:gap-2",
+          styles.catalogueLayout,
+        ].join(" ")}
       >
         {!firstFavorite && (
           <CatalogueFilterPanel
@@ -265,14 +340,33 @@ export default function Catalogue({
                   {sorting}
                 </div>
                 <button
-                  className="mobile-view-toggle hidden size-control shrink-0 place-items-center rounded-button bg-surface text-primary-dark shadow-search phone:grid"
-                  aria-label={filters.view === "map" ? "Показать карточки" : "Показать карту"}
-                  onClick={() => void setFilters({ view: filters.view === "map" ? "list" : "map" })}
+                  className={[
+                    "mobile-view-toggle hidden size-control shrink-0 place-items-center",
+                    "rounded-button bg-surface",
+                    "text-primary-dark shadow-search",
+                    "phone:grid",
+                  ].join(" ")}
+                  aria-label={
+                    filters.view === "map"
+                      ? "Показать карточки"
+                      : "Показать карту"
+                  }
+                  onClick={() =>
+                    void setFilters({
+                      view: filters.view === "map" ? "list" : "map",
+                    })
+                  }
                 >
                   {filters.view === "map" ? (
-                    <LayoutGrid size={19} aria-hidden="true" />
+                    <LayoutGrid
+                      size={19}
+                      aria-hidden="true"
+                    />
                   ) : (
-                    <Map size={19} aria-hidden="true" />
+                    <Map
+                      size={19}
+                      aria-hidden="true"
+                    />
                   )}
                 </button>
               </>
@@ -284,19 +378,35 @@ export default function Catalogue({
           aria-labelledby="catalogue-results-title"
         >
           {firstFavorite ? (
-            <h2 id="catalogue-results-title" className="sr-only">
+            <h2
+              id="catalogue-results-title"
+              className="sr-only"
+            >
               Избранные предложения
             </h2>
           ) : (
-            <div className="catalogue-toolbar mb-1 flex min-h-control flex-wrap items-center gap-3 pt-3 compact:pt-0 phone:min-h-6 phone:gap-1">
+            <div className="catalogue-toolbar mb-1 flex min-h-control flex-wrap items-center gap-3 pt-1 compact:pt-0 phone:min-h-6 phone:gap-1">
               <h2
                 id="catalogue-results-title"
-                className="result-count mr-auto inline-flex items-baseline gap-2 text-value font-extrabold tracking-normal phone:mr-0 phone:min-w-0 phone:flex-1 phone:text-label phone:whitespace-nowrap [&_.animated-number]:text-primary-dark"
+                className={[
+                  "result-count mr-auto inline-flex items-baseline gap-2",
+                  "text-value font-extrabold tracking-normal",
+                  "phone:mr-0 phone:min-w-0 phone:flex-1 phone:text-label",
+                  "phone:whitespace-nowrap",
+                  "[&_.animated-number]:text-primary-dark",
+                ].join(" ")}
                 tabIndex={-1}
               >
-                <span role="status" aria-atomic="true">
+                <span
+                  role="status"
+                  aria-atomic="true"
+                >
                   Найдено:{" "}
-                  {locationRequired || loading || error ? "…" : <AnimatedNumber value={data.totalElements} />}
+                  {locationRequired || loading || error ? (
+                    "…"
+                  ) : (
+                    <AnimatedNumber value={data.totalElements} />
+                  )}
                 </span>
               </h2>
               <div
@@ -307,6 +417,7 @@ export default function Catalogue({
               </div>
               <div
                 className={`view-switch flex gap-1 rounded-button phone:hidden ${styles.viewSwitch}`}
+                role="group"
                 aria-label="Вид предложений"
               >
                 <Hint label="Показать карточки">
@@ -315,13 +426,6 @@ export default function Catalogue({
                     aria-pressed={filters.view === "list"}
                     onClick={() => void setFilters({ view: "list" })}
                   >
-                    {filters.view === "list" && (
-                      <motion.span
-                        className="view-switch-indicator absolute inset-0 -z-1 rounded-small bg-green-soft"
-                        layoutId="catalogue-view-indicator"
-                        transition={layoutTransition}
-                      />
-                    )}
                     <LayoutGrid size={19} />
                   </button>
                 </Hint>
@@ -331,13 +435,6 @@ export default function Catalogue({
                     aria-pressed={filters.view === "map"}
                     onClick={() => void setFilters({ view: "map" })}
                   >
-                    {filters.view === "map" && (
-                      <motion.span
-                        className="view-switch-indicator absolute inset-0 -z-1 rounded-small bg-green-soft"
-                        layoutId="catalogue-view-indicator"
-                        transition={layoutTransition}
-                      />
-                    )}
                     <Map size={19} />
                   </button>
                 </Hint>
@@ -347,13 +444,16 @@ export default function Catalogue({
           {!firstFavorite && chips.length > 0 && (
             <div
               className="active-filters relative mb-2 flex flex-wrap gap-2"
+              role="group"
               aria-label="Применённые фильтры"
             >
-              <AnimatePresence initial={false} mode="popLayout">
-                {chips.map((chip) => (
-                  <FilterChip key={chip.key} label={chip.label} onRemove={chip.clear} />
-                ))}
-              </AnimatePresence>
+              {chips.map((chip) => (
+                <FilterChip
+                  key={chip.key}
+                  label={chip.label}
+                  onRemove={chip.clear}
+                />
+              ))}
               {chips.length > 1 && (
                 <button
                   className="min-h-control px-2 text-meta font-semibold text-primary-dark hover:underline"
@@ -377,15 +477,25 @@ export default function Catalogue({
             </p>
           )}
           {locationRequired ? (
-            <div className={emptyState()} role="status">
+            <div
+              className={emptyState()}
+              role="status"
+            >
               <h3>Найдём предложения рядом</h3>
-              <p>Разрешите геолокацию, чтобы рассчитать расстояния. Точное местоположение не сохраняется.</p>
+              <p>
+                Разрешите геолокацию, чтобы рассчитать расстояния. Точное
+                местоположение не сохраняется.
+              </p>
               <button
                 className={buttonClass()}
                 disabled={geolocation.pending}
-                onClick={() => geolocation.locate(() => update({ nearby: true }))}
+                onClick={() =>
+                  geolocation.locate(() => update({ nearby: true }))
+                }
               >
-                {geolocation.pending ? "Определяем…" : "Определить местоположение"}
+                {geolocation.pending
+                  ? "Определяем…"
+                  : "Определить местоположение"}
               </button>
             </div>
           ) : loading ? (
@@ -400,21 +510,57 @@ export default function Catalogue({
               ))}
             </div>
           ) : error ? (
-            <div role="alert">
-              <p>Не удалось загрузить предложения. {error}</p>
-              <button className={buttonClass()} onClick={retry}>
+            <div
+              className={emptyState()}
+              role="alert"
+            >
+              <h3>Не удалось загрузить предложения</h3>
+              <p>{error}</p>
+              <button
+                className={buttonClass()}
+                onClick={retry}
+              >
                 Повторить
               </button>
             </div>
           ) : (
             <>
+              {refreshError && (
+                <div
+                  className={[
+                    "catalogue-refresh-error mb-3 flex flex-wrap items-center",
+                    "justify-between gap-x-3 rounded-button bg-surface px-3",
+                    "text-meta text-warning",
+                  ].join(" ")}
+                  role="status"
+                >
+                  <p>
+                    Не удалось обновить цены и остатки. Данные могли измениться.
+                  </p>
+                  <button
+                    className={textLink}
+                    disabled={refreshing}
+                    onClick={retry}
+                  >
+                    Повторить
+                  </button>
+                </div>
+              )}
               {filters.nearby && (data.withoutCoordinates ?? 0) > 0 && (
-                <p className="nearby-coverage mb-4 max-w-[65ch] text-meta text-muted-readable" role="status">
-                  Предложения без координат не показаны: {data.withoutCoordinates}.
+                <p
+                  className="nearby-coverage mb-4 max-w-[65ch] text-meta text-muted-readable"
+                  role="status"
+                >
+                  {"Предложения без координат не показаны: "}
+                  {data.withoutCoordinates}.
                 </p>
               )}
               {results.length === 0 ? (
-                <div className={emptyState(filters.favorites && favorites.length > 0)}>
+                <div
+                  className={emptyState(
+                    filters.favorites && favorites.length > 0,
+                  )}
+                >
                   {filters.favorites && favorites.length === 0 ? (
                     <Image
                       className="empty-favorites-art rounded-card object-contain"
@@ -425,61 +571,86 @@ export default function Catalogue({
                       sizes="180px"
                     />
                   ) : filters.favorites ? (
-                    <Heart size={32} aria-hidden="true" />
+                    <Heart
+                      size={32}
+                      aria-hidden="true"
+                    />
                   ) : (
-                    <SearchX size={32} aria-hidden="true" />
+                    <SearchX
+                      size={32}
+                      aria-hidden="true"
+                    />
                   )}
-                  <h3>{empty.title}</h3>
-                  <p>{empty.description}</p>
-                  {empty.action && (empty.action === "filters" || chips.length > 0) && (
+                  <h3 className="wrap-anywhere">{empty.title}</h3>
+                  <p className="min-w-0 wrap-anywhere">{empty.description}</p>
+                  {!empty.action && !refreshError && (
                     <button
-                      className={buttonClass()}
-                      onClick={
-                        empty.action === "filters"
-                          ? () =>
-                              update({
-                                q: "",
-                                category: "all",
-                                district: "",
-                                min: 0,
-                                max: PRICE_LIMIT,
-                                soon: false,
-                                now: false,
-                                nearby: false,
-                              })
-                          : reset
-                      }
+                      className={buttonClass("outline")}
+                      disabled={refreshing}
+                      onClick={retry}
                     >
-                      {empty.action === "filters"
-                        ? "Сбросить фильтры избранного"
-                        : "Посмотреть все предложения"}
+                      Обновить предложения
                     </button>
                   )}
+                  {empty.action &&
+                    (empty.action === "filters" || chips.length > 0) && (
+                      <button
+                        className={buttonClass()}
+                        onClick={
+                          empty.action === "filters"
+                            ? () => {
+                                geolocation.clear();
+                                update({
+                                  q: "",
+                                  category: "all",
+                                  district: "",
+                                  min: 0,
+                                  max: PRICE_LIMIT,
+                                  soon: false,
+                                  now: false,
+                                  nearby: false,
+                                  radius: 3,
+                                  sort: "recommended",
+                                });
+                              }
+                            : reset
+                        }
+                      >
+                        {empty.action === "filters"
+                          ? "Сбросить фильтры избранного"
+                          : "Посмотреть все предложения"}
+                      </button>
+                    )}
                 </div>
               ) : filters.view === "map" ? (
-                <div className={emptyState()} role="status">
+                <div
+                  className={emptyState()}
+                  role="status"
+                >
                   <h3>Карта пока недоступна</h3>
                   <p>
-                    Отображение на карте пока не подключено. Расстояния доступны в каталоге при поиске рядом.
+                    Отображение на карте пока не подключено. Расстояния доступны
+                    в каталоге при поиске рядом.
                   </p>
-                  <button className={buttonClass()} onClick={() => void setFilters({ view: "list" })}>
+                  <button
+                    className={buttonClass()}
+                    onClick={() => void setFilters({ view: "list" })}
+                  >
                     Показать список
                   </button>
                 </div>
               ) : (
                 <div className={grid}>
-                  <AnimatePresence initial={false} mode="popLayout">
-                    {results.map((offer) => (
-                      <CatalogueCard
-                        key={offer.id}
-                        offer={offer}
-                        referenceNow={now}
-                        favorite={favorites.includes(offer.id)}
-                        onFavorite={() => toggleFavorite(offer.id)}
-                        href={hrefFor(offer)}
-                      />
-                    ))}
-                  </AnimatePresence>
+                  {results.map((offer) => (
+                    <CatalogueCard
+                      key={offer.id}
+                      offer={offer}
+                      referenceNow={now}
+                      favorite={favorites.includes(offer.id)}
+                      onFavorite={() => toggleFavorite(offer.id)}
+                      href={hrefFor(offer)}
+                    />
+                  ))}
                 </div>
               )}
               {filters.view === "list" && (
@@ -494,7 +665,12 @@ export default function Catalogue({
             </>
           )}
           {filters.favorites && (
-            <FavoritesArchive favoriteIds={favorites} now={now} hrefFor={hrefFor} onRemove={toggleFavorite} />
+            <FavoritesArchive
+              favoriteIds={favorites}
+              now={now}
+              hrefFor={hrefFor}
+              onRemove={toggleFavorite}
+            />
           )}
         </section>
       </div>

@@ -33,10 +33,10 @@ The first OSV scan of the refactored runtime dependencies found five packages wi
 
 Three Spring advisories remain in Framework 6.2.19. Vendor fixes for 6.2 are enterprise-only; public fixes require Framework 7 (and a coordinated Spring Boot 4 migration). Current source uses JSON REST controllers, no XSLT view resolution, no EscapedErrors HTML rendering, and no functional SSE view fragments. This is an applicability assessment, not a patch or proof that the dependency is vulnerability-free. ArchUnit rejects app dependencies on those APIs; introducing a view/functional rendering workflow invalidates this assessment.
 
-| Advisory | Current assessment | Vendor reference |
-|---|---|---|
+| Advisory            | Current assessment                      | Vendor reference                                                            |
+| ------------------- | --------------------------------------- | --------------------------------------------------------------------------- |
 | GHSA-549f-4rpc-3rw9 | No escaped binding-error HTML rendering | [EscapedErrors advisory](https://github.com/advisories/GHSA-549f-4rpc-3rw9) |
-| GHSA-j9f9-w8pj-32f8 | No functional SSE fragment rendering | [Spring CVE-2026-59313](https://spring.io/security/cve-2026-59313/) |
-| GHSA-pc63-qcmh-9cmg | No XsltView/implicit view-name workflow | [Spring CVE-2026-47884](https://spring.io/security/cve-2026-47884/) |
+| GHSA-j9f9-w8pj-32f8 | No functional SSE fragment rendering    | [Spring CVE-2026-59313](https://spring.io/security/cve-2026-59313/)         |
+| GHSA-pc63-qcmh-9cmg | No XsltView/implicit view-name workflow | [Spring CVE-2026-47884](https://spring.io/security/cve-2026-47884/)         |
 
 `scripts/reviewed-advisories.json` scopes each exception to its exact coordinate/version/advisory and expires it on **2027-01-15**. Scanner reports every finding and exception; new, changed-version or expired findings fail CI. No blanket group/package suppression exists. Migrate to a supported Spring Boot 4 stack or obtain supported 6.2 patches before expiry; reevaluate now if the app grows view rendering. OSV is one public advisory source; a successful scan does not certify security, container images, build plugins or closed-source deployments. Provider production integration, penetration/load testing and infrastructure hardening remain unverified.

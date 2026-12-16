@@ -8,19 +8,19 @@ Java 17.0.19; Maven Wrapper 3.9.9. Baseline: **20 tests, 5 failures, 0 errors**.
 
 ## Verified findings
 
-| Severity | Component | Finding | Resolution plan |
-|---|---|---|---|
-| High | ApiModels.OfferInput | Image regex rejects current /images/food assets; 5 baseline failures | Permit the existing food directory, retain local asset restrictions |
-| High | Database config | Hibernate update only, no version history or DB check constraints | Separate PostgreSQL/Flyway profile with validate; retain legacy H2 unchanged |
-| Medium | MarketplaceService | Catalogue, reservations and partner onboarding coupled | Feature services/controllers, explicit inventory access |
-| Medium | OfferRepository/catalogue | Loads every available offer before filtering/sorting | SQL filtering and sorting; compatible array endpoint plus bounded paged endpoint |
-| Medium | DTO mapping | Lazy allergen collection accessed per result (potential N+1 from code inspection; no baseline SQL measurement) | Batch collection fetching and query-count regression test |
-| Medium | Entities | Package fields allow direct inventory mutation; no domain guard for negative quantities | Private state, guarded inventory operations, immutable response records |
-| Medium | CI | Backend tests absent from CI | Java 17 verify, PostgreSQL integration job, optional dependency audit |
-| Medium | Observability | Static health only; no readiness/DB health/correlation ID | Actuator health and generated request IDs; no public metrics/details |
-| Medium | Errors | Problem Details without stable codes; unhandled exceptions use framework fallback | Shared sanitized Problem Details, security/filter consistency |
-| Medium | Partner race | Unique violation SQL logs can contain applicant/email values (observed in baseline) | Disable Hibernate SQL exception detail logging; keep generic 409 response |
-| Low | API lists | Unbounded legacy array endpoints | Add paginated alternatives; retain legacy contract for compatibility |
+| Severity | Component                 | Finding                                                                                                        | Resolution plan                                                                  |
+| -------- | ------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| High     | ApiModels.OfferInput      | Image regex rejects current /images/food assets; 5 baseline failures                                           | Permit the existing food directory, retain local asset restrictions              |
+| High     | Database config           | Hibernate update only, no version history or DB check constraints                                              | Separate PostgreSQL/Flyway profile with validate; retain legacy H2 unchanged     |
+| Medium   | MarketplaceService        | Catalogue, reservations and partner onboarding coupled                                                         | Feature services/controllers, explicit inventory access                          |
+| Medium   | OfferRepository/catalogue | Loads every available offer before filtering/sorting                                                           | SQL filtering and sorting; compatible array endpoint plus bounded paged endpoint |
+| Medium   | DTO mapping               | Lazy allergen collection accessed per result (potential N+1 from code inspection; no baseline SQL measurement) | Batch collection fetching and query-count regression test                        |
+| Medium   | Entities                  | Package fields allow direct inventory mutation; no domain guard for negative quantities                        | Private state, guarded inventory operations, immutable response records          |
+| Medium   | CI                        | Backend tests absent from CI                                                                                   | Java 17 verify, PostgreSQL integration job, optional dependency audit            |
+| Medium   | Observability             | Static health only; no readiness/DB health/correlation ID                                                      | Actuator health and generated request IDs; no public metrics/details             |
+| Medium   | Errors                    | Problem Details without stable codes; unhandled exceptions use framework fallback                              | Shared sanitized Problem Details, security/filter consistency                    |
+| Medium   | Partner race              | Unique violation SQL logs can contain applicant/email values (observed in baseline)                            | Disable Hibernate SQL exception detail logging; keep generic 409 response        |
+| Low      | API lists                 | Unbounded legacy array endpoints                                                                               | Add paginated alternatives; retain legacy contract for compatibility             |
 
 ## Existing protections to preserve
 

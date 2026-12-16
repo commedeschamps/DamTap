@@ -8,10 +8,17 @@ export function fetchCataloguePage(
   origin: Coordinates | null,
   home = false,
 ) {
-  return requestApi(`/api/v2/offers?${params}`, home ? readHomePage : readOfferPage, {
-    signal,
-    headers: origin
-      ? { "X-User-Latitude": String(origin.latitude), "X-User-Longitude": String(origin.longitude) }
-      : undefined,
-  });
+  return requestApi(
+    `/api/v2/offers?${params}`,
+    home ? readHomePage : readOfferPage,
+    {
+      signal,
+      headers: origin
+        ? {
+            "X-User-Latitude": String(origin.latitude),
+            "X-User-Longitude": String(origin.longitude),
+          }
+        : undefined,
+    },
+  );
 }

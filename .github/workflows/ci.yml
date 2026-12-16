@@ -2,12 +2,16 @@ name: DamTap Frontend CI
 
 on:
   push:
-    branches: [main, refactor/backend-foundation, chore/code-quality-infrastructure]
+    branches:
+      - main
+      - refactor/backend-foundation
+      - chore/code-quality-infrastructure
+      - chore/code-readability-standardization
   pull_request:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: '25 4 * * 1'
+    - cron: "25 4 * * 1"
 
 permissions:
   contents: read
@@ -31,10 +35,12 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: '24'
+          node-version: "24"
           cache: npm
       - name: Install locked dependencies
         run: npm ci
+      - name: Check source, documentation and XML formatting
+        run: npm run format:check
       - name: Prepare report directory
         run: mkdir -p .cache/quality
       - name: Type check application and generated route types
@@ -67,7 +73,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Check YAML, workflows and non-ignored working files for secrets
+      - name: Check Python formatting, YAML, workflows and non-ignored files for secrets
         run: python3 scripts/quality.py repository
       - name: Scan full Git history with redaction
         run: python3 scripts/quality.py secrets-history
@@ -93,12 +99,12 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: '24'
+          node-version: "24"
           cache: npm
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
           cache: maven
           cache-dependency-path: backend/pom.xml
       - run: npm ci
@@ -109,6 +115,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Responsive, full integration and stopped-backend checks
         run: npm run test:integration
+      - name: Check streamed homepage with a delayed and unavailable API
+        run: node tests/styles-outage.browser.mjs ci-outage
       - name: Upload browser evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

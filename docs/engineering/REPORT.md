@@ -26,13 +26,13 @@ Dependency policy remains unchanged: three exact Spring Framework 6.2.19 advisor
 
 Baseline was measured on a separate original-commit copy before choosing thresholds, without explicit coverage exclusions. Ordinary coverage excludes no production business/DTO code; JaCoCo's normal compiler-generated-code filters still apply.
 
-| Scope | Original lines / branches | Final ordinary lines / branches | Minimum lines / branches |
-|---|---|---|---|
-| All production code | 88.20% / 69.62% | 88.56% / 71.97% | 85% / 65% |
-| Pricing | 92.59% / 71.88% | 92.59% / 71.88% | 90% / 70% |
-| Reservations | 97.22% / 66.67% | 97.22% / 66.67% | 95% / 65% |
-| Security | 89.86% / 83.75% | 90.14% / 83.75% | 85% / 80% |
-| Offers | 88.24% / 66.67% | 89.12% / 77.36% | 85% / 65% |
+| Scope               | Original lines / branches | Final ordinary lines / branches | Minimum lines / branches |
+| ------------------- | ------------------------- | ------------------------------- | ------------------------ |
+| All production code | 88.20% / 69.62%           | 88.56% / 71.97%                 | 85% / 65%                |
+| Pricing             | 92.59% / 71.88%           | 92.59% / 71.88%                 | 90% / 70%                |
+| Reservations        | 97.22% / 66.67%           | 97.22% / 66.67%                 | 95% / 65%                |
+| Security            | 89.86% / 83.75%           | 90.14% / 83.75%                 | 85% / 80%                |
+| Offers              | 88.24% / 66.67%           | 89.12% / 77.36%                 | 85% / 65%                |
 
 Unit and PostgreSQL suites use fresh separate execution files/reports. PostgreSQL-only coverage: **82.42% lines / 52.30% branches**; this does not inflate the ordinary gate. [coverage-baseline.json](coverage-baseline.json) and [verification.json](verification.json) retain actual counters. HTML/XML reports are generated under backend/target/site/jacoco and jacoco-it. No arbitrary exclusions or meaningless getter tests were used to reach thresholds.
 
@@ -40,24 +40,24 @@ An explicit package-negative control caught incorrect slash-separated JaCoCo inc
 
 ## Executed checks and results
 
-| Check | Actual result |
-|---|---|
-| Final ordinary Java suite | **63 passed**, zero failures/errors/skips (includes 19 architecture rules and regression tests) |
-| Final real PostgreSQL suite | **29 passed**, zero failures/errors/skips |
-| Frontend tests | **28 passed**, zero failures/skips |
-| Spotless / Enforcer / SpotBugs + FindSecBugs | passed; zero unsuppressed bugs/errors |
-| Curated PMD / CPD | zero blocking violations / zero duplicate blocks >=150 tokens |
-| PMD review | one intentional DemoData allocation finding; separately reported |
-| Global and critical-package coverage | passed; both positive and forced-failure controls verified |
-| Typed ESLint / strict TypeScript | passed, zero unresolved warnings/errors |
-| Next.js production build | passed |
-| YAML / actionlint / git diff --check | passed |
-| Gitleaks current files/history | no leaks; initial history had 39 commits, later scans include phase commits |
-| OSV | 98 runtime packages; three existing reviewed advisories, zero unreviewed/expired findings |
-| npm audit (all severities) | zero vulnerabilities |
-| make check / make security | passed |
-| Docker runtime/image build/Testcontainers launch | not executed locally: daemon unavailable |
-| Remote Actions / main protection | not executed or modified |
+| Check                                            | Actual result                                                                                   |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Final ordinary Java suite                        | **63 passed**, zero failures/errors/skips (includes 19 architecture rules and regression tests) |
+| Final real PostgreSQL suite                      | **29 passed**, zero failures/errors/skips                                                       |
+| Frontend tests                                   | **28 passed**, zero failures/skips                                                              |
+| Spotless / Enforcer / SpotBugs + FindSecBugs     | passed; zero unsuppressed bugs/errors                                                           |
+| Curated PMD / CPD                                | zero blocking violations / zero duplicate blocks >=150 tokens                                   |
+| PMD review                                       | one intentional DemoData allocation finding; separately reported                                |
+| Global and critical-package coverage             | passed; both positive and forced-failure controls verified                                      |
+| Typed ESLint / strict TypeScript                 | passed, zero unresolved warnings/errors                                                         |
+| Next.js production build                         | passed                                                                                          |
+| YAML / actionlint / git diff --check             | passed                                                                                          |
+| Gitleaks current files/history                   | no leaks; initial history had 39 commits, later scans include phase commits                     |
+| OSV                                              | 98 runtime packages; three existing reviewed advisories, zero unreviewed/expired findings       |
+| npm audit (all severities)                       | zero vulnerabilities                                                                            |
+| make check / make security                       | passed                                                                                          |
+| Docker runtime/image build/Testcontainers launch | not executed locally: daemon unavailable                                                        |
+| Remote Actions / main protection                 | not executed or modified                                                                        |
 
 PostgreSQL was Homebrew 17.10 in a fresh isolated temporary cluster with random credentials. It exercised actual locks, concurrent final portions/customer quota, twelve customers competing for three portions, owner checks, snapshot prices, constraints, rollback and Flyway upgrades. No user database was opened/migrated. The test server is stopped after verification; generated credentials are removed. Signed test tokens exercised security; no real OIDC deployment or production penetration/load test is claimed.
 

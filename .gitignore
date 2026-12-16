@@ -27,7 +27,8 @@ replay_pid*
 
 # IDE and editor-local state
 .idea/
-.vscode/
+.vscode/*
+!.vscode/settings.json
 *.iml
 *.ipr
 *.iws

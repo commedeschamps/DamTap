@@ -4,6 +4,7 @@
     background-color var(--motion-fast) var(--ease-out),
     box-shadow var(--motion-panel) var(--ease-out);
 }
+
 .icon {
   transition:
     transform var(--motion-control) var(--ease-out),
@@ -11,6 +12,7 @@
     background-color var(--motion-fast) var(--ease-out),
     box-shadow var(--motion-panel) var(--ease-out);
 }
+
 @layer components {
   .icon svg {
     width: var(--space-6);
@@ -18,26 +20,31 @@
     stroke-width: 2;
   }
 }
+
 @media (prefers-reduced-motion: no-preference) {
   .button:global(.button-primary) :global(.lucide-arrow-right) {
     transition: transform var(--motion-control) var(--ease-out);
   }
+
   .button:global(.button-primary):hover :global(.lucide-arrow-right) {
     transform: translateX(3px);
   }
+
   @media (hover: hover) and (pointer: fine) {
-    .button:not(:global(.motion-pressable)):not(:disabled):hover,
+    .button:not(:disabled):hover,
     .icon:hover {
       transform: translateY(-1px);
     }
   }
-  .button:not(:global(.motion-pressable)):not(:disabled):active {
+
+  .button:not(:disabled):active {
     transform: scale(0.98);
-    transition-duration: 100ms;
+    transition-duration: var(--motion-instant);
     transition-timing-function: var(--ease-press);
   }
+
   .icon:not(:disabled):active {
     transform: scale(0.94);
-    transition-duration: 100ms;
+    transition-duration: var(--motion-instant);
   }
 }

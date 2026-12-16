@@ -15,7 +15,24 @@ class DemoDataTest {
   private final Instant now = Instant.parse("2026-12-12T12:00:00Z");
 
   @Test
-  void demoOffersAreImmediatelyCollectableAndLastAtLeastThirtyDays() throws Exception {
+  void seedUsesIndividualPickupWindows() throws Exception {
+    OfferRepository repository = mock(OfferRepository.class);
+    new DemoData(
+            repository,
+            new ObjectMapper().findAndRegisterModules(),
+            Clock.fixed(now, ZoneOffset.UTC),
+            0)
+        .run(new DefaultApplicationArguments());
+    var capture = ArgumentCaptor.forClass(Offer.class);
+    verify(repository, times(20)).save(capture.capture());
+    assertThat(capture.getAllValues())
+        .extracting(Offer::endsAt)
+        .contains(now.plusSeconds(3600), now.plusSeconds(8280), now.plusSeconds(20520))
+        .allMatch(end -> end.isAfter(now) && !end.isAfter(now.plusSeconds(20520)));
+  }
+
+  @Test
+  void explicitMinimumCanExtendDemoWindows() throws Exception {
     OfferRepository repository = mock(OfferRepository.class);
     var seed =
         new DemoData(

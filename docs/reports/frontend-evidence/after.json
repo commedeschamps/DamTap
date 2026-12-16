@@ -1,0 +1,156 @@
+{
+  "version": "13.8.0",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "settings": {
+    "rttMs": 150,
+    "throughputKbps": 1638.4,
+    "requestLatencyMs": 562.5,
+    "downloadThroughputKbps": 1474.5600000000002,
+    "uploadThroughputKbps": 675,
+    "cpuSlowdownMultiplier": 4
+  },
+  "screen": {
+    "mobile": true,
+    "width": 412,
+    "height": 823,
+    "deviceScaleFactor": 1.75,
+    "disabled": false
+  },
+  "scores": {
+    "performance": 0.98,
+    "accessibility": 1,
+    "best-practices": 1,
+    "seo": 1,
+    "agentic-browsing": 1
+  },
+  "audits": {
+    "first-contentful-paint": 1054.8567,
+    "largest-contentful-paint": 2406.070875,
+    "cumulative-layout-shift": 0,
+    "total-blocking-time": 51,
+    "server-response-time": 5,
+    "interactive": 3955.377807500001
+  },
+  "resources": [
+    {
+      "resourceType": "total",
+      "label": "Total",
+      "requestCount": 45,
+      "transferSize": 585733
+    },
+    {
+      "resourceType": "script",
+      "label": "Script",
+      "requestCount": 14,
+      "transferSize": 222701
+    },
+    {
+      "resourceType": "image",
+      "label": "Image",
+      "requestCount": 14,
+      "transferSize": 197804
+    },
+    {
+      "resourceType": "other",
+      "label": "Other",
+      "requestCount": 9,
+      "transferSize": 59120
+    },
+    {
+      "resourceType": "font",
+      "label": "Font",
+      "requestCount": 3,
+      "transferSize": 55302
+    },
+    {
+      "resourceType": "document",
+      "label": "Document",
+      "requestCount": 1,
+      "transferSize": 26842
+    },
+    {
+      "resourceType": "stylesheet",
+      "label": "Stylesheet",
+      "requestCount": 4,
+      "transferSize": 23964
+    },
+    {
+      "resourceType": "media",
+      "label": "Media",
+      "requestCount": 0,
+      "transferSize": 0
+    },
+    {
+      "resourceType": "third-party",
+      "label": "Third-party",
+      "requestCount": 0,
+      "transferSize": 0
+    }
+  ],
+  "playwright": {
+    "/": {
+      "js": 221293,
+      "css": 23634,
+      "images": 195620,
+      "fonts": 55356,
+      "requests": 42,
+      "external": 0,
+      "duplicates": 0,
+      "longTasks": []
+    },
+    "/offers": {
+      "js": 278875,
+      "css": 19557,
+      "images": 259712,
+      "fonts": 55356,
+      "requests": 49,
+      "external": 0,
+      "duplicates": 0,
+      "longTasks": []
+    },
+    "/offers/1?returnTo=%2Foffers": {
+      "js": 254284,
+      "css": 20523,
+      "images": 34582,
+      "fonts": 55356,
+      "requests": 40,
+      "external": 0,
+      "duplicates": 0,
+      "longTasks": []
+    },
+    "/auth/login": {
+      "js": 202733,
+      "css": 17665,
+      "images": 8466,
+      "fonts": 39936,
+      "requests": 24,
+      "external": 0,
+      "duplicates": 0,
+      "longTasks": []
+    }
+  },
+  "observedLcpPhases": [
+    {
+      "subpart": "timeToFirstByte",
+      "label": "Time to first byte",
+      "duration": 7.330000030517578
+    },
+    {
+      "subpart": "resourceLoadDelay",
+      "label": "Resource load delay",
+      "duration": 13.161999969482421
+    },
+    {
+      "subpart": "resourceLoadDuration",
+      "label": "Resource load duration",
+      "duration": 6.601
+    },
+    {
+      "subpart": "elementRenderDelay",
+      "label": "Element render delay",
+      "duration": 67.234
+    }
+  ],
+  "longTasks": 2,
+  "maxPotentialFid": 152
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { pressable } from "./ui/actions";
 import styles from "./CatalogueCategories.module.css";
 import { useEffect, useRef } from "react";
 import {
@@ -39,13 +40,19 @@ export default function CatalogueCategories({
   const rail = useRef<HTMLElement>(null);
   useEffect(() => {
     const element = rail.current;
-    const active = element?.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+    const active = element?.querySelector<HTMLButtonElement>(
+      '[aria-pressed="true"]',
+    );
     if (!element || !active) return;
     const bounds = element.getBoundingClientRect();
     const item = active.getBoundingClientRect();
     if (item.left < bounds.left || item.right > bounds.right) {
       element.scrollTo({
-        left: element.scrollLeft + item.left - bounds.left - (element.clientWidth - item.width) / 2,
+        left:
+          element.scrollLeft +
+          item.left -
+          bounds.left -
+          (element.clientWidth - item.width) / 2,
         behavior: "instant",
       });
     }
@@ -66,13 +73,27 @@ export default function CatalogueCategories({
       {categories.map(({ id, label, Icon }) => (
         <button
           key={id}
-          className="catalogue-category flex min-h-control shrink-0 grow snap-start items-center justify-center gap-2 rounded-button bg-surface px-3 text-meta font-bold whitespace-nowrap shadow-search transition-colors hover:bg-sage focus-visible:outline-offset-[-4px] aria-pressed:bg-green-soft aria-pressed:text-primary-dark [&_svg]:text-primary"
+          className={[
+            "catalogue-category flex min-h-control shrink-0 grow snap-start",
+            "items-center justify-center gap-2",
+            "rounded-button bg-surface",
+            "px-3 text-meta font-bold whitespace-nowrap",
+            "border border-border",
+            pressable,
+            "hover:bg-sage focus-visible:outline-offset-[-4px]",
+            "aria-pressed:bg-primary-dark aria-pressed:text-white aria-pressed:[&_svg]:text-white",
+            "aria-pressed:ring-1 aria-pressed:ring-primary aria-pressed:ring-inset",
+            "[&_svg]:text-primary",
+          ].join(" ")}
           aria-label={`${id === "all" ? "Все предложения" : label}: ${counts[id]}`}
           title={`${label}: ${counts[id]}`}
           aria-pressed={selected === id}
           onClick={() => onSelect(id)}
         >
-          <Icon size={21} aria-hidden="true" />
+          <Icon
+            size={21}
+            aria-hidden="true"
+          />
           {label}
         </button>
       ))}

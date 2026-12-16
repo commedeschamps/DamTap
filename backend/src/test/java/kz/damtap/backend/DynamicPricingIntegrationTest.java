@@ -47,6 +47,27 @@ class DynamicPricingIntegrationTest {
   }
 
   @Test
+  void homeBoundsTheUnionAndRanksEffectiveDiscountsBeforeLimiting() throws Exception {
+    Instant now = Instant.now();
+    Instant start = now.minusSeconds(60);
+    Instant end = now.plusSeconds(3600);
+    for (int i = 0; i < 16; i++) {
+      createOffer(900, 2000, 900, 4, start, end);
+    }
+    String sooner = createOffer(900, 2000, 900, 4, start, end.minusSeconds(30));
+    String best = createOffer(1000, 2000, 500, 4, now.minusSeconds(11400), now.plusSeconds(3000));
+    mvc.perform(get("/api/v2/offers").param("view", "home"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.size").value(15))
+        .andExpect(jsonPath("$.items.length()").value(10))
+        .andExpect(jsonPath("$.items[8].id").value(best))
+        .andExpect(jsonPath("$.items[8].price").value(600))
+        .andExpect(jsonPath("$.items[9].id").value(sooner))
+        .andExpect(jsonPath("$.categoryCounts.ready").value(18))
+        .andExpect(jsonPath("$.totalElements").value(18));
+  }
+
+  @Test
   void currentPricesDriveDiscountOrderBudgetFacetsAndBounds() throws Exception {
     Instant now = Instant.now();
     createOffer(900, 2000, 900, 4, now.minusSeconds(60), now.plusSeconds(3000));

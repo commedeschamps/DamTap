@@ -4,15 +4,15 @@ DamTap is one Spring Boot 3.5 application and one relational database. Feature p
 
 ## Responsibilities and boundaries
 
-| Package | Responsibility | Allowed business dependencies |
-|---|---|---|
-| offer | Catalogue SQL, offer creation, eligibility/inventory, demo seeding | pricing context, shared |
+| Package     | Responsibility                                                                            | Allowed business dependencies                 |
+| ----------- | ----------------------------------------------------------------------------------------- | --------------------------------------------- |
+| offer       | Catalogue SQL, offer creation, eligibility/inventory, demo seeding                        | pricing context, shared                       |
 | reservation | Owner-only receipts, quotas, stock transaction, confirmed price snapshot, outcome metrics | offer service/entity, pricing service, shared |
-| partner | Verified-email onboarding applications and admin views | shared |
-| pricing | Server-owned context, strategy contract, static quote and price/eligibility guards | shared |
-| security | OIDC validation, admin access, bounded admission/body guard | config, shared |
-| config | Profile guards, typed request/CORS properties, OpenAPI | framework only |
-| shared | Problem Details, page envelope, request IDs, legacy health route | framework only |
+| partner     | Verified-email onboarding applications and admin views                                    | shared                                        |
+| pricing     | Server-owned context, strategy contract, static quote and price/eligibility guards        | shared                                        |
+| security    | OIDC validation, admin access, bounded admission/body guard                               | config, shared                                |
+| config      | Profile guards, typed request/CORS properties, OpenAPI                                    | framework only                                |
+| shared      | Problem Details, page envelope, request IDs, legacy health route                          | framework only                                |
 
 Repositories stay inside their owning feature in production code. ReservationService obtains the managed Offer through OfferService.lockForReservation, which requires an existing write transaction. The reservation-to-offer JPA relation is deliberate: both modules share one database and transaction. Returning a managed entity internally is acceptable at this explicit boundary; controllers never return or reference entities. There are no public generic entity setters. API DTOs are immutable records, separately named Input/View/Receipt.
 

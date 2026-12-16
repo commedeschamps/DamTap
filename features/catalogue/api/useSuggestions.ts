@@ -3,12 +3,17 @@ import type { Offer } from "../../offers/model/offer";
 import type { Coordinates } from "../model/filters";
 import { fetchCataloguePage } from "./fetchPage";
 
-export function useSuggestions(params: string, origin: Coordinates | null, term: string) {
+export function useSuggestions(
+  params: string,
+  origin: Coordinates | null,
+  term: string,
+) {
   const query = new URLSearchParams(params);
   query.set("page", "0");
   query.set("size", "4");
   query.set("q", term.slice(0, 200));
-  const key = term && (query.get("nearby") !== "true" || origin) ? query.toString() : "";
+  const key =
+    term && (query.get("nearby") !== "true" || origin) ? query.toString() : "";
   const [response, setResponse] = useState<{
     key: string;
     origin: Coordinates | null;
@@ -21,10 +26,12 @@ export function useSuggestions(params: string, origin: Coordinates | null, term:
     const timer = setTimeout(() => {
       void fetchCataloguePage(key, controller.signal, origin).then(
         ({ items }) => {
-          if (!controller.signal.aborted) setResponse({ key, origin, items, failed: false });
+          if (!controller.signal.aborted)
+            setResponse({ key, origin, items, failed: false });
         },
         () => {
-          if (!controller.signal.aborted) setResponse({ key, origin, items: [], failed: true });
+          if (!controller.signal.aborted)
+            setResponse({ key, origin, items: [], failed: true });
         },
       );
     }, 250);
@@ -34,9 +41,12 @@ export function useSuggestions(params: string, origin: Coordinates | null, term:
     };
   }, [key, origin]);
   if (!key) return null;
-  if (response?.key !== key || response.origin !== origin) return { items: [], status: "Ищем подсказки…" };
+  if (response?.key !== key || response.origin !== origin)
+    return { items: [], status: "Ищем подсказки…" };
   return {
     items: response.items,
-    status: response.failed ? "Подсказки недоступны. Нажмите «Найти», чтобы повторить поиск." : "",
+    status: response.failed
+      ? "Подсказки недоступны. Нажмите «Найти», чтобы повторить поиск."
+      : "",
   };
 }

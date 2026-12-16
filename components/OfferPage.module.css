@@ -1,10 +1,57 @@
-.detailPickupSummary h2 { display: flex; align-items: center; gap: var(--space-2); font-size: var(--type-body); letter-spacing: 0; margin-bottom: var(--space-2); }
-.detailPickupSummary p { font-size: var(--type-label); }
-.detailPickupSummary small { display: block; color: var(--color-muted-readable); font-size: var(--type-caption); margin-top: var(--space-2); }
-.detailInformation section { min-width: 0; border-top: 1px solid var(--color-border); padding-top: var(--space-6); }
-.detailInformation h2 { font-size: var(--type-title); margin-bottom: var(--space-4); letter-spacing: -.02em; }
-.detailInformation p + p { margin-top: var(--space-3); }
-.detailInformation p { line-height: var(--leading-body); overflow-wrap: anywhere; }
-.detailInformation :global(.text-link) { margin-top: var(--space-4); white-space: normal; }
-.detailInformation :global(.text-link) svg { flex-shrink: 0; }
-.save { width: 100%; min-width: 0; min-height: 50px; white-space: normal; text-align: center; }
+.detailPickupSummary h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-body);
+  letter-spacing: 0;
+  margin-bottom: var(--space-2);
+}
+
+.detailPickupSummary p {
+  font-size: var(--type-label);
+}
+
+.detailPickupSummary small {
+  display: block;
+  color: var(--color-muted-readable);
+  font-size: var(--type-caption);
+  margin-top: var(--space-2);
+}
+
+.detailInformation section {
+  min-width: 0;
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-6);
+}
+
+.detailInformation h2 {
+  font-size: var(--type-title);
+  margin-bottom: var(--space-4);
+  letter-spacing: -0.02em;
+}
+
+.detailInformation p + p {
+  margin-top: var(--space-3);
+}
+
+.detailInformation p {
+  line-height: var(--leading-body);
+  overflow-wrap: anywhere;
+}
+
+.detailInformation :global(.text-link) {
+  margin-top: var(--space-4);
+  white-space: normal;
+}
+
+.detailInformation :global(.text-link) svg {
+  flex-shrink: 0;
+}
+
+.save {
+  width: 100%;
+  min-width: 0;
+  min-height: 50px;
+  white-space: normal;
+  text-align: center;
+}

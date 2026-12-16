@@ -1,27 +1,28 @@
-"use client";
-
-import { forwardRef } from "react";
-import { motion, useIsPresent, useReducedMotion } from "motion/react";
 import { X } from "lucide-react";
-import { layoutTransition, pressTransition } from "@/lib/motion";
+import { pressable } from "./ui/actions";
 
 type Props = { label: string; onRemove: () => void };
-const FilterChip = forwardRef<HTMLButtonElement, Props>(function FilterChip({ label, onRemove }, ref) {
-  const present = useIsPresent();
-  const reducedMotion = useReducedMotion();
-  return <motion.button
-    tabIndex={0}
-    ref={ref}
-    className="filter-chip motion-pressable transition-colors duration-(--motion-control) ease-(--ease-out) inline-flex min-h-control max-w-full items-center gap-2 rounded-pill bg-green-soft px-3 py-2 text-meta leading-(--leading-ui) text-primary-dark [&_span]:wrap-anywhere [&_svg]:shrink-0"
-    layout={reducedMotion ? false : "position"}
-    initial={{ opacity: 0 }}
-    animate={{ opacity: 1, scale: 1 }}
-    exit={{ opacity: 0, transition: { duration: reducedMotion ? 0 : 0.1 } }}
-    whileTap={reducedMotion ? undefined : { scale: 0.97, transition: pressTransition }}
-    transition={reducedMotion ? { duration: 0 } : layoutTransition}
-    onClick={onRemove}
-    aria-label={`Убрать фильтр: ${label}`}
-    inert={!present}
-  ><span>{label}</span><X size={14} aria-hidden="true" /></motion.button>;
-});
-export default FilterChip;
+
+export default function FilterChip({ label, onRemove }: Props) {
+  return (
+    <button
+      type="button"
+      className={[
+        "filter-chip inline-flex min-h-control max-w-full items-center gap-2",
+        "rounded-pill bg-green-soft px-3 py-2 text-left",
+        "text-meta leading-(--leading-ui) text-primary-dark",
+        "hover:bg-sage motion-safe:starting:opacity-0",
+        pressable,
+      ].join(" ")}
+      onClick={onRemove}
+      aria-label={`Убрать фильтр: ${label}`}
+    >
+      <span className="min-w-0 wrap-anywhere">{label}</span>
+      <X
+        className="shrink-0"
+        size={14}
+        aria-hidden="true"
+      />
+    </button>
+  );
+}

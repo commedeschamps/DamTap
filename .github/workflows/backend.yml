@@ -2,12 +2,16 @@ name: DamTap Backend CI
 
 on:
   push:
-    branches: [main, refactor/backend-foundation, chore/code-quality-infrastructure]
+    branches:
+      - main
+      - refactor/backend-foundation
+      - chore/code-quality-infrastructure
+      - chore/code-readability-standardization
   pull_request:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: '20 4 * * 1'
+    - cron: "20 4 * * 1"
 
 permissions:
   contents: read
@@ -27,7 +31,7 @@ jobs:
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
           cache: maven
           cache-dependency-path: backend/pom.xml
       - name: Formatting, static analysis, tests, architecture, PostgreSQL and coverage

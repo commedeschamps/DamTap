@@ -26,18 +26,18 @@ Compose keeps PostgreSQL in a persistent named volume, waits for DB health, expo
 
 Deployment uses `SPRING_PROFILES_ACTIVE=prod`, mandatory DB/OIDC settings and ingress HTTPS. prod includes postgres; it disables Swagger/demo seed, uses structured console logs and validates schema. An empty ADMIN_API_KEY intentionally leaves administrative APIs disabled. Never use dev, Hibernate update or H2 in prod. Dev rejects PostgreSQL URLs so an accidentally exported DB_URL cannot silently enable Hibernate update there. Provision a separate migration role/runtime role if operational requirements require it; currently startup Flyway and runtime use the same DB credentials. Credentials need schema creation/upgrade privileges in a fresh install. Remote PostgreSQL should use certificate-verified TLS in DB_URL.
 
-| Setting | Default / purpose |
-|---|---|
-| DB_URL / DB_USER / DB_PASSWORD | H2 defaults only in dev; mandatory PostgreSQL credentials |
-| SERVER_ADDRESS / PORT | 127.0.0.1 / 8080; container/prod binds 0.0.0.0 |
-| CUSTOMER_JWT_ISSUER / CUSTOMER_JWT_AUDIENCE | empty disables customer operations; prod requires both |
-| ADMIN_API_KEY | empty disables admin operations |
-| ALLOWED_ORIGINS | empty; exact comma-separated HTTP(S) origins |
-| PUBLIC_WRITE_LIMIT / GLOBAL_WRITE_LIMIT | 30 / 300 per minute |
-| ADMIN_ATTEMPTS_LIMIT / MAX_BODY_BYTES | 120 / 16384 |
-| DB_POOL_MAX / DB_POOL_MIN | 10 / 2; acquisition timeout 5s |
-| SEED_DEMO | true only in dev; postgres/prod always false |
-| BACKEND_PROFILE / DB_NAME | Compose-only selection, postgres / damtap |
+| Setting                                     | Default / purpose                                         |
+| ------------------------------------------- | --------------------------------------------------------- |
+| DB_URL / DB_USER / DB_PASSWORD              | H2 defaults only in dev; mandatory PostgreSQL credentials |
+| SERVER_ADDRESS / PORT                       | 127.0.0.1 / 8080; container/prod binds 0.0.0.0            |
+| CUSTOMER_JWT_ISSUER / CUSTOMER_JWT_AUDIENCE | empty disables customer operations; prod requires both    |
+| ADMIN_API_KEY                               | empty disables admin operations                           |
+| ALLOWED_ORIGINS                             | empty; exact comma-separated HTTP(S) origins              |
+| PUBLIC_WRITE_LIMIT / GLOBAL_WRITE_LIMIT     | 30 / 300 per minute                                       |
+| ADMIN_ATTEMPTS_LIMIT / MAX_BODY_BYTES       | 120 / 16384                                               |
+| DB_POOL_MAX / DB_POOL_MIN                   | 10 / 2; acquisition timeout 5s                            |
+| SEED_DEMO                                   | true only in dev; postgres/prod always false              |
+| BACKEND_PROFILE / DB_NAME                   | Compose-only selection, postgres / damtap                 |
 
 `./mvnw spotless:apply` formats Java; verify checks formatting. Architecture checks run with normal tests. `.github/workflows/backend.yml` runs Java 17 tests, PostgreSQL via Testcontainers, formatting, runtime OSV audit, Compose validation and image build. It also runs weekly. The workflow has not been executed remotely in this session; no branch was pushed or merged.
 

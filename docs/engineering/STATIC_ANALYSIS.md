@@ -20,20 +20,20 @@ Two constructor/finalizer messages in Spring profile guards were resolved by fin
 
 All selectors live in `backend/config/spotbugs-exclude.xml`, name an exact class + method + bug pattern, were reviewed 2026-12-07, and require re-review by **2027-01-15** or earlier when their prerequisites change. Review responsibility: backend code owner and PR reviewer. These are manually justified static-analysis exceptions, not patched dependencies; the date is a review obligation, not an automatic XML-filter expiry mechanism.
 
-| Exact class / method | Pattern | Technical justification and evidence |
-|---|---|---|
-| offer.Offer / constructor | CT_CONSTRUCTOR_THROW | JPA must keep entity proxyability; validation exceptions enforce invariants. No untrusted JVM subclass/finalizer loading. Invalid offer tests/DB constraints retained. |
-| reservation.Reservation / constructor | CT_CONSTRUCTOR_THROW | Same JPA constraint; removing validation weakens confirmed-price/quantity protection. |
-| reservation.Reservation / offer() | EI_EXPOSE_REP | Explicit internal managed relationship; copying breaks identity/locking. Controllers cannot depend on entities. |
-| reservation.Reservation / constructor | EI_EXPOSE_REP2 | Stores managed Offer identity deliberately within the reservation transaction; public API uses DTOs. |
-| offer.OfferCatalogue / filters | IMPROPER_UNICODE | Case mapping is literal search, not authorization; SQL parameters/wildcard escaping and Cyrillic search tests cover behavior. |
-| partner.PartnerApplicationService / apply | IMPROPER_UNICODE | Existing case-insensitive verified-email comparison; trusted JWT subject owns the application. Verified/mismatching-email and duplicate tests retained. |
-| security.ApiRequestGuard / doFilterInternal | SERVLET_HEADER | Header is intentionally untrusted input for constant-time admin credential verification. It is never accepted as identity; forwarded headers remain untrusted. |
+| Exact class / method                                           | Pattern                         | Technical justification and evidence                                                                                                                                                                      |
+| -------------------------------------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| offer.Offer / constructor                                      | CT_CONSTRUCTOR_THROW            | JPA must keep entity proxyability; validation exceptions enforce invariants. No untrusted JVM subclass/finalizer loading. Invalid offer tests/DB constraints retained.                                    |
+| reservation.Reservation / constructor                          | CT_CONSTRUCTOR_THROW            | Same JPA constraint; removing validation weakens confirmed-price/quantity protection.                                                                                                                     |
+| reservation.Reservation / offer()                              | EI_EXPOSE_REP                   | Explicit internal managed relationship; copying breaks identity/locking. Controllers cannot depend on entities.                                                                                           |
+| reservation.Reservation / constructor                          | EI_EXPOSE_REP2                  | Stores managed Offer identity deliberately within the reservation transaction; public API uses DTOs.                                                                                                      |
+| offer.OfferCatalogue / filters                                 | IMPROPER_UNICODE                | Case mapping is literal search, not authorization; SQL parameters/wildcard escaping and Cyrillic search tests cover behavior.                                                                             |
+| partner.PartnerApplicationService / apply                      | IMPROPER_UNICODE                | Existing case-insensitive verified-email comparison; trusted JWT subject owns the application. Verified/mismatching-email and duplicate tests retained.                                                   |
+| security.ApiRequestGuard / doFilterInternal                    | SERVLET_HEADER                  | Header is intentionally untrusted input for constant-time admin credential verification. It is never accepted as identity; forwarded headers remain untrusted.                                            |
 | security.CustomerSecurity / disableCsrfForBearerAuthentication | SPRING_CSRF_PROTECTION_DISABLED | Stateless bearer/header-key authentication only, no cookie identity. Cookie-only request and untrusted role claims cannot grant access; signature/claim/ownership tests pass. Revisit before cookie auth. |
-| offer.OfferController / offers, offer, page, createOffer | SPRING_ENDPOINT | Informational endpoint inventory, not a vulnerability assertion; OpenAPI and auth/validation tests cover routes. |
-| partner.PartnerController / apply, partnerApplications, page | SPRING_ENDPOINT | Same inventory category; verified-email and admin tests cover these methods. |
-| reservation.ReservationController / reserve, reservation | SPRING_ENDPOINT | Same inventory category; identity/ownership/inventory/price behavior is tested. |
-| shared.HealthController / health | SPRING_ENDPOINT | Intentional public legacy static health DTO; detailed management exposure remains disabled. |
+| offer.OfferController / offers, offer, page, home, createOffer | SPRING_ENDPOINT                 | Informational endpoint inventory. The public read-only home selection accepts no user fields. DynamicPricingIntegrationTest verifies its bounds and prices.                                               |
+| partner.PartnerController / apply, partnerApplications, page   | SPRING_ENDPOINT                 | Same inventory category; verified-email and admin tests cover these methods.                                                                                                                              |
+| reservation.ReservationController / reserve, reservation       | SPRING_ENDPOINT                 | Same inventory category; identity/ownership/inventory/price behavior is tested.                                                                                                                           |
+| shared.HealthController / health                               | SPRING_ENDPOINT                 | Intentional public legacy static health DTO; detailed management exposure remains disabled.                                                                                                               |
 
 No broad @SuppressWarnings or class-wide ordinary-source ignore was added. High-priority CSRF reporting is suppressed only for the named reviewed method, not all Spring security findings. Existing OIDC signature/issuer/audience/expiry/subject, admin key, owner filtering, request size/rate, lock/quota and immutable price mechanisms remain operational.
 
@@ -57,3 +57,7 @@ Type-aware ESLint scope now also includes `features/**/*.{ts,tsx}` and `shared/*
 No rule suppression or coverage threshold changes were introduced. Decoders and
 structured HTTP failures are tested at external trust boundaries. Backend catalogue
 predicates, page DTO and PricingService read integration pass the existing gates.
+
+## Local agent runtime
+
+ESLint excludes `.github/modernize/.runtime/agent-hooks/**`. GitHub Modernize installs its own scripts there and marks them ignored via a nested Git ignore file. The local hook `guardModernizeDelegation.mjs` raised four unused-variable warnings in the initial audit. No DamTap source or workflow belongs there. The zero-warning threshold and all project rules remain active. Prettier leaves the entire external runtime untouched.

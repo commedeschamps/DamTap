@@ -1,0 +1,7 @@
+:global(body):has(.page) {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.art {
+  clip-path: ellipse(125% 99% at 56% 100%);
+}

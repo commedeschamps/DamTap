@@ -1,5 +1,9 @@
+import { pressable } from "./ui/actions";
 import { Clock3, Flame, MapPin, Wallet, Check } from "lucide-react";
-import { PRICE_LIMIT, type CatalogueFilters } from "@/features/catalogue/model/filters";
+import {
+  PRICE_LIMIT,
+  type CatalogueFilters,
+} from "@/features/catalogue/model/filters";
 import type { NearbyState } from "./CatalogueFilterFields";
 
 export default function SmartCollections({
@@ -33,7 +37,7 @@ export default function SmartCollections({
       title: "Самые выгодные",
       subtitle: "Максимальные скидки",
       icon: Flame,
-      color: "bg-sale-soft text-sale-text [&>svg:first-child]:fill-discount",
+      color: "bg-sale-soft text-sale-text",
       selected: discount,
       action: () => onChange({ sort: discount ? "recommended" : "discount" }),
     },
@@ -43,18 +47,22 @@ export default function SmartCollections({
       icon: Wallet,
       color: "bg-green-soft text-success",
       selected: budget,
-      action: () => onChange({ max: budget ? PRICE_LIMIT : 1000, min: filters.min > 1000 ? 0 : filters.min }),
+      action: () =>
+        onChange({
+          max: budget ? PRICE_LIMIT : 1000,
+          min: filters.min > 1000 ? 0 : filters.min,
+        }),
     },
     {
-      title: "Успей забрать",
-      subtitle: "Скоро закончатся",
+      title: "Успейте забрать",
+      subtitle: "В течение 2 часов",
       icon: Clock3,
       color: "bg-sky-soft text-primary",
       selected: filters.soon,
       action: () => onChange({ soon: !filters.soon }),
     },
     {
-      title: "Рядом с тобой",
+      title: "Рядом с вами",
       subtitle: nearby.pending ? "Определяем…" : "Ближайшие места",
       icon: MapPin,
       color: "bg-sage text-success",
@@ -69,34 +77,51 @@ export default function SmartCollections({
       aria-label="Подборки предложений"
       className="mt-4 grid grid-cols-4 gap-4 laptop:gap-2 phone:mt-3 phone:grid-cols-2"
     >
-      {choices.map(({ title, subtitle, icon: Icon, color, selected, action, pending }) => (
-        <button
-          key={title}
-          type="button"
-          aria-pressed={selected}
-          disabled={pending}
-          aria-busy={pending}
-          onClick={action}
-          className={`relative flex min-h-16 items-center gap-5 rounded-card px-7 py-2 text-left shadow-search transition duration-(--motion-fast) hover:shadow-button hover:ring-1 hover:ring-primary active:brightness-95 aria-pressed:ring-2 aria-pressed:ring-primary aria-pressed:ring-inset laptop:gap-3 laptop:px-4 compact:gap-1.5 compact:px-2 phone:min-h-14 narrow:gap-1 ${color}`}
-        >
-          <Icon aria-hidden="true" className="size-8 shrink-0 compact:size-5" />
-          <span className="grid gap-0.5 leading-snug">
-            <strong className="text-body font-extrabold text-text compact:text-meta narrow:text-caption">
-              {title}
-            </strong>
-            <span className="text-meta font-medium text-muted-readable compact:text-caption compact:tracking-tight">
-              {subtitle}
-            </span>
-          </span>
-          {selected && (
-            <Check
+      {choices.map(
+        ({ title, subtitle, icon: Icon, color, selected, action, pending }) => (
+          <button
+            key={title}
+            type="button"
+            aria-pressed={selected}
+            disabled={pending}
+            aria-busy={pending}
+            onClick={action}
+            className={[
+              "relative flex min-h-16 items-center gap-3",
+              "rounded-card px-5 py-2",
+              "text-left",
+              pressable,
+              "hover:shadow-button hover:ring-1 hover:ring-primary",
+              "aria-pressed:ring-2 aria-pressed:ring-primary",
+              "aria-pressed:ring-inset",
+              "laptop:gap-2 laptop:px-4",
+              "compact:gap-1.5 compact:px-2",
+              "phone:min-h-14 narrow:gap-1",
+              color,
+            ].join(" ")}
+          >
+            <Icon
               aria-hidden="true"
-              size={16}
-              className="absolute top-1.5 right-2 text-primary-dark compact:hidden"
+              className="size-8 shrink-0 compact:size-5"
             />
-          )}
-        </button>
-      ))}
+            <span className="grid gap-0.5 leading-snug">
+              <strong className="text-body font-extrabold text-text compact:text-meta narrow:text-caption">
+                {title}
+              </strong>
+              <span className="text-meta font-medium text-muted-readable compact:text-caption compact:tracking-tight">
+                {subtitle}
+              </span>
+            </span>
+            {selected && (
+              <Check
+                aria-hidden="true"
+                size={16}
+                className="absolute top-1 right-1 text-primary-dark compact:hidden"
+              />
+            )}
+          </button>
+        ),
+      )}
     </div>
   );
 }

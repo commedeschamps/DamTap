@@ -8,6 +8,7 @@ Radix/Vaul controls, Spring ownership/admin/rate/body/locking protections, SQL p
 Maven static analysis and coverage gates.
 
 Findings before implementation:
+
 - Home, catalogue and details read `getSessionOfferSnapshot`, not HTTP. Metadata
   independently reads fixtures. Proxy cookie recreates browser-relative deadlines.
 - `Offer` and sorting are coupled to fixture initialization. Client filtering of an

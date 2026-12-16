@@ -1,7 +1,11 @@
 import type { Map, ErrorEvent } from "maplibre-gl";
 
 /** Observe initial loading and later recovery; idle alone can include failed tiles. */
-export function observeMapLoading(map: Map, onReady: () => void, onError: () => void) {
+export function observeMapLoading(
+  map: Map,
+  onReady: () => void,
+  onError: () => void,
+) {
   const failedTiles = new Set<{ state?: string }>();
   const error = (event: ErrorEvent) => {
     // Tile errors carry this extra payload in MapLibre's source events.

@@ -6,7 +6,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Clock3, MapPin, Package, Share2 } from "lucide-react";
 import { toast } from "sonner";
+import AuthDialog from "@/features/auth/AuthDialog";
 import OfferPhoto from "./OfferPhoto";
+import AnimatedNumber from "./AnimatedNumber";
 import FavoriteButton from "./FavoriteButton";
 import type { Offer } from "@/features/offers/model/offer";
 import { catalogueReturnPath } from "@/lib/catalogue";
@@ -25,18 +27,35 @@ const dateFormat = new Intl.DateTimeFormat("ru-RU", {
   timeZone: "Asia/Almaty",
 });
 
-export default function OfferPage({ offer, initialNow }: { offer: Offer; initialNow: number }) {
+export default function OfferPage({
+  offer,
+  initialNow,
+}: {
+  offer: Offer;
+  initialNow: number;
+}) {
   useDataRefresh();
   const [favorites, toggleFavorite] = useFavorites([offer]);
   const searchParams = useSearchParams();
   const now = useOfferClock(initialNow, offer);
-  const expired = Date.parse(offer.endsAt) <= now || offer.quantityLeft <= 0;
+  const soldOut = offer.quantityLeft <= 0;
+  const ended = Date.parse(offer.endsAt) <= now;
+  const expired = ended || soldOut;
+  const orderStatus = ended
+    ? "Срок предложения истёк"
+    : "Посмотрите другие предложения";
+  const unavailable = soldOut
+    ? "Все порции разобрали"
+    : "Предложение завершено";
   const status = pickupStatus(offer, now);
   const favorite = favorites.includes(offer.id);
   const back = catalogueReturnPath(searchParams.get("returnTo"));
+
   async function share() {
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/offers/${offer.id}`);
+      await navigator.clipboard.writeText(
+        `${window.location.origin}/offers/${offer.id}`,
+      );
       toast.success(`Ссылка скопирована: ${offer.title}`, {
         description: "Можно отправить её другу.",
         id: "share-offer",
@@ -50,12 +69,19 @@ export default function OfferPage({ offer, initialNow }: { offer: Offer; initial
   }
   return (
     <>
-      <main id="main" className="detail-page page-container pt-7 phone:pt-5">
+      <main
+        id="main"
+        className="detail-page page-container pt-7 phone:pt-2"
+      >
         <nav
-          className="detail-breadcrumb mb-6 flex flex-wrap items-center justify-between gap-4"
+          className="detail-breadcrumb mb-6 flex flex-wrap items-center justify-between gap-4 phone:mb-3"
           aria-label="Навигация предложения"
         >
-          <Link className={textLink} href={back} scroll={false}>
+          <Link
+            className={textLink}
+            href={back}
+            scroll={false}
+          >
             <ArrowLeft size={18} />К предложениям
           </Link>
           <button
@@ -68,39 +94,83 @@ export default function OfferPage({ offer, initialNow }: { offer: Offer; initial
             Поделиться
           </button>
         </nav>
-        <div className="detail-layout grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-start gap-x-12 gap-y-8 laptop:gap-x-8 phone:grid-cols-1 phone:gap-6">
+        <div
+          className={[
+            "detail-layout grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]",
+            "items-start gap-x-12 gap-y-8",
+            "laptop:gap-x-8 phone:grid-cols-1 phone:gap-4",
+          ].join(" ")}
+        >
           <OfferPhoto offer={offer} />
-          <div className="detail-summary sticky top-[calc(var(--header-height)+var(--space-6))] col-start-2 row-span-2 row-start-1 grid gap-4 rounded-card bg-white p-8 laptop:p-6 phone:static phone:col-start-1 phone:row-auto phone:p-5">
+          <div
+            className={[
+              "detail-summary col-start-2",
+              "row-span-2 row-start-1 grid gap-4 phone:gap-3",
+              "rounded-card bg-white p-8",
+              "laptop:p-6 phone:col-start-1 phone:row-auto phone:p-5",
+            ].join(" ")}
+          >
             <h1 className="text-page leading-(--leading-heading) font-bold tracking-[-.03em] wrap-anywhere compact:text-page-compact">
               {offer.title}
             </h1>
-            <p className="detail-venue min-w-0 text-body font-semibold wrap-anywhere text-primary">
+            <Link
+              prefetch={false}
+              href={{ pathname: "/offers", query: { q: offer.venue } }}
+              className="detail-venue min-w-0 text-body font-semibold wrap-anywhere text-primary underline underline-offset-4"
+            >
               {offer.venue}
-            </p>
+            </Link>
             <p className="detail-location flex items-start gap-2 text-label text-muted-readable">
-              <MapPin className="mt-[3px] shrink-0" size={17} aria-hidden="true" />
-              <span>{offer.district}, Астана</span>
+              <MapPin
+                className="mt-[3px] shrink-0"
+                size={17}
+                aria-hidden="true"
+              />
+              <span className="min-w-0 wrap-anywhere">
+                {offer.district}, Астана
+              </span>
             </p>
-            <div className="detail-price-row flex flex-wrap items-baseline gap-x-3 gap-y-2 pt-2 tabular-nums">
+            <div
+              aria-live="polite"
+              aria-atomic="true"
+              className="detail-price-row flex flex-wrap items-baseline gap-x-3 gap-y-2 pt-2 tabular-nums phone:pt-0"
+            >
               <strong className="text-page leading-[1.2] font-extrabold tracking-[-.03em]">
-                {formatPrice(offer.price)}
+                <AnimatedNumber
+                  key={offer.id}
+                  value={offer.price}
+                  suffix=" ₸"
+                />
               </strong>
               {offer.oldPrice > offer.price && (
                 <>
-                  <del className="text-body text-muted-readable">{formatPrice(offer.oldPrice)}</del>
+                  <del className="text-body text-muted-readable">
+                    {formatPrice(offer.oldPrice)}
+                  </del>
                   <span className="basis-full text-meta text-primary-dark">
                     Экономия {formatPrice(offer.oldPrice - offer.price)}
                   </span>
                 </>
               )}
             </div>
-            <div className="detail-availability flex items-center gap-2 text-label text-primary-dark">
-              <Package className="shrink-0" size={18} aria-hidden="true" />
+            {offer.dynamicPricing && !expired && (
+              <p className="text-label text-muted-readable">
+                Цена может меняться в зависимости от времени до самовывоза и
+                количества оставшихся порций.
+              </p>
+            )}
+            <div
+              role="status"
+              className="detail-availability flex items-center gap-2 text-label text-primary-dark tabular-nums"
+            >
+              <Package
+                className="shrink-0"
+                size={18}
+                aria-hidden="true"
+              />
               <span>
                 {expired
-                  ? offer.quantityLeft <= 0
-                    ? "Все порции разобрали"
-                    : "Предложение завершено"
+                  ? unavailable
                   : `Осталось порций: ${offer.quantityLeft}`}
               </span>
             </div>
@@ -109,11 +179,18 @@ export default function OfferPage({ offer, initialNow }: { offer: Offer; initial
               aria-labelledby="detail-pickup-title"
             >
               <h2 id="detail-pickup-title">
-                <Clock3 size={20} aria-hidden="true" />
+                <Clock3
+                  size={20}
+                  aria-hidden="true"
+                />
                 Самовывоз
               </h2>
               <p
-                className="pickup-status block text-label font-semibold text-primary-dark data-[state=ended]:text-muted-readable data-[state=waiting]:text-muted-readable"
+                className={[
+                  "pickup-status block text-label font-semibold text-primary-dark",
+                  "data-[state=ended]:text-muted-readable",
+                  "data-[state=waiting]:text-muted-readable",
+                ].join(" ")}
                 data-state={status.state}
               >
                 {status.label}
@@ -124,7 +201,10 @@ export default function OfferPage({ offer, initialNow }: { offer: Offer; initial
                   {dateFormat.format(new Date(offer.pickupStartsAt))}
                 </time>
                 <br />
-                до <time dateTime={offer.endsAt}>{dateFormat.format(new Date(offer.endsAt))}</time>
+                {"до "}
+                <time dateTime={offer.endsAt}>
+                  {dateFormat.format(new Date(offer.endsAt))}
+                </time>
               </p>
               <small>Время Астаны</small>
             </section>
@@ -132,25 +212,35 @@ export default function OfferPage({ offer, initialNow }: { offer: Offer; initial
               className={buttonClass("primary", `detail-save ${styles.save}`)}
               favorite={favorite}
               onToggle={() => toggleFavorite(offer.id)}
-              label={favorite ? "Убрать из избранного" : "Сохранить в избранное"}
+              label={
+                favorite ? "Убрать из избранного" : "Сохранить в избранное"
+              }
             >
               {favorite ? "Сохранено в избранном" : "Сохранить в избранное"}
             </FavoriteButton>
-            <div className="detail-order-status border-t border-border pt-4 text-meta" role="note">
+            {!expired && (
+              <AuthDialog
+                key={offer.id}
+                offer={offer}
+              />
+            )}
+            <div
+              className="detail-order-status border-t border-border pt-4 text-meta"
+              role="note"
+            >
               <strong className="mb-2 block font-semibold">
-                {expired
-                  ? offer.quantityLeft <= 0
-                    ? "Все порции разобрали"
-                    : "Срок предложения истёк"
-                  : "Бронирование пока недоступно"}
+                {expired ? orderStatus : "Бронирование пока недоступно"}
               </strong>
               <p className="text-muted-readable">
                 {expired
-                  ? "Время самовывоза закончилось или порций больше нет. Посмотрите другие предложения в каталоге."
-                  : "Цена и остаток получены с сервера. Заведение и исходные данные не проверены. Заказ и бронирование пока недоступны. Можно сохранить блюдо в избранное."}
+                  ? "Это блюдо больше недоступно для самовывоза."
+                  : "Данные заведения не проверены. Сохраните предложение в избранном, чтобы вернуться к нему позже."}
               </p>
               {expired && (
-                <Link href={back} className={textLink}>
+                <Link
+                  href={back}
+                  className={textLink}
+                >
                   Выбрать другое предложение
                 </Link>
               )}
@@ -161,27 +251,41 @@ export default function OfferPage({ offer, initialNow }: { offer: Offer; initial
           >
             <section aria-labelledby="collection-title">
               <h2 id="collection-title">Где и как забрать</h2>
-              <p className="detail-address min-w-0 text-value font-bold wrap-anywhere">{offer.address}</p>
+              <p className="detail-address min-w-0 text-value font-bold wrap-anywhere">
+                {offer.address}
+              </p>
               <p>{offer.district}, Астана</p>
               <p>{offer.pickupInstructions}</p>
               <p className="demo-note text-label leading-(--leading-meta) text-muted-readable">
-                Адрес и правила выдачи приведены для примера и не подтверждены заведением.
+                Адрес и правила выдачи приведены для примера и не подтверждены
+                заведением.
               </p>
             </section>
             <section aria-labelledby="allergens-title">
               <h2 id="allergens-title">Аллергены</h2>
               <ul className="allergen-list mb-5 flex list-none flex-wrap gap-2 p-0">
                 {offer.allergens.map((allergen) => (
-                  <li className="rounded-pill border border-border px-3 py-1.5 text-meta" key={allergen}>
+                  <li
+                    className="min-w-0 rounded-pill border border-border px-3 py-1.5 text-meta wrap-anywhere"
+                    key={allergen}
+                  >
                     {allergen}
                   </li>
                 ))}
               </ul>
               <p className="demo-note text-label leading-(--leading-meta) text-muted-readable">
-                Состав указан для демонстрации. Перед покупкой уточните его у заведения.
+                Состав указан для демонстрации. Перед покупкой уточните его у
+                заведения.
               </p>
-              <Link href="/offers" className={textLink}>
-                Посмотреть другие предложения <ArrowLeft className="arrow-forward rotate-180" size={16} />
+              <Link
+                href="/offers"
+                className={textLink}
+              >
+                {"Посмотреть другие предложения "}
+                <ArrowLeft
+                  className="arrow-forward rotate-180"
+                  size={16}
+                />
               </Link>
             </section>
           </div>
