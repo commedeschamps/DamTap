@@ -10,7 +10,7 @@ Object.assign(process.env, {
   DB_USER: "sa",
   DB_PASSWORD: "",
   SEED_DEMO: "true",
-  DEMO_MINIMUM_DURATION_HOURS: "720",
+  DEMO_MINIMUM_DURATION_HOURS: "0",
   ADMIN_API_KEY: "",
   CUSTOMER_JWT_ISSUER: "",
   CUSTOMER_JWT_AUDIENCE: "",

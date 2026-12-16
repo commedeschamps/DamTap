@@ -41,6 +41,13 @@ includeUnavailable supports local favorites archive; it does not authorize a pur
 Envelope adds categoryCounts (all and seven broad categories) under other active
 predicates, excluding the selected category. Existing envelope fields are retained.
 
+OfferView.dynamicPricing indicates that the time-and-inventory strategy is selected
+and the minimum price is below the base price. Only explain the policy for active
+offers with this explicit flag. It does not guarantee a future markdown.
+The dev seed uses each durationHours value once relative to the injected Clock.
+DEMO_MINIMUM_DURATION_HOURS defaults to zero and adds an optional test offset.
+endsAt closes pickup and booking. It does not establish a product use-by date.
+
 Active prices come through PricingService; unavailable details retain stored price.
 StaticPricingStrategy remains the default; main also provides the opt-in dynamic
 strategy via PRICING_STRATEGY=dynamic. Catalogue price bounds, budgets, category counts

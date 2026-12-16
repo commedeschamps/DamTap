@@ -28,6 +28,18 @@ class OfferModelsTest {
   }
 
   @Test
+  void dynamicPricingRequiresBothStrategyAndMarkdownRange() {
+    var request = input(List.of());
+    var item = new Offer("id", request, request.pickupStartsAt());
+    assertThat(OfferModels.OfferView.from(item, 750, "dynamic-markdown-v1").dynamicPricing())
+        .isFalse();
+    item.updatePricing(750, 500);
+    assertThat(OfferModels.OfferView.from(item, 750, "static").dynamicPricing()).isFalse();
+    assertThat(OfferModels.OfferView.from(item, 750, "dynamic-markdown-v1").dynamicPricing())
+        .isTrue();
+  }
+
+  @Test
   void requestAndResponseAllergensCannotBeMutatedThroughAliases() {
     var source = new ArrayList<>(List.of("Milk"));
     var request = input(source);

@@ -150,7 +150,8 @@ public final class OfferModels {
       String pickupInstructions,
       int quantityLeft,
       List<String> allergens,
-      Double userDistanceKm) {
+      Double userDistanceKm,
+      boolean dynamicPricing) {
     public OfferView {
       allergens = List.copyOf(allergens);
     }
@@ -187,14 +188,15 @@ public final class OfferModels {
           pickupInstructions,
           quantityLeft,
           allergens,
-          null);
+          null,
+          false);
     }
 
-    static OfferView from(Offer offer, int effectivePrice) {
-      return from(offer, effectivePrice, null);
+    static OfferView from(Offer offer, int effectivePrice, String strategy) {
+      return from(offer, effectivePrice, strategy, null);
     }
 
-    static OfferView from(Offer offer, int effectivePrice, GeoPoint origin) {
+    static OfferView from(Offer offer, int effectivePrice, String strategy, GeoPoint origin) {
       return new OfferView(
           offer.id(),
           offer.title(),
@@ -213,7 +215,8 @@ public final class OfferModels {
           List.copyOf(offer.allergens()),
           origin == null || offer.latitude() == null || offer.longitude() == null
               ? null
-              : origin.distanceTo(offer.latitude(), offer.longitude()));
+              : origin.distanceTo(offer.latitude(), offer.longitude()),
+          "dynamic-markdown-v1".equals(strategy) && offer.effectiveMinimumPrice() < offer.price());
     }
   }
 

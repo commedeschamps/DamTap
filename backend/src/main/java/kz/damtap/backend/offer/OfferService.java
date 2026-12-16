@@ -41,7 +41,7 @@ public class OfferService {
     validateFilters(category, sort);
     var selection = catalogue.priced(query, CatalogueFilters.defaults(), pricing);
     return selection.search(query, category, sort, null).stream()
-        .map(offer -> OfferView.from(offer, selection.price(offer)))
+        .map(offer -> OfferView.from(offer, selection.price(offer), pricing.strategyName()))
         .toList();
   }
 
@@ -57,7 +57,8 @@ public class OfferService {
     var deals = selection.search("", "all", "featured", featured);
     for (var collection : List.of(recommended, deals)) {
       for (Offer item : collection) {
-        unique.computeIfAbsent(item.id(), id -> OfferView.from(item, selection.price(item)));
+        unique.computeIfAbsent(
+            item.id(), id -> OfferView.from(item, selection.price(item), pricing.strategyName()));
       }
     }
     var counts = categoryCounts(selection, "", filters);
@@ -86,7 +87,10 @@ public class OfferService {
     var selection = catalogue.priced(query, extra, pricing);
     var items =
         selection.search(query, category, sort, request, extra).stream()
-            .map(offer -> OfferView.from(offer, selection.price(offer), extra.origin()))
+            .map(
+                offer ->
+                    OfferView.from(
+                        offer, selection.price(offer), pricing.strategyName(), extra.origin()))
             .toList();
     var counts = categoryCounts(selection, query, extra);
     return new CataloguePage(
@@ -169,7 +173,8 @@ public class OfferService {
   }
 
   private OfferView toView(Offer offer) {
-    return OfferView.from(offer, pricing.effectivePrice(offer.pricingContext()));
+    return OfferView.from(
+        offer, pricing.effectivePrice(offer.pricingContext()), pricing.strategyName());
   }
 
   // Requires the caller's write transaction; lock lives until its commit/rollback.

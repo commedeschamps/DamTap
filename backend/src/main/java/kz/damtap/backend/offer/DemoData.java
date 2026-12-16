@@ -25,7 +25,7 @@ public class DemoData implements ApplicationRunner {
       OfferRepository offers,
       ObjectMapper mapper,
       Clock clock,
-      @org.springframework.beans.factory.annotation.Value("${app.demo-minimum-duration-hours:720}")
+      @org.springframework.beans.factory.annotation.Value("${app.demo-minimum-duration-hours:0}")
           long minimumDurationHours) {
     this.offers = offers;
     this.mapper = mapper;
