@@ -46,7 +46,7 @@ export default function OfferStrip({
           ? "Заведения, цены и остатки не проверены. Бронирование пока недоступно."
           : "Пока нет доступных предложений. Загляните позже."}
       </p>
-      <div className="featured-grid grid grid-cols-3 gap-(--content-gap) compact:grid-cols-2 compact:gap-4 phone:grid-cols-1">
+      <div className="featured-grid grid grid-cols-3 gap-(--content-gap) compact:grid-cols-2 compact:gap-4 phone:grid-cols-1 tablet:[&>article:nth-child(3)]:hidden">
         {offers.map((offer) => (
           <OfferCard
             key={offer.id}

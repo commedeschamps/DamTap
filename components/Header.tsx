@@ -1,13 +1,23 @@
 "use client";
 
 import styles from "./Header.module.css";
-import { iconButton } from "@/components/ui/actions";
+import { buttonClass, textLink, iconButton } from "@/components/ui/actions";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
 
-import { Heart, Info, MapPin, Menu, Search, Utensils, X } from "lucide-react";
+import { useSession } from "@/features/auth/Session";
+import {
+  UserRound,
+  Heart,
+  ChevronDown,
+  MapPin,
+  Menu,
+  Search,
+  Utensils,
+  X,
+} from "lucide-react";
 import Logo from "./Logo";
 
 type Props = {
@@ -29,34 +39,33 @@ export default function Header({
   favoritesOnly,
   favoriteCount,
 }: Props) {
+  const { user } = useSession();
   const pathname = usePathname();
   const isCatalogue = pathname === "/offers" || pathname.startsWith("/offers/");
   const [menuOpen, setMenuOpen] = useState(false);
-  const mobileActive = isCatalogue
-    ? favoritesOnly
-      ? "favorites"
-      : "offers"
-    : "home";
+  const mobileActive = pathname.startsWith("/account")
+    ? "profile"
+    : isCatalogue
+      ? favoritesOnly
+        ? "favorites"
+        : "offers"
+      : pathname === "/"
+        ? "home"
+        : null;
 
   return (
     <>
-      <a
-        className="fixed -top-24 left-4 z-100 rounded-button bg-white p-3 focus:top-3"
-        href="#main"
-      >
-        Перейти к содержимому
-      </a>
       <header className="site-header sticky top-0 z-30 border-b border-border bg-white">
-        <div className="header-inner page-container flex min-h-(--header-height) items-center gap-5 phone:gap-3 narrow:gap-2">
+        <div className="header-inner page-container flex min-h-(--header-height) items-center gap-5 laptop:gap-2 phone:gap-3 narrow:gap-2">
           <Link
             href="/"
-            className="brand mr-5 inline-flex shrink-0 compact:mr-auto"
+            className="brand mr-5 inline-flex shrink-0 laptop:mr-0 compact:mr-auto"
             aria-label="DamTap — на главную"
           >
             <Logo priority />
           </Link>
           <nav
-            className={`desktop-menu flex items-center gap-1 text-label font-semibold compact:hidden ${styles.desktopMenu}`}
+            className={`desktop-menu flex items-center gap-1 text-label font-semibold laptop:text-meta compact:hidden ${styles.desktopMenu}`}
             aria-label="Основная навигация"
           >
             <Link
@@ -127,6 +136,7 @@ export default function Header({
               "header-city ml-auto inline-flex items-center gap-2",
               "text-label font-semibold whitespace-nowrap text-primary-dark",
               "compact:ml-0 phone:gap-1 phone:text-meta",
+              "narrow:hidden",
             ].join(" ")}
           >
             <MapPin
@@ -145,7 +155,9 @@ export default function Header({
                     ? "#catalogue-search"
                     : isCatalogue
                       ? "/offers#catalogue-search"
-                      : "#food-search"
+                      : pathname === "/"
+                        ? "#food-search"
+                        : "/offers#catalogue-search"
               }
               onClick={(event) => {
                 if (favoritesOnly && favoriteCount === 0) return;
@@ -179,6 +191,108 @@ export default function Header({
                 </span>
               )}
             </button>
+          </div>
+          <div className="flex items-center rounded-button bg-surface-subtle phone:hidden">
+            <Link
+              prefetch={false}
+              href={user ? "/account" : "/auth/login"}
+              aria-label={user ? "Профиль" : "Войти"}
+              className={[
+                "inline-flex min-h-control min-w-control items-center justify-center",
+                "gap-2 rounded-button bg-surface-subtle",
+                "pl-3 text-label font-bold text-primary-dark",
+                "hover:bg-green-soft laptop:px-0",
+              ].join(" ")}
+            >
+              <UserRound
+                size={20}
+                aria-hidden="true"
+              />
+              <span className="laptop:sr-only">
+                {user ? "Профиль" : "Войти"}
+              </span>
+            </Link>
+            <Popover.Root>
+              <Popover.Trigger
+                aria-label="Меню аккаунта"
+                className={iconButton + " laptop:hidden"}
+              >
+                <ChevronDown size={18} />
+              </Popover.Trigger>
+              <Popover.Portal>
+                <Popover.Content
+                  align="end"
+                  sideOffset={12}
+                  collisionPadding={16}
+                  aria-label="Аккаунт"
+                  className="z-45 grid w-72 gap-2 rounded-card border border-border bg-white p-4 text-label shadow-dialog"
+                >
+                  {user ? (
+                    <>
+                      <strong className="wrap-anywhere">
+                        {user.firstName}
+                      </strong>
+                      <Popover.Close asChild>
+                        <Link
+                          className={textLink}
+                          href="/account"
+                        >
+                          Мой профиль
+                        </Link>
+                      </Popover.Close>
+                      <Popover.Close asChild>
+                        <Link
+                          className={textLink}
+                          href="/account/reservations"
+                        >
+                          Мои бронирования
+                        </Link>
+                      </Popover.Close>
+                      <Popover.Close asChild>
+                        <Link
+                          className={textLink}
+                          href="/offers?favorites=true"
+                        >
+                          Избранное
+                        </Link>
+                      </Popover.Close>
+                      <Popover.Close asChild>
+                        <Link
+                          className={textLink}
+                          href="/account#settings"
+                        >
+                          Настройки и выход
+                        </Link>
+                      </Popover.Close>
+                    </>
+                  ) : (
+                    <>
+                      <strong>Аккаунт покупателя</strong>
+                      <p className="text-muted-readable">
+                        В аккаунте можно будет следить за бронированиями.
+                        Избранное доступно без входа.
+                      </p>
+                      <Popover.Close asChild>
+                        <Link
+                          className={buttonClass()}
+                          href="/auth/login"
+                        >
+                          Войти
+                        </Link>
+                      </Popover.Close>
+                      <Popover.Close asChild>
+                        <Link
+                          className={buttonClass("outline")}
+                          href="/auth/register"
+                        >
+                          Создать аккаунт
+                        </Link>
+                      </Popover.Close>
+                    </>
+                  )}
+                </Popover.Content>
+              </Popover.Portal>
+            </Popover.Root>
           </div>
         </div>
       </header>
@@ -248,13 +362,15 @@ export default function Header({
         </button>
         <Link
           className={mobileItem}
-          href="/#about"
+          prefetch={false}
+          href={user ? "/account" : "/auth/login"}
+          aria-current={mobileActive === "profile" ? "page" : undefined}
         >
-          <Info
+          <UserRound
             size={23}
             aria-hidden="true"
           />
-          <span>О DamTap</span>
+          <span>Профиль</span>
         </Link>
       </nav>
     </>

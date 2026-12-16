@@ -74,12 +74,12 @@ function CollectionLoading() {
           "compact:grid-cols-2 compact:gap-4 phone:grid-cols-1",
         ].join(" ")}
       >
-        {[0, 1, 2, 3, 4, 5].map((item) => (
+        {[0, 1, 2].map((item) => (
           <div
             key={item}
-            className="overflow-hidden rounded-card bg-white"
+            className="overflow-hidden rounded-card bg-white tablet:last:hidden"
           >
-            <div className="aspect-4/3 bg-green-soft" />
+            <div className="aspect-[8/5] bg-green-soft" />
             <div className="grid min-h-56 content-start gap-4 p-4">
               <div className="h-5 rounded-small bg-border" />
               <div className="h-7 w-1/3 rounded-small bg-border" />

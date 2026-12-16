@@ -19,12 +19,7 @@
 }
 
 .copy {
-  padding: 3.8cqw 0 5cqw 5cqw;
-}
-
-.logo img {
-  width: 13cqw;
-  height: auto;
+  padding: 6cqw 0 5cqw 5cqw;
 }
 
 .copy h1 {
@@ -230,13 +225,13 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  color: var(--color-white);
-  background: var(--color-overlay);
+  color: var(--color-primary-dark);
+  background: var(--color-white);
   border-radius: var(--radius-pill);
 }
 
 .favorite[aria-pressed="true"] {
-  background: var(--color-primary-dark);
+  background: var(--color-green-soft);
 }
 
 .details {
@@ -403,10 +398,6 @@
     padding: 3cqw 0 0 4cqw;
   }
 
-  .logo img {
-    width: 16cqw;
-  }
-
   .copy h1 {
     font-size: 4.55cqw;
   }
@@ -470,12 +461,8 @@
     padding: var(--space-5) var(--space-2) 0;
   }
 
-  .logo img {
-    width: 120px;
-  }
-
   .copy h1 {
-    margin: var(--space-3) auto 0;
+    margin: 0 auto;
     font-size: clamp(1.85rem, 9cqw, 2.625rem);
     line-height: 1.04;
   }

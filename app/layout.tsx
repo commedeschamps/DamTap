@@ -1,4 +1,5 @@
 import Footer from "@/components/Footer";
+import { SessionProvider } from "@/features/auth/Session";
 import ApplicationShell from "@/components/ApplicationShell";
 import type { Metadata } from "next";
 import "./fonts.css";
@@ -38,7 +39,11 @@ export default function RootLayout({
       </head>
       <body>
         <Providers>
-          <ApplicationShell footer={<Footer />}>{children}</ApplicationShell>
+          <SessionProvider
+            enabled={process.env.NEXT_PUBLIC_AUTH_ENABLED === "true"}
+          >
+            <ApplicationShell footer={<Footer />}>{children}</ApplicationShell>
+          </SessionProvider>
         </Providers>
       </body>
     </html>

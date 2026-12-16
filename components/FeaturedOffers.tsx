@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import type { Offer } from "@/features/offers/model/offer";
 import { discountPercent, formatPrice } from "@/features/offers/model/price";
-import { portionLabel } from "./OfferCard";
+import { portionLabel } from "@/features/offers/model/portions";
 import OfferImage from "./OfferImage";
 import FavoriteButton from "./FavoriteButton";
 import styles from "./Hero.module.css";

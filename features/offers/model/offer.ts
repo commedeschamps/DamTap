@@ -27,6 +27,7 @@ export type Offer = {
   /** Цена в тенге. */
   price: number;
   oldPrice: number;
+  dynamicPricing?: boolean;
   /** Дата окончания предложения в формате ISO 8601. */
   endsAt: string;
   /** Начало выдачи в формате ISO 8601; забрать нужно до endsAt. */

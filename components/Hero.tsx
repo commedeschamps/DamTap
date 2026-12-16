@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Navigation } from "lucide-react";
 import artwork from "@/public/images/hero-astana.webp";
-import Logo from "./Logo";
+
 import type { ReactNode } from "react";
 import styles from "./Hero.module.css";
 
@@ -37,18 +37,17 @@ export default function Hero({ children }: { children: ReactNode }) {
       </div>
 
       <div className={styles.copy}>
-        <Logo className={styles.logo} />
         <h1 id="hero-title">
           Хорошая еда <br />
           не должна <br />
           <span>пропадать</span>
         </h1>
         <p>
-          Покупай качественные блюда <br />
-          из кафе и ресторанов рядом <br />
-          со скидкой до 70%
+          Выбирайте блюда со скидкой <br />
+          из кафе и пекарен Астаны.
         </p>
         <div className={`flex ${styles.actions}`}>
+          <Link href="/offers">Смотреть каталог</Link>
           <Link href="/offers?nearby=true#catalogue-results-title">
             <Navigation
               size={17}
@@ -56,7 +55,6 @@ export default function Hero({ children }: { children: ReactNode }) {
             />
             Блюда рядом со мной
           </Link>
-          <a href="#how-it-works">Как это работает?</a>
         </div>
       </div>
 

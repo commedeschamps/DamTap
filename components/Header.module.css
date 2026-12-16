@@ -1,8 +1,9 @@
 .desktopMenu a {
   display: flex;
   align-items: center;
-  min-height: 44px;
-  padding-inline: var(--space-3);
+  min-height: var(--control-height);
+  padding-inline: var(--space-2);
+  white-space: nowrap;
   border-radius: var(--radius-small);
   transition: background var(--motion-fast) var(--ease-out);
 }
@@ -94,4 +95,8 @@
 
 .mobileNav[data-active="favorites"] .indicator {
   transform: translateX(200%);
+}
+
+.mobileNav[data-active="profile"] .indicator {
+  transform: translateX(300%);
 }

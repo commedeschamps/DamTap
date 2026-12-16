@@ -3,6 +3,7 @@
 import { buttonClass } from "@/components/ui/actions";
 import { useRef } from "react";
 import Link from "next/link";
+import DeferredScene from "./DeferredScene";
 import Image, { type StaticImageData } from "next/image";
 import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
 import discover from "@/public/images/journey-discover.webp";
@@ -21,27 +22,51 @@ type Step = {
 const steps: Step[] = [
   {
     image: discover,
-    title: "Выберите по вкусу",
+    title: "Найдите блюдо",
     action: "Смотреть предложения",
     text: "Найдите блюдо или заведение. Подберите категорию, район и удобную цену.",
     alt: "На набережной Астаны парень в зелёном худи выбирает между круассаном, салатом и десертом.",
   },
   {
     image: details,
-    title: "Проверьте детали",
+    title: "Бронирование",
     action: "Посмотреть предложения",
-    text: "Уточните стоимость, состав блюда, адрес заведения и время получения.",
+    text: "Бронирование пока недоступно. Сохраните блюдо в избранном, чтобы вернуться к нему позже.",
     alt: "В кафе парень сверяет адрес и время получения на экране телефона.",
   },
   {
     image: enjoy,
-    title: "Заберите и наслаждайтесь",
+    title: "Заберите еду",
     action: "Найти вкусное",
-    text: "Хорошая еда получает второй шанс, а вы экономите и помогаете сокращать пищевые отходы.",
+    text: "После запуска бронирования вы сможете забрать заказ по адресу и в часы выдачи из карточки.",
     alt: "Парень наслаждается сэндвичем в парке у реки.",
   },
 ];
 
+function StepImage({ step }: { step: Step }) {
+  return (
+    <div className={s.art}>
+      <DeferredScene className={s.scene}>
+        <Image
+          src={step.image}
+          alt={step.alt}
+          fill
+          placeholder="blur"
+          sizes="(min-width: 1200px) 420px, (max-width: 880px) 100vw, 670px"
+        />
+        {step.image !== details && (
+          <Image
+            className={step.image === enjoy ? s.enjoy : s.discover}
+            src="/brand/damtap-symbol-192.png"
+            width={64}
+            height={64}
+            alt=""
+          />
+        )}
+      </DeferredScene>
+    </div>
+  );
+}
 export default function HowItWorks() {
   const carousel = useCarousel(steps.length, 8000, true);
   const { index, select, paused, reduced } = carousel;
@@ -68,21 +93,38 @@ export default function HowItWorks() {
         buttons.current[next]?.focus({ preventScroll: true });
       }}
     >
-      <div className={`page-container grid ${s.layout}`}>
+      <div className={`page-container laptop:grid ${s.layout}`}>
         <div className={s.intro}>
           <h2
             id="how-title"
             tabIndex={-1}
           >
-            Как работает <span>DamTap?</span>
+            Как работает DamTap?
           </h2>
-          <p>
+          <p className="hidden laptop:block">
             Находите вкусные блюда со скидкой рядом с вами за несколько простых
             шагов.
           </p>
         </div>
+        <ol className="mt-8 grid grid-cols-3 gap-(--content-gap) laptop:hidden">
+          {steps.map((step, i) => (
+            <li
+              key={step.title}
+              className="min-w-0"
+            >
+              <StepImage step={step} />
+              <h3 className="mt-4 flex items-center gap-3 text-card font-extrabold">
+                <span className="grid size-8 place-items-center rounded-pill bg-primary text-body text-white">
+                  {i + 1}
+                </span>
+                {step.title}
+              </h3>
+              <p className="mt-2 text-label text-muted-readable">{step.text}</p>
+            </li>
+          ))}
+        </ol>
         <div
-          className="min-w-0"
+          className="hidden min-w-0 laptop:block"
           role="group"
           aria-label="Шаги"
           aria-roledescription="Карусель"
@@ -121,7 +163,7 @@ export default function HowItWorks() {
                   <div className={s.copy}>
                     <h3>{step.title}</h3>
                     <p>{step.text}</p>
-                    <small>Бронирование пока недоступно.</small>
+                    {i === 0 && <small>Бронирование пока недоступно.</small>}
                     <Link
                       href="/offers"
                       className={buttonClass("primary", s.cta)}
@@ -129,28 +171,7 @@ export default function HowItWorks() {
                       {step.action} <ArrowRight size={17} />
                     </Link>
                   </div>
-                  <div className={s.art}>
-                    <div className={s.scene}>
-                      <Image
-                        src={step.image}
-                        alt={step.alt}
-                        fill
-                        placeholder="blur"
-                        sizes="(max-width: 700px) 100vw, (max-width: 1100px) 74vw, 670px"
-                      />
-                      {step.image !== details && (
-                        <Image
-                          className={
-                            step.image === enjoy ? s.enjoy : s.discover
-                          }
-                          src="/brand/damtap-symbol-192.png"
-                          width={64}
-                          height={64}
-                          alt=""
-                        />
-                      )}
-                    </div>
-                  </div>
+                  <StepImage step={step} />
                 </article>
               ))}
               <div className={s.dots}>

@@ -1,6 +1,7 @@
 import { requestApi } from "../shared/api/client";
 
 export type Reservation = {
+  status?: "ACTIVE" | "PICKED_UP" | "CANCELLED";
   id: string;
   offerId: string;
   title: string;
@@ -65,6 +66,7 @@ export function readReservation(payload: unknown): Reservation {
     !("endsAt" in payload) ||
     typeof payload.endsAt !== "string" ||
     !Number.isFinite(Date.parse(payload.endsAt)) ||
+    Date.parse(payload.endsAt) <= Date.parse(payload.pickupStartsAt) ||
     !("createdAt" in payload) ||
     typeof payload.createdAt !== "string" ||
     !Number.isFinite(Date.parse(payload.createdAt))
@@ -73,7 +75,18 @@ export function readReservation(payload: unknown): Reservation {
       "Сервер вернул некорректные данные брони. Попробуйте позже.",
     );
   }
+  const status = "status" in payload ? payload.status : undefined;
+  if (
+    status !== undefined &&
+    status !== "ACTIVE" &&
+    status !== "PICKED_UP" &&
+    status !== "CANCELLED"
+  )
+    throw new Error(
+      "Сервер вернул некорректные данные брони. Попробуйте позже.",
+    );
   return {
+    ...(status ? { status } : {}),
     id: payload.id,
     offerId: payload.offerId,
     title: payload.title,

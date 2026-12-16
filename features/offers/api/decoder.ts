@@ -74,6 +74,7 @@ export type OfferDto = {
   distanceKm: number;
   price: number;
   oldPrice: number;
+  dynamicPricing?: boolean;
   pickupStartsAt: string;
   userDistanceKm?: number;
   endsAt: string;
@@ -121,6 +122,7 @@ function readOfferDto(payload: unknown): OfferDto {
   )
     throw new Error("Invalid geographic distance");
   return {
+    ...(payload.dynamicPricing === true ? { dynamicPricing: true } : {}),
     ...(typeof userDistanceKm === "number" ? { userDistanceKm } : {}),
     id: text(payload.id),
     title: text(payload.title),

@@ -1,22 +1,3 @@
-.journey {
-  background:
-    radial-gradient(
-      ellipse 36% 33% at 7% 103%,
-      var(--color-sage) 55%,
-      transparent 56%
-    ),
-    radial-gradient(
-      ellipse 46% 80% at 107% 66%,
-      var(--color-green-soft) 60%,
-      transparent 61%
-    ),
-    radial-gradient(
-      ellipse 44% 40% at 36% 22%,
-      var(--color-sky-soft),
-      transparent 85%
-    );
-}
-
 .layout {
   grid-template-columns: 25% 72%;
   gap: 3%;
@@ -27,22 +8,6 @@
   font-weight: var(--weight-display);
   line-height: 1.08;
   letter-spacing: -0.045em;
-}
-
-.intro span {
-  display: inline-block;
-  position: relative;
-}
-
-.intro span::after {
-  content: "";
-  position: absolute;
-  left: 12%;
-  top: 105%;
-  width: 78%;
-  height: 0.34em;
-  border-top: var(--space-1) solid var(--color-step);
-  border-radius: var(--radius-hero-edge);
 }
 
 .intro p {
@@ -362,5 +327,13 @@
   .copy p {
     margin-top: var(--space-2);
     font-size: var(--type-body);
+  }
+}
+
+@media (min-width: 1200px) {
+  .art {
+    width: 100%;
+    aspect-ratio: 1942 / 809;
+    border-radius: var(--radius-card);
   }
 }

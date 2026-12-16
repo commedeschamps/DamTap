@@ -37,7 +37,7 @@ export default function SmartCollections({
       title: "Самые выгодные",
       subtitle: "Максимальные скидки",
       icon: Flame,
-      color: "bg-sale-soft text-sale-text [&>svg:first-child]:fill-discount",
+      color: "bg-sale-soft text-sale-text",
       selected: discount,
       action: () => onChange({ sort: discount ? "recommended" : "discount" }),
     },
@@ -54,15 +54,15 @@ export default function SmartCollections({
         }),
     },
     {
-      title: "Успей забрать",
-      subtitle: "Скоро закончатся",
+      title: "Успейте забрать",
+      subtitle: "В течение 2 часов",
       icon: Clock3,
       color: "bg-sky-soft text-primary",
       selected: filters.soon,
       action: () => onChange({ soon: !filters.soon }),
     },
     {
-      title: "Рядом с тобой",
+      title: "Рядом с вами",
       subtitle: nearby.pending ? "Определяем…" : "Ближайшие места",
       icon: MapPin,
       color: "bg-sage text-success",
@@ -87,14 +87,14 @@ export default function SmartCollections({
             aria-busy={pending}
             onClick={action}
             className={[
-              "relative flex min-h-16 items-center gap-5",
-              "rounded-card px-7 py-2",
-              "text-left shadow-search",
+              "relative flex min-h-16 items-center gap-3",
+              "rounded-card px-5 py-2",
+              "text-left",
               pressable,
               "hover:shadow-button hover:ring-1 hover:ring-primary",
               "aria-pressed:ring-2 aria-pressed:ring-primary",
               "aria-pressed:ring-inset",
-              "laptop:gap-3 laptop:px-4",
+              "laptop:gap-2 laptop:px-4",
               "compact:gap-1.5 compact:px-2",
               "phone:min-h-14 narrow:gap-1",
               color,
@@ -116,7 +116,7 @@ export default function SmartCollections({
               <Check
                 aria-hidden="true"
                 size={16}
-                className="absolute top-1.5 right-2 text-primary-dark compact:hidden"
+                className="absolute top-1 right-1 text-primary-dark compact:hidden"
               />
             )}
           </button>

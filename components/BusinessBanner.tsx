@@ -1,5 +1,6 @@
 import BusinessDialog from "./BusinessDialog";
 import { buttonClass } from "@/components/ui/actions";
+import DeferredScene from "./DeferredScene";
 import Image from "next/image";
 import panorama from "@/public/images/business-closing-time.webp";
 import {
@@ -11,87 +12,19 @@ import {
 import s from "./BusinessBanner.module.css";
 
 const benefits = [
+  { Icon: UsersRound, label: "Новые покупатели" },
   { Icon: ChartNoAxesCombined, label: "Дополни\u00adтельная выручка" },
   { Icon: Leaf, label: "Меньше пищевых отходов" },
-  { Icon: UsersRound, label: "Новые покупатели" },
 ];
-
-function Frame() {
-  return (
-    <svg
-      aria-hidden="true"
-      className={s.frame}
-    >
-      <rect
-        x="0.5"
-        y="0.5"
-        fill="none"
-        stroke="currentColor"
-      />
-    </svg>
-  );
-}
-
-function Decorations() {
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0"
-    >
-      <svg
-        viewBox="0 0 440 104"
-        className="absolute bottom-0 left-0 w-[30%] text-primary max-md:hidden"
-      >
-        <path
-          fill="currentColor"
-          opacity=".6"
-          d="M0 4Q140 12 240 104H0Z"
-        />
-        <path
-          fill="none"
-          stroke="currentColor"
-          d="M0 95Q260 16 438 104"
-        />
-      </svg>
-      <div className={s.outer}>
-        <Frame />
-        {[
-          "top-0 left-0",
-          "top-0 right-0",
-          "bottom-0 left-0",
-          "bottom-0 right-0",
-        ].map((position) => (
-          <svg
-            key={position}
-            viewBox="0 0 20 20"
-            className={`absolute size-4 fill-cream max-md:size-3 ${position}`}
-          >
-            <path d="M10 0C11 7 13 9 20 10C13 11 11 13 10 20C9 13 7 11 0 10C7 9 9 7 10 0Z" />
-          </svg>
-        ))}
-        <div className={s.signature}>
-          <Image
-            src="/brand/damtap-symbol-64.png"
-            width={16}
-            height={16}
-            alt=""
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export default function BusinessBanner() {
   return (
     <section
-      className={`relative isolate bg-primary-dark text-white ${s.section}`}
+      className="relative isolate page-container overflow-hidden rounded-hero bg-primary-dark text-white"
       id="business"
       aria-labelledby="business-title"
     >
-      <Decorations />
-      <div className={`relative isolate page-container ${s.banner}`}>
-        <Frame />
+      <div className={`relative isolate ${s.banner}`}>
         <div
           className={[
             "px-4 pt-7 min-[971px]:w-[45%] min-[971px]:py-5 min-[971px]:pr-0",
@@ -120,7 +53,7 @@ export default function BusinessBanner() {
               </button>
             </BusinessDialog>
             <a
-              className={s.link}
+              className="inline-flex min-h-control items-center text-label font-semibold underline underline-offset-4"
               href="#how-it-works"
             >
               Как это работает
@@ -153,7 +86,7 @@ export default function BusinessBanner() {
           </ul>
         </div>
         <div className={s.art}>
-          <div className={s.scene}>
+          <DeferredScene className={s.scene}>
             <Image
               src={panorama}
               fill
@@ -167,7 +100,7 @@ export default function BusinessBanner() {
               height={80}
               alt=""
             />
-          </div>
+          </DeferredScene>
         </div>
       </div>
     </section>

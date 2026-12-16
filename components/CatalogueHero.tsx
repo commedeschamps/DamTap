@@ -41,8 +41,8 @@ export default function CatalogueHero({
             "Ваше избранное"
           ) : (
             <>
-              <span className="small-phone:block small-phone:whitespace-nowrap">
-                Найди что-нибудь
+              <span className="small-phone:block small-phone:text-balance">
+                Найдите что-нибудь
               </span>{" "}
               вкусное.
             </>
@@ -57,7 +57,7 @@ export default function CatalogueHero({
         >
           {favorites
             ? "Сохранённые блюда, к которым хочется вернуться."
-            : "Выгодные предложения заведений Астаны по приятной цене."}
+            : "Блюда со скидкой из кафе, пекарен и магазинов."}
         </p>
         {children}
       </div>

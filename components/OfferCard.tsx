@@ -11,12 +11,7 @@ import FavoriteButton from "./FavoriteButton";
 import { pickupLabel } from "@/lib/pickup-time";
 import { rememberOfferNavigation } from "@/lib/catalogue-scroll";
 
-const portionPlural = new Intl.PluralRules("ru");
-const portionWords: Record<string, string> = { one: "порция", few: "порции" };
-
-export function portionLabel(quantity: number) {
-  return `${quantity} ${portionWords[portionPlural.select(quantity)] ?? "порций"}`;
-}
+import { portionLabel } from "@/features/offers/model/portions";
 
 // Keep these slots aligned with the breakpoint grids in Catalogue and OfferStrip.
 const catalogueSizes = [
@@ -79,7 +74,7 @@ export default function OfferCard({
           "relative",
           catalogue
             ? "aspect-[5/2] w-full rounded-b-small single-column:aspect-[2/1]"
-            : "aspect-4/3",
+            : "aspect-[8/5]",
           "shrink-0 overflow-hidden",
           "rounded-t-card bg-surface-subtle",
           offer.imageIsIllustration ? "offer-image-illustration" : "",
@@ -109,7 +104,7 @@ export default function OfferCard({
             "offer-favorite absolute top-3 right-3 z-2 grid size-control",
             "place-items-center rounded-pill bg-white",
             "text-primary-dark hover:bg-green-soft",
-            "aria-pressed:bg-primary aria-pressed:text-white",
+            "aria-pressed:bg-green-soft aria-pressed:text-primary-dark",
           ].join(" ")}
           favorite={favorite}
           onToggle={onFavorite}
@@ -142,7 +137,7 @@ export default function OfferCard({
         </h3>
         <div
           className={
-            catalogue ? "card-price-row my-1" : "card-price-row mt-2 mb-3"
+            catalogue ? "card-price-row my-1" : "card-price-row mt-2 mb-2"
           }
         >
           <div className="prices flex flex-wrap items-baseline gap-2 tabular-nums">
@@ -166,7 +161,7 @@ export default function OfferCard({
           </div>
         </div>
         <p
-          className={`venue leading-(--leading-meta) wrap-anywhere text-muted-readable ${catalogue ? "text-caption font-medium" : "text-label"}`}
+          className={`venue leading-(--leading-meta) wrap-anywhere text-muted-readable ${catalogue ? "text-meta font-medium" : "text-label"}`}
         >
           {catalogue && (
             <Store
@@ -191,7 +186,7 @@ export default function OfferCard({
             "leading-(--leading-meta) font-semibold text-success",
             catalogue
               ? "mt-1 mb-2 gap-1.5 text-meta"
-              : "mt-3 mb-4 gap-2 text-label",
+              : "mt-2 mb-3 gap-2 text-label",
           ].join(" ")}
         >
           <Clock3

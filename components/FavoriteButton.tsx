@@ -32,7 +32,7 @@ export default function FavoriteButton({
     >
       <span
         className={[
-          "favorite-glyph inline-flex shrink-0 items-center justify-center",
+          "favorite-glyph inline-flex shrink-0 items-center justify-center print:text-primary-dark",
           "motion-safe:transition-transform motion-safe:ease-(--ease-out)",
           "motion-safe:duration-(--motion-expressive)",
           "motion-safe:group-aria-pressed/favorite:scale-110",

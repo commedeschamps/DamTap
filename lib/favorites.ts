@@ -35,3 +35,16 @@ export function archivedFavorites(
       : [{ id, offer }];
   });
 }
+
+/** A future authenticated import must add IDs atomically on the server.
+ * Never copy account data into the shared guest store or erase local saves.
+ */
+export async function importGuestFavorites(
+  localIds: readonly string[],
+  addToAccount: (ids: readonly string[]) => Promise<readonly string[]>,
+) {
+  const requested = [...new Set(localIds)];
+  if (!requested.length) return [];
+  const accepted = new Set(await addToAccount(requested));
+  return requested.filter((id) => !accepted.has(id));
+}

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Clock3, MapPin, Package, Share2 } from "lucide-react";
 import { toast } from "sonner";
+import AuthDialog from "@/features/auth/AuthDialog";
 import OfferPhoto from "./OfferPhoto";
 import AnimatedNumber from "./AnimatedNumber";
 import FavoriteButton from "./FavoriteButton";
@@ -103,19 +104,22 @@ export default function OfferPage({
           <OfferPhoto offer={offer} />
           <div
             className={[
-              "detail-summary sticky",
-              "top-[calc(var(--header-height)+var(--space-6))] col-start-2",
+              "detail-summary col-start-2",
               "row-span-2 row-start-1 grid gap-4 phone:gap-3",
               "rounded-card bg-white p-8",
-              "laptop:p-6 phone:static phone:col-start-1 phone:row-auto phone:p-5",
+              "laptop:p-6 phone:col-start-1 phone:row-auto phone:p-5",
             ].join(" ")}
           >
             <h1 className="text-page leading-(--leading-heading) font-bold tracking-[-.03em] wrap-anywhere compact:text-page-compact">
               {offer.title}
             </h1>
-            <p className="detail-venue min-w-0 text-body font-semibold wrap-anywhere text-primary">
+            <Link
+              prefetch={false}
+              href={{ pathname: "/offers", query: { q: offer.venue } }}
+              className="detail-venue min-w-0 text-body font-semibold wrap-anywhere text-primary underline underline-offset-4"
+            >
               {offer.venue}
-            </p>
+            </Link>
             <p className="detail-location flex items-start gap-2 text-label text-muted-readable">
               <MapPin
                 className="mt-[3px] shrink-0"
@@ -149,6 +153,12 @@ export default function OfferPage({
                 </>
               )}
             </div>
+            {offer.dynamicPricing && !expired && (
+              <p className="text-label text-muted-readable">
+                Цена может меняться в зависимости от времени до самовывоза и
+                количества оставшихся порций.
+              </p>
+            )}
             <div
               role="status"
               className="detail-availability flex items-center gap-2 text-label text-primary-dark tabular-nums"
@@ -208,6 +218,12 @@ export default function OfferPage({
             >
               {favorite ? "Сохранено в избранном" : "Сохранить в избранное"}
             </FavoriteButton>
+            {!expired && (
+              <AuthDialog
+                key={offer.id}
+                offer={offer}
+              />
+            )}
             <div
               className="detail-order-status border-t border-border pt-4 text-meta"
               role="note"
@@ -218,7 +234,7 @@ export default function OfferPage({
               <p className="text-muted-readable">
                 {expired
                   ? "Это блюдо больше недоступно для самовывоза."
-                  : "Цена и остаток получены с сервера. Заведение и исходные данные не проверены. Заказ и бронирование пока недоступны. Можно сохранить блюдо в избранное."}
+                  : "Данные заведения не проверены. Сохраните предложение в избранном, чтобы вернуться к нему позже."}
               </p>
               {expired && (
                 <Link

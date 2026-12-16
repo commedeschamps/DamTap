@@ -78,10 +78,10 @@ export default function CatalogueCategories({
             "items-center justify-center gap-2",
             "rounded-button bg-surface",
             "px-3 text-meta font-bold whitespace-nowrap",
-            "shadow-search",
+            "border border-border",
             pressable,
             "hover:bg-sage focus-visible:outline-offset-[-4px]",
-            "aria-pressed:bg-green-soft aria-pressed:text-primary-dark",
+            "aria-pressed:bg-primary-dark aria-pressed:text-white aria-pressed:[&_svg]:text-white",
             "aria-pressed:ring-1 aria-pressed:ring-primary aria-pressed:ring-inset",
             "[&_svg]:text-primary",
           ].join(" ")}

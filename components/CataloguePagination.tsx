@@ -12,8 +12,8 @@ type Props = Pick<OfferPageData, "page" | "size" | "totalElements"> & {
 const pageButton = [
   "focus-visible:outline-2 focus-visible:outline-offset-2",
   "focus-visible:outline-primary-dark",
-  "grid size-9 place-items-center pointer-coarse:size-control",
-  "max-[379px]:pointer-coarse:size-9",
+  "grid size-control place-items-center",
+  "max-[420px]:size-9",
   pressable,
   "rounded-small shadow-search bg-surface",
   "px-1 text-label font-semibold text-text",
@@ -87,7 +87,10 @@ export default function CataloguePagination({
           />
         </button>
       </div>
-      <p className="mt-2 text-meta text-muted-readable">
+      <p
+        role="status"
+        className="mt-2 text-meta text-muted-readable"
+      >
         {"Показано "}
         {visible
           ? `${start + 1}–${Math.min(start + visible, totalElements)}`

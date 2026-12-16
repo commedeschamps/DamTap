@@ -13,9 +13,9 @@ export default function Footer() {
   return (
     <footer
       className={[
-        "site-footer page-container mt-16 grid grid-cols-[1.4fr_1fr_1fr]",
+        "site-footer page-container mt-10 grid grid-cols-[1.4fr_1fr_1fr]",
         "gap-10 border-t border-border",
-        "py-10 text-label text-muted-readable",
+        "py-8 text-label text-muted-readable",
         "phone:mt-6 phone:grid-cols-2 phone:gap-x-3 phone:gap-y-5 phone:py-5",
         "phone:text-meta",
       ].join(" ")}
@@ -56,6 +56,12 @@ export default function Footer() {
         aria-label="О сервисе"
       >
         <h2 className={heading}>О DamTap</h2>
+        <Link
+          prefetch={false}
+          href="/auth/login"
+        >
+          Войти в аккаунт
+        </Link>
         <Link href="/#business">Для заведений</Link>
       </nav>
     </footer>

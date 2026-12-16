@@ -385,7 +385,7 @@ export default function Catalogue({
               Избранные предложения
             </h2>
           ) : (
-            <div className="catalogue-toolbar mb-1 flex min-h-control flex-wrap items-center gap-3 pt-3 compact:pt-0 phone:min-h-6 phone:gap-1">
+            <div className="catalogue-toolbar mb-1 flex min-h-control flex-wrap items-center gap-3 pt-1 compact:pt-0 phone:min-h-6 phone:gap-1">
               <h2
                 id="catalogue-results-title"
                 className={[

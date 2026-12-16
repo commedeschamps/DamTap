@@ -102,7 +102,7 @@ export function HomeCollection() {
   }
   const available = offers
     .filter((offer) => availability(offer, referenceNow) === "available")
-    .slice(0, 6);
+    .slice(0, 3);
 
   return (
     <>

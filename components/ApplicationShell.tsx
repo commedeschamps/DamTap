@@ -36,8 +36,15 @@ export default function ApplicationShell({
   footer: React.ReactNode;
   children: React.ReactNode;
 }) {
+  if (usePathname().startsWith("/auth/")) return children;
   return (
     <>
+      <a
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-100 focus:rounded-button focus:bg-white focus:p-3"
+        href="#main"
+      >
+        Перейти к содержимому
+      </a>
       <Suspense
         fallback={
           <div
