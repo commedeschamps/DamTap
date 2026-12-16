@@ -16,6 +16,8 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const output = mkdtempSync(join(tmpdir(), "damtap-api-tests-"));
 symlinkSync(join(root, "node_modules"), join(output, "node_modules"), "dir");
 for (const name of [
+  "features/auth/model",
+  "features/auth/api",
   "features/offers/model/price",
   "features/catalogue/model/filters",
   "shared/api/client",

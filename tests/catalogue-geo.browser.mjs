@@ -184,7 +184,7 @@ test(
       );
       assert.equal(new URL(page.url()).searchParams.has("sort"), false);
       const localCollection = page.getByRole("button", {
-        name: /^Рядом с тобой/,
+        name: /^Рядом с вами/,
       });
       await localCollection.click();
       await page.waitForURL((url) => url.searchParams.has("nearby"));

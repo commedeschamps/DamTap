@@ -28,6 +28,11 @@ async function capture(width) {
     if (path === "/") {
       await page.locator(".hero article").first().waitFor();
       await page.locator(".offer-section .offer-card").first().waitFor();
+      await page.locator("#business").scrollIntoViewIfNeeded();
+      await page.locator("#business img").first().waitFor();
+      await page.locator("#how-it-works").scrollIntoViewIfNeeded();
+      await page.locator("#how-it-works img:visible").first().waitFor();
+      await page.evaluate(() => window.scrollTo(0, 0));
     }
     await page.evaluate(async () => {
       await document.fonts.ready;

@@ -112,6 +112,7 @@ try {
   await run("tests/responsive.browser.mjs", {
     DAMTAP_TEST_URL: frontendOrigin,
   });
+  await run("tests/auth.browser.mjs", { DAMTAP_TEST_URL: frontendOrigin });
   await run("tests/catalogue-discovery.browser.mjs", {
     DAMTAP_TEST_URL: frontendOrigin,
   });

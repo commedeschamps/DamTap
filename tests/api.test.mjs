@@ -34,6 +34,8 @@ test("malformed or inconsistent receipts cannot be presented as a successful res
     { ...receipt, totalPrice: 1 },
     { ...receipt, quantityLeft: -1 },
     { ...receipt, endsAt: "invalid" },
+    { ...receipt, status: "UNRECOGNIZED" },
+    { ...receipt, endsAt: receipt.pickupStartsAt },
     { ...receipt, offerId: null },
   ]) {
     assert.throws(() => readReservation(invalid), /некорректные данные/);

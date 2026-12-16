@@ -379,3 +379,15 @@ test("home discards corrupt prices and stock without dropping valid offers or ac
     readHomePage({ ...page, items: [{ ...offer, image: "../bad" }] }),
   );
 });
+
+test("only a positive pricing policy signal can explain dynamic prices", () => {
+  assert.equal(readOffer(offer).dynamicPricing, undefined);
+  assert.equal(
+    readOffer({ ...offer, dynamicPricing: "true" }).dynamicPricing,
+    undefined,
+  );
+  assert.equal(
+    readOffer({ ...offer, dynamicPricing: true }).dynamicPricing,
+    true,
+  );
+});

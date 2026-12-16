@@ -14,6 +14,12 @@ test("journey cycles independently, pauses, accepts swipe and keyboard, keeps it
     await page.clock.install();
     await page.goto(process.env.DAMTAP_TEST_URL ?? "http://127.0.0.1:3100");
     const section = page.locator("#how-it-works");
+    await section.locator("ol").waitFor();
+    await section.scrollIntoViewIfNeeded();
+    await section.getByRole("img").nth(2).waitFor();
+    assert.equal(await section.getByRole("listitem").count(), 3);
+    assert.equal(await section.getByRole("img").count(), 3);
+    await page.setViewportSize({ width: 1100, height: 920 });
     const pause = section.getByRole("button", {
       name: "Приостановить показ шагов",
     });

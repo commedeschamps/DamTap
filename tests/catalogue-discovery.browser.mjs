@@ -76,7 +76,7 @@ test(
       assert.equal(new URL(page.url()).searchParams.get("max"), "1000");
       await button(/^Применить$/).click();
       await ready((params) => params.get("max") === "2000");
-      await button(/^Успей забрать/).click();
+      await button(/^Успейте забрать/).click();
       await ready(
         (params) =>
           params.get("soon") === "true" && params.get("max") === "2000",

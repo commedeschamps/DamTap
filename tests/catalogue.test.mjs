@@ -890,3 +890,23 @@ test("pagination stays bounded and keeps endpoints and the current page reachabl
   assert.equal(boundedPage(1, 0, 12), 0);
   assert.equal(boundedPage(-1, 24, 12), 0);
 });
+
+test("guest import is additive and preserves local saves on partial failure", async () => {
+  const { importGuestFavorites } = await import(
+    pathToFileURL(path.join(output, "lib/favorites.js")).href
+  );
+  const ids = Object.freeze(["one", "one", "two"]);
+  assert.deepEqual(
+    await importGuestFavorites(ids, async (batch) => {
+      assert.deepEqual(batch, ["one", "two"]);
+      return ["one", "account-only"];
+    }),
+    ["two"],
+  );
+  await assert.rejects(
+    importGuestFavorites(ids, async () => {
+      throw new Error("offline");
+    }),
+  );
+  assert.deepEqual(ids, ["one", "one", "two"]);
+});

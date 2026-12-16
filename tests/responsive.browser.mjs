@@ -13,6 +13,9 @@ const viewports = [
   [390, 844],
   [430, 932],
   [768, 1024],
+  [820, 1024],
+  [1023, 768],
+  [1199, 900],
   [1024, 768],
   [1280, 900],
   [1440, 900],
@@ -49,6 +52,12 @@ async function overflow(page) {
 }
 
 async function screenshot(page, name) {
+  if (await page.locator("#business").count()) {
+    await page.locator("#business").scrollIntoViewIfNeeded();
+    await page.locator("#business img").first().waitFor();
+    await page.locator("#how-it-works").scrollIntoViewIfNeeded();
+    await page.locator("#how-it-works img:visible").first().waitFor();
+  }
   // Scroll through lazy illustrations before the full-page capture.
   for (const image of await page.locator("main img").all()) {
     const inViewHorizontally = await image.evaluate((img) => {
@@ -108,7 +117,11 @@ test(
             );
             await currentNav(page, "/");
             const cards = page.locator(".offer-section .offer-card");
-            assert.equal(await cards.count(), 6);
+            assert.equal(await cards.count(), 3);
+            assert.equal(
+              await page.locator(".offer-section .offer-card:visible").count(),
+              width >= 768 && width < 1024 ? 2 : 3,
+            );
             const favoriteTarget = await cards
               .first()
               .locator(".offer-favorite")

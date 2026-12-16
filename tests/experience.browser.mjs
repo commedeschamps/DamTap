@@ -139,3 +139,27 @@ test("rapid category changes cancel the old response and back restores the selec
     y,
   );
 });
+
+test("guest heart remains distinct when printed without backgrounds and after reload", async (t) => {
+  const browser = await chromium.launch({
+    channel: process.env.DAMTAP_BROWSER_CHANNEL,
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  await page.goto(origin + "/offers", { waitUntil: "networkidle" });
+  const heart = page.locator(".offer-favorite").first();
+  await heart.click();
+  await page.reload({ waitUntil: "networkidle" });
+  assert.equal(await heart.getAttribute("aria-pressed"), "true");
+  for (const media of ["screen", "print"]) {
+    await page.emulateMedia({ media });
+    const [fill, stroke, background] = await heart.evaluate((el) => {
+      const icon = getComputedStyle(el.querySelector("svg"));
+      return [icon.fill, icon.stroke, getComputedStyle(el).backgroundColor];
+    });
+    assert.equal(fill, stroke);
+    assert.notEqual(fill, "none");
+    assert.notEqual(fill, background);
+    assert.notEqual(fill, "rgb(255, 255, 255)");
+  }
+});
