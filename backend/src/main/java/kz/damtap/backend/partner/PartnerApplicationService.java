@@ -5,6 +5,8 @@ import static kz.damtap.backend.shared.BusinessErrors.*;
 import java.time.Clock;
 import java.util.*;
 import kz.damtap.backend.partner.PartnerModels.*;
+import kz.damtap.backend.restaurant.RestaurantModels.RestaurantView;
+import kz.damtap.backend.restaurant.RestaurantService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,10 +16,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class PartnerApplicationService {
   private final PartnerApplicationRepository partners;
   private final Clock clock;
+  private final RestaurantService restaurants;
 
-  public PartnerApplicationService(PartnerApplicationRepository partners, Clock clock) {
+  PartnerApplicationService(
+      PartnerApplicationRepository partners, Clock clock, RestaurantService restaurants) {
     this.partners = partners;
     this.clock = clock;
+    this.restaurants = restaurants;
   }
 
   @Transactional
@@ -41,6 +46,17 @@ public class PartnerApplicationService {
     PartnerApplication application =
         partners.saveAndFlush(new PartnerApplication(input, clock.instant(), applicantId));
     return new PartnerReceipt(application.id().toString(), application.createdAt());
+  }
+
+  @Transactional
+  public RestaurantView approve(UUID applicationId) {
+    var application =
+        partners
+            .lockById(applicationId)
+            .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Заявка не найдена."));
+    if (application.applicantId() == null)
+      throw error(HttpStatus.CONFLICT, "Нужна заявка подтверждённого аккаунта.");
+    return restaurants.approve(application.id(), application.venue(), application.applicantId());
   }
 
   public List<PartnerView> partnerApplications() {

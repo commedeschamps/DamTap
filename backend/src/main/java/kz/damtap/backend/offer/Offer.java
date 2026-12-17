@@ -4,7 +4,11 @@ import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import kz.damtap.backend.offer.OfferModels.OfferInput;
+import kz.damtap.backend.pricing.PricingMode;
+import kz.damtap.backend.shared.BusinessErrors;
+import org.springframework.http.HttpStatus;
 
 @Entity
 @Table(name = "offers")
@@ -32,6 +36,23 @@ public class Offer {
   private String image;
 
   private double distanceKm;
+  private UUID restaurantId;
+  private UUID locationId;
+
+  @Enumerated(EnumType.STRING)
+  @Column(length = 12)
+  private PublicationState publicationState;
+
+  @Enumerated(EnumType.STRING)
+  @Column(length = 10)
+  private PricingMode pricingMode;
+
+  enum PublicationState {
+    DRAFT,
+    PUBLISHED,
+    WITHDRAWN
+  }
+
   private Double latitude;
   private Double longitude;
   private int price;
@@ -65,18 +86,13 @@ public class Offer {
   protected Offer() {}
 
   public Offer(String id, OfferInput input, Instant now) {
-    int effectiveMinimum = input.minimumPrice() == null ? input.price() : input.minimumPrice();
-    if (input.price() < 1
-        || input.oldPrice() < input.price()
-        || effectiveMinimum < 1
-        || effectiveMinimum > input.price()
-        || input.price() > 1_000_000
-        || input.oldPrice() > 1_000_000
-        || input.quantityLeft() < 0
-        || input.quantityLeft() > 10000
-        || !input.pickupStartsAt().isBefore(input.endsAt()))
-      throw new IllegalArgumentException("Invalid offer price, inventory or pickup window");
     this.id = id;
+    createdAt = now;
+    apply(input);
+  }
+
+  private void apply(OfferInput input) {
+    int effectiveMinimum = input.validatedMinimumPrice();
     title = input.title().strip();
     venue = input.venue().strip();
     category = input.category();
@@ -95,8 +111,93 @@ public class Offer {
     pickupStartsAt = input.pickupStartsAt();
     pickupInstructions = input.pickupInstructions().strip();
     quantityLeft = input.quantityLeft();
-    allergens = new ArrayList<>(input.allergens());
-    createdAt = now;
+    allergens.clear();
+    allergens.addAll(input.allergens());
+  }
+
+  static Offer draft(
+      String id, UUID restaurant, UUID location, OfferInput input, PricingMode mode, Instant now) {
+    var offer = new Offer(id, input, now);
+    offer.restaurantId = restaurant;
+    offer.publicationState = PublicationState.DRAFT;
+    offer.locationId = location;
+    offer.pricingMode = mode;
+    return offer;
+  }
+
+  void editDraft(UUID location, OfferInput input, PricingMode mode) {
+    requireState(PublicationState.DRAFT);
+    apply(input);
+    locationId = location;
+    pricingMode = mode;
+  }
+
+  UUID locationId() {
+    return locationId;
+  }
+
+  public UUID restaurantId() {
+    return restaurantId;
+  }
+
+  boolean publiclyVisible() {
+    return publicationState == null || publicationState == PublicationState.PUBLISHED;
+  }
+
+  String lifecycle(Instant now) {
+    if (publicationState == PublicationState.DRAFT
+        || publicationState == PublicationState.WITHDRAWN) return publicationState.name();
+    if (!endsAt.isAfter(now)) return "EXPIRED";
+    return quantityLeft == 0 ? "SOLD_OUT" : "PUBLISHED";
+  }
+
+  void publish(Instant now) {
+    requireState(PublicationState.DRAFT);
+    if (!endsAt.isAfter(now) || quantityLeft == 0)
+      throw BusinessErrors.error(HttpStatus.CONFLICT, "Нужны остаток и будущий срок выдачи.");
+    publicationState = PublicationState.PUBLISHED;
+  }
+
+  void refreshLocation(String name, String area, String pickupAddress, Double lat, Double lng) {
+    venue = name;
+    district = area;
+    address = pickupAddress;
+    latitude = lat;
+    longitude = lng;
+  }
+
+  void changeMode(PricingMode mode) {
+    pricingMode = mode;
+  }
+
+  void withdraw(Instant now) {
+    requireActivePublication(now);
+    publicationState = PublicationState.WITHDRAWN;
+  }
+
+  void adjustStock(int adjustment, Instant now) {
+    requireActivePublication(now);
+    int available = quantityLeft + adjustment;
+    int capacity = initialQuantity + adjustment;
+    if (available < 0 || capacity > 10000)
+      throw BusinessErrors.error(HttpStatus.CONFLICT, "Остаток выходит за допустимые границы.");
+    quantityLeft = available;
+    initialQuantity = capacity;
+  }
+
+  void requireActivePublication(Instant now) {
+    requireState(PublicationState.PUBLISHED);
+    if (!endsAt.isAfter(now))
+      throw BusinessErrors.error(HttpStatus.CONFLICT, "Срок предложения уже истёк.");
+  }
+
+  private void requireState(PublicationState expected) {
+    if (publicationState != expected)
+      throw BusinessErrors.error(HttpStatus.CONFLICT, "Действие недоступно в текущем статусе.");
+  }
+
+  int maximumFloor() {
+    return initialMarketplacePrice == null ? oldPrice : initialMarketplacePrice;
   }
 
   public String id() {
@@ -168,13 +269,7 @@ public class Offer {
   }
 
   public void updatePricing(int newPrice, int newMinimumPrice) {
-    if (newPrice < 1
-        || newPrice > 1_000_000
-        || newPrice > oldPrice
-        || newMinimumPrice < 1
-        || newMinimumPrice > newPrice) {
-      throw new IllegalArgumentException("Invalid offer pricing bounds");
-    }
+    OfferModels.requirePriceRange(newPrice, newMinimumPrice, oldPrice);
     this.price = newPrice;
     this.minimumPrice = newMinimumPrice;
   }
@@ -189,6 +284,8 @@ public class Offer {
 
   public void requireAvailable(int quantity, Instant now) {
     if (quantity < 1) throw new IllegalArgumentException("Quantity must be positive");
+    if (!publiclyVisible())
+      throw BusinessErrors.error(HttpStatus.NOT_FOUND, "Предложение не найдено.");
     if (!endsAt.isAfter(now))
       throw kz.damtap.backend.shared.BusinessErrors.error(
           org.springframework.http.HttpStatus.CONFLICT, "Срок предложения уже истёк.");
@@ -223,6 +320,7 @@ public class Offer {
         initialQuantity == null
             ? java.util.OptionalInt.empty()
             : java.util.OptionalInt.of(initialQuantity),
-        quantityLeft);
+        quantityLeft,
+        pricingMode);
   }
 }

@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class PricingService {
   private final PricingStrategy strategy;
+  private final PricingStrategy staticPricing = new StaticPricingStrategy();
   private final Clock clock;
 
   public PricingService(PricingStrategy strategy, Clock clock) {
@@ -39,8 +40,16 @@ public class PricingService {
     return strategy.name();
   }
 
+  public String strategyName(PricingContext context) {
+    return strategyFor(context).name();
+  }
+
+  private PricingStrategy strategyFor(PricingContext context) {
+    return context.mode() == PricingMode.STATIC ? staticPricing : strategy;
+  }
+
   private int validatedUnitPrice(PricingContext context, Instant now) {
-    int price = strategy.unitPrice(context, now);
+    int price = strategyFor(context).unitPrice(context, now);
     if (price < context.minimumPrice() || price > context.retailPrice() || price > 1_000_000)
       throw new IllegalStateException("Pricing strategy violated price constraints");
     return price;

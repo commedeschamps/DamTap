@@ -1,0 +1,95 @@
+package kz.damtap.backend.offer;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.util.UUID;
+import kz.damtap.backend.offer.OfferModels.OfferPriceHistoryView;
+import kz.damtap.backend.offer.PartnerOfferModels.*;
+import kz.damtap.backend.shared.PageResponse;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@Validated
+@RequestMapping("/api/partner/restaurants/{restaurant}/offers")
+@io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "customerBearer")
+class PartnerOfferController {
+  private final PartnerOfferService service;
+
+  PartnerOfferController(PartnerOfferService service) {
+    this.service = service;
+  }
+
+  @GetMapping
+  PageResponse<ManagedOffer> list(
+      @PathVariable UUID restaurant,
+      @AuthenticationPrincipal Jwt jwt,
+      @RequestParam(defaultValue = "0") @Min(0) @Max(100000) int page,
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    return service.list(restaurant, jwt.getSubject(), page, size);
+  }
+
+  @PostMapping
+  ResponseEntity<ManagedOffer> create(
+      @PathVariable UUID restaurant,
+      @AuthenticationPrincipal Jwt jwt,
+      @Valid @RequestBody DraftInput input) {
+    return ResponseEntity.status(201).body(service.create(restaurant, jwt.getSubject(), input));
+  }
+
+  @PutMapping("/{id}")
+  ManagedOffer edit(
+      @PathVariable UUID restaurant,
+      @PathVariable @Size(max = 36) String id,
+      @AuthenticationPrincipal Jwt jwt,
+      @Valid @RequestBody DraftInput input) {
+    return service.edit(restaurant, jwt.getSubject(), id, input);
+  }
+
+  @PostMapping("/{id}/publish")
+  ManagedOffer publish(
+      @PathVariable UUID restaurant,
+      @PathVariable @Size(max = 36) String id,
+      @AuthenticationPrincipal Jwt jwt) {
+    return service.publish(restaurant, jwt.getSubject(), id);
+  }
+
+  @PostMapping("/{id}/withdraw")
+  ManagedOffer withdraw(
+      @PathVariable UUID restaurant,
+      @PathVariable @Size(max = 36) String id,
+      @AuthenticationPrincipal Jwt jwt) {
+    return service.withdraw(restaurant, jwt.getSubject(), id);
+  }
+
+  @PostMapping("/{id}/stock")
+  ManagedOffer stock(
+      @PathVariable UUID restaurant,
+      @PathVariable @Size(max = 36) String id,
+      @AuthenticationPrincipal Jwt jwt,
+      @Valid @RequestBody StockInput input) {
+    return service.stock(restaurant, jwt.getSubject(), id, input);
+  }
+
+  @PostMapping("/{id}/pricing")
+  ManagedOffer pricing(
+      @PathVariable UUID restaurant,
+      @PathVariable @Size(max = 36) String id,
+      @AuthenticationPrincipal Jwt jwt,
+      @Valid @RequestBody ManagedPriceInput input) {
+    return service.price(restaurant, jwt.getSubject(), id, input);
+  }
+
+  @GetMapping("/{id}/price-history")
+  PageResponse<OfferPriceHistoryView> history(
+      @PathVariable UUID restaurant,
+      @PathVariable @Size(max = 36) String id,
+      @AuthenticationPrincipal Jwt jwt,
+      @RequestParam(defaultValue = "0") @Min(0) @Max(100000) int page,
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    return service.history(restaurant, jwt.getSubject(), id, page, size);
+  }
+}

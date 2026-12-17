@@ -22,7 +22,11 @@ import org.springframework.web.server.ResponseStatusException;
 public class ApiExceptionHandler {
   @ExceptionHandler(ResponseStatusException.class)
   ProblemDetail business(ResponseStatusException exception) {
-    return ApiProblems.of(exception.getStatusCode(), exception.getReason());
+    var problem = ApiProblems.of(exception.getStatusCode(), exception.getReason());
+    var body = exception.getBody();
+    problem.setType(body.getType());
+    if (body.getProperties() != null) body.getProperties().forEach(problem::setProperty);
+    return problem;
   }
 
   @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -55,6 +59,14 @@ public class ApiExceptionHandler {
   @ExceptionHandler({PessimisticLockingFailureException.class, QueryTimeoutException.class})
   ProblemDetail locked(Exception exception) {
     return ApiProblems.of(HttpStatus.CONFLICT, "Предложение сейчас бронируют. Повторите запрос.");
+  }
+
+  @ExceptionHandler({
+    org.springframework.transaction.CannotCreateTransactionException.class,
+    org.springframework.dao.DataAccessResourceFailureException.class
+  })
+  ProblemDetail serviceUnavailable(Exception exception) {
+    return ApiProblems.of(HttpStatus.SERVICE_UNAVAILABLE, "Хранилище временно недоступно.");
   }
 
   @ExceptionHandler(Exception.class)

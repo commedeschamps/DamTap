@@ -43,6 +43,9 @@ class OfferCatalogue {
     var candidates = extra.withoutPrice().withoutLocation();
     criteria.where(
         cb.and(filters(cb, offer, query, "all", candidates)),
+        cb.or(
+            cb.isNull(offer.get("pricingMode")),
+            cb.equal(offer.get("pricingMode"), kz.damtap.backend.pricing.PricingMode.DYNAMIC)),
         cb.lessThan(offer.<Integer>get("minimumPrice"), offer.get("price")),
         cb.lessThan(offer.get("pickupStartsAt"), snapshot.instant()));
     var prices = new HashMap<String, Integer>();
@@ -191,6 +194,9 @@ class OfferCatalogue {
             offer.get("address"));
     text = cb.concat(text, " Астана");
     return new Predicate[] {
+      cb.or(
+          cb.isNull(offer.get("publicationState")),
+          cb.equal(offer.get("publicationState"), Offer.PublicationState.PUBLISHED)),
       extra.includeUnavailable() ? cb.conjunction() : cb.greaterThan(offer.get("quantityLeft"), 0),
       extra.includeUnavailable()
           ? cb.conjunction()

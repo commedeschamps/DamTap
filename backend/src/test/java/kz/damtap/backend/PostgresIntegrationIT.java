@@ -1,9 +1,13 @@
 package kz.damtap.backend;
 
 import static org.assertj.core.api.Assertions.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import kz.damtap.backend.offer.*;
 import kz.damtap.backend.reservation.*;
 import org.junit.jupiter.api.Test;
@@ -109,6 +113,11 @@ class PostgresIntegrationIT extends ApiIntegrationTest {
               + schema
               + ".offers(id,title,venue,category,district,address,image,distance_km,price,old_price,ends_at,pickup_starts_at,pickup_instructions,quantity_left,created_at) "
               + "values ('legacy','Title','Venue','ready','District','Address','/images/test.webp',1,750,1500,now()+interval '1 hour',now(),'Pickup',3,now())");
+      jdbc.execute(
+          "insert into "
+              + schema
+              + ".reservations(id,offer_id,quantity,unit_price,created_at)"
+              + " values (gen_random_uuid(),'legacy',1,750,now())");
       var upgraded =
           org.flywaydb.core.Flyway.configure()
               .dataSource(dataSource)
@@ -116,8 +125,20 @@ class PostgresIntegrationIT extends ApiIntegrationTest {
               .defaultSchema(schema)
               .locations("classpath:db/migration/postgresql")
               .load();
-      assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(4);
+      assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(7);
       upgraded.validate();
+      assertThat(
+              jdbc.queryForObject(
+                  "select idempotency_key from " + schema + ".reservations", String.class))
+          .isNull();
+      assertThat(
+              jdbc.queryForObject(
+                  "select expected_unit_price from " + schema + ".reservations", Integer.class))
+          .isNull();
+      assertThat(
+              jdbc.queryForObject(
+                  "select unit_price from " + schema + ".reservations", Integer.class))
+          .isEqualTo(750);
       assertThat(
               jdbc.queryForObject(
                   "select latitude from " + schema + ".offers where id='legacy'", Double.class))
@@ -173,6 +194,107 @@ class PostgresIntegrationIT extends ApiIntegrationTest {
     } finally {
       pool.shutdownNow();
     }
+  }
+
+  @Test
+  void concurrentDeliveryOfTheSameKeyReturnsOneReservation() throws Exception {
+    String offer = createOffer("Осталась одна порция", "ready", 750, 1);
+    var pool = Executors.newFixedThreadPool(2);
+    var start = new CountDownLatch(1);
+    try {
+      java.util.concurrent.Callable<String> request =
+          () -> {
+            assertThat(start.await(5, TimeUnit.SECONDS)).isTrue();
+            return reserve(offer, 1, 750, "same-request", "same-customer")
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getHeader("Location");
+          };
+      var first = pool.submit(request);
+      var second = pool.submit(request);
+      start.countDown();
+      assertThat(first.get(15, TimeUnit.SECONDS))
+          .isNotBlank()
+          .isEqualTo(second.get(15, TimeUnit.SECONDS));
+      assertThat(reservations.count()).isEqualTo(1);
+      assertThat(offers.findById(offer).orElseThrow().quantityLeft()).isZero();
+    } finally {
+      pool.shutdownNow();
+      assertThat(pool.awaitTermination(10, TimeUnit.SECONDS)).isTrue();
+    }
+  }
+
+  @Test
+  void conflictAcrossDifferentOfferLocksRollsBackTheLosingWrite() throws Exception {
+    seed();
+    String secondOffer = createOffer("Вторая витрина", "ready", 750, 3);
+    var inserted = new CountDownLatch(1);
+    var commit = new CountDownLatch(1);
+    var pool = Executors.newFixedThreadPool(2);
+    try {
+      var winner =
+          pool.submit(
+              () ->
+                  new TransactionTemplate(transactionManager)
+                      .executeWithoutResult(
+                          status -> {
+                            jdbc.update(
+                                """
+                insert into reservations
+                    (id, offer_id, customer_id, quantity, unit_price, created_at, idempotency_key)
+                values (gen_random_uuid(), 'pg-test', 'buyer', 1, 750, now(), 'contested-key')
+                """);
+                            jdbc.update("update offers set quantity_left = 2 where id = 'pg-test'");
+                            inserted.countDown();
+                            awaitCommit(commit);
+                          }));
+      assertThat(inserted.await(5, TimeUnit.SECONDS)).isTrue();
+
+      var loser = pool.submit(() -> reserve(secondOffer, 1, null, "contested-key", "buyer"));
+      assertThat(awaitReservationInsert()).isTrue();
+      commit.countDown();
+      winner.get(10, TimeUnit.SECONDS);
+      loser
+          .get(10, TimeUnit.SECONDS)
+          .andExpect(status().isConflict())
+          .andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"));
+      assertThat(reservations.count()).isEqualTo(1);
+      assertThat(offers.findById(secondOffer).orElseThrow().quantityLeft()).isEqualTo(3);
+    } finally {
+      commit.countDown();
+      pool.shutdownNow();
+      assertThat(pool.awaitTermination(10, TimeUnit.SECONDS)).isTrue();
+    }
+  }
+
+  private void awaitCommit(CountDownLatch commit) {
+    try {
+      assertThat(commit.await(10, TimeUnit.SECONDS)).isTrue();
+    } catch (InterruptedException interrupted) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException(
+          "Interrupted while holding the fixture transaction", interrupted);
+    }
+  }
+
+  private boolean awaitReservationInsert() throws InterruptedException {
+    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(4);
+    do {
+      Boolean waiting =
+          jdbc.queryForObject(
+              """
+          select exists (
+             select 1 from pg_stat_activity
+             where datname = current_database() and wait_event_type = 'Lock'
+                 and wait_event = 'transactionid' and query like 'insert into reservations%'
+          )
+          """,
+              Boolean.class);
+      if (Boolean.TRUE.equals(waiting)) return true;
+      Thread.sleep(25);
+    } while (System.nanoTime() < deadline);
+    return false;
   }
 
   @Test

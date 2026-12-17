@@ -12,7 +12,29 @@ public record PricingContext(
     Instant pickupStartsAt,
     Instant endsAt,
     OptionalInt initialInventory,
-    int remainingInventory) {
+    int remainingInventory,
+    PricingMode mode) {
+  public PricingContext(
+      int retailPrice,
+      OptionalInt initialMarketplacePrice,
+      int currentPrice,
+      int minimumPrice,
+      Instant pickupStartsAt,
+      Instant endsAt,
+      OptionalInt initialInventory,
+      int remainingInventory) {
+    this(
+        retailPrice,
+        initialMarketplacePrice,
+        currentPrice,
+        minimumPrice,
+        pickupStartsAt,
+        endsAt,
+        initialInventory,
+        remainingInventory,
+        null);
+  }
+
   public PricingContext {
     if (currentPrice < 1
         || currentPrice > 1_000_000

@@ -24,12 +24,12 @@ final class EngineeringArchitectureRules {
   static final ArchRule BUSINESS_HAS_NO_SECURITY_IMPLEMENTATION =
       noClasses()
           .that()
-          .resideInAnyPackage("..offer..", "..reservation..", "..partner..")
+          .resideInAnyPackage("..offer..", "..reservation..", "..partner..", "..restaurant..")
           .and()
           .areNotAnnotatedWith(org.springframework.web.bind.annotation.RestController.class)
           .should()
           .dependOnClassesThat()
-          .resideInAPackage("..security..");
+          .resideInAnyPackage("kz.damtap.backend.security..", "org.springframework.security..");
   static final ArchRule PRICING_HAS_NO_WEB_DEPENDENCIES =
       noClasses()
           .that()

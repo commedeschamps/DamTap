@@ -2,6 +2,9 @@ package kz.damtap.backend.security;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.Arrays;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -11,8 +14,23 @@ import org.springframework.web.server.ResponseStatusException;
 public class AdminAccess {
   private final String key;
 
-  AdminAccess(@Value("${app.admin-key:}") String key) {
+  private final Set<String> oidcSubjects;
+
+  AdminAccess(
+      @Value("${app.admin-key:}") String key,
+      @Value("${app.admin-oidc-subjects:}") String oidcSubjects) {
     this.key = key;
+    this.oidcSubjects =
+        Arrays.stream(oidcSubjects.split(","))
+            .map(String::strip)
+            .filter(subject -> !subject.isEmpty())
+            .collect(Collectors.toUnmodifiableSet());
+  }
+
+  public void requireSubject(String subject) {
+    if (!oidcSubjects.contains(subject)) {
+      throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Требуются права администратора.");
+    }
   }
 
   public void require(String supplied) {

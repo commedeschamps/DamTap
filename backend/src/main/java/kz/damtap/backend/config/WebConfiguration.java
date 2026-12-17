@@ -12,8 +12,8 @@ class WebConfiguration {
   CorsConfigurationSource corsConfigurationSource(CorsProperties properties) {
     var cors = new CorsConfiguration();
     cors.setAllowedOrigins(properties.allowedOrigins());
-    cors.setAllowedMethods(List.of("GET", "POST", "OPTIONS"));
-    cors.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+    cors.setAllowedMethods(List.of("GET", "POST", "PUT", "OPTIONS"));
+    cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "Idempotency-Key"));
     cors.setExposedHeaders(List.of("Location", "X-Request-ID"));
     cors.setAllowCredentials(false);
     var source = new UrlBasedCorsConfigurationSource();

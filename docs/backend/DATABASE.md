@@ -6,9 +6,13 @@ V1 creates offers, ordered allergens, reservations and partner applications. Che
 
 Indexes cover available expiry/category/price, reservation customer quota aggregates, application chronology and normalized email lookup. SQL substring search remains a scan; no unmeasured throughput or latency gain is claimed. Hikari has 10 connections by default, 5s acquisition timeout; PostgreSQL sessions limit lock wait to 5s and statements to 15s. Read committed plus a pessimistic write lock on the offer serializes stock and per-customer quota. No competing optimistic version strategy is used.
 
+V6 adds an index for owner-scoped, newest-first reservation history and a unique constraint on customer and idempotency key. Legacy rows keep null keys and expected prices. A confirmed price, when provided, must match the server's price snapshot. A losing concurrent insert rolls back stock changes before the application reads the winning reservation in a new transaction.
+
 ## Fresh database
 
 Provide DB_URL (`jdbc:postgresql://host:5432/database`), DB_USER and DB_PASSWORD, then run with `--spring.profiles.active=postgres`. Use `prod` for deployment (includes postgres and requires trusted OIDC configuration). Flyway creates a fresh schema, then Hibernate validates it. Production does not seed demo data. Do not combine postgres with dev/test. Keep credentials out of committed files, commands shared with others, logs and tickets.
+
+Use a Unicode-aware locale for Cyrillic case-insensitive search. PostgreSQL 17 can initialize a new cluster with the built-in `C.UTF-8` locale. [PostgreSQL locale support](https://www.postgresql.org/docs/17/locale.html).
 
 ## Existing data and rollback
 
@@ -22,6 +26,11 @@ Migrations are forward-only. Never edit an applied migration or use repair to hi
 
 ```mermaid
 erDiagram
+  PARTNER_APPLICATIONS ||--o| RESTAURANTS : approves
+  RESTAURANTS ||--o{ RESTAURANT_MEMBERS : grants
+  RESTAURANTS ||--o{ RESTAURANT_LOCATIONS : has
+  RESTAURANT_LOCATIONS ||--o{ LOCATION_HOURS : defines
+  RESTAURANT_LOCATIONS |o--o{ OFFERS : hosts
   OFFERS ||--o{ OFFER_ALLERGENS : contains
   OFFERS ||--o{ RESERVATIONS : reserves
   OFFERS {
@@ -44,6 +53,12 @@ erDiagram
   }
 ```
 
-Identity is external. Venue is currently display text, not a restaurant entity. Partner onboarding applications do not grant ownership or permissions.
+Identity is external. Approved applications grant the applicant ownership of a restaurant. Managed offers reference the restaurant and pickup location. Legacy offers retain their display-only venue.
 
 V2 adds nullable initial marketplace price, minimum price and initial inventory. New offers record real initial values; their minimum equals their static initial price until a validated floor-setting workflow exists. Existing rows are not backfilled with invented history. For legacy rows, pricing uses the current price as a conservative floor and leaves initial price/inventory unknown. Price snapshots on reservations never change. A later pricing update must hold the same offer row lock and update current price/floor consistently with DB constraints.
+
+### Restaurant rollout
+
+V7 adds restaurants, memberships and locations, and links managed offers to a tenant and pickup location. Existing offers have null tenant and publication state and stay on their existing lifecycle. Approval uses the recorded applicant subject; legacy applications without one require a fresh verified application or a separately reviewed recovery process. V8 adds code digests and explicit no-show timestamps. Existing reservation status values remain valid under both migrations.
+
+Apply V7 and V8 additively before enabling partner writes. Finish rolling out readers and customer clients before allowing managed offers or new reservation states. A prior binary knows only the original statuses and cannot safely operate on managed bookings. Before rollback, stop partner writes and verify the previous binary's data compatibility. After managed writes begin, prefer roll-forward; restore only with a rehearsed reconciliation plan. [Flyway versioned migrations](https://documentation.red-gate.com/flyway/flyway-concepts/migrations/versioned-migrations)

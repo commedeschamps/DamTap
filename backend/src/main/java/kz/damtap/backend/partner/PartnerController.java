@@ -1,9 +1,14 @@
 package kz.damtap.backend.partner;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import java.util.List;
+import java.util.UUID;
 import kz.damtap.backend.partner.PartnerModels.*;
+import kz.damtap.backend.restaurant.RestaurantModels.RestaurantView;
 import kz.damtap.backend.security.AdminAccess;
+import kz.damtap.backend.shared.PageResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -33,6 +38,32 @@ class PartnerController {
                 customer.getSubject(),
                 customer.getClaimAsString("email"),
                 Boolean.TRUE.equals(customer.getClaim("email_verified"))));
+  }
+
+  @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "adminKey")
+  @PostMapping("/admin/partner-applications/{id}/approve")
+  RestaurantView approve(
+      @PathVariable UUID id, @RequestHeader(value = "X-Admin-Key", required = false) String key) {
+    admin.require(key);
+    return service.approve(id);
+  }
+
+  @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "customerBearer")
+  @PostMapping("/administration/partner-applications/{id}/approve")
+  RestaurantView approveAsAdministrator(
+      @PathVariable UUID id, @AuthenticationPrincipal Jwt administrator) {
+    admin.requireSubject(administrator.getSubject());
+    return service.approve(id);
+  }
+
+  @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "customerBearer")
+  @GetMapping("/administration/partner-applications")
+  PageResponse<PartnerView> applicationsForAdministrator(
+      @AuthenticationPrincipal Jwt administrator,
+      @RequestParam(defaultValue = "0") @Min(0) @Max(100000) int page,
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    admin.requireSubject(administrator.getSubject());
+    return service.page(page, size);
   }
 
   @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "adminKey")

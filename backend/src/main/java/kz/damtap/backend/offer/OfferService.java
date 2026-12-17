@@ -41,7 +41,10 @@ public class OfferService {
     validateFilters(category, sort);
     var selection = catalogue.priced(query, CatalogueFilters.defaults(), pricing);
     return selection.search(query, category, sort, null).stream()
-        .map(offer -> OfferView.from(offer, selection.price(offer), pricing.strategyName()))
+        .map(
+            offer ->
+                OfferView.from(
+                    offer, selection.price(offer), pricing.strategyName(offer.pricingContext())))
         .toList();
   }
 
@@ -58,7 +61,10 @@ public class OfferService {
     for (var collection : List.of(recommended, deals)) {
       for (Offer item : collection) {
         unique.computeIfAbsent(
-            item.id(), id -> OfferView.from(item, selection.price(item), pricing.strategyName()));
+            item.id(),
+            id ->
+                OfferView.from(
+                    item, selection.price(item), pricing.strategyName(item.pricingContext())));
       }
     }
     var counts = categoryCounts(selection, "", filters);
@@ -90,7 +96,10 @@ public class OfferService {
             .map(
                 offer ->
                     OfferView.from(
-                        offer, selection.price(offer), pricing.strategyName(), extra.origin()))
+                        offer,
+                        selection.price(offer),
+                        pricing.strategyName(offer.pricingContext()),
+                        extra.origin()))
             .toList();
     var counts = categoryCounts(selection, query, extra);
     return new CataloguePage(
@@ -115,6 +124,7 @@ public class OfferService {
     return toView(
         offers
             .findById(id)
+            .filter(Offer::publiclyVisible)
             .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Предложение не найдено.")));
   }
 
@@ -139,6 +149,10 @@ public class OfferService {
         offers
             .findForReservation(id)
             .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Предложение не найдено."));
+    return updatePricing(offer, input);
+  }
+
+  OfferView updatePricing(Offer offer, OfferPriceUpdate input) {
     int previousPrice = offer.price();
     int previousMin = offer.effectiveMinimumPrice();
     int newPrice = input.price();
@@ -146,7 +160,7 @@ public class OfferService {
     if (newPrice > offer.oldPrice()) {
       throw error(HttpStatus.BAD_REQUEST, "Цена предложения не может быть выше старой цены.");
     }
-    if (newMin > newPrice) {
+    if (newMin > newPrice || newMin > offer.maximumFloor()) {
       throw error(HttpStatus.BAD_REQUEST, "Минимальная цена не может быть выше цены предложения.");
     }
     offer.updatePricing(newPrice, newMin);
@@ -157,7 +171,7 @@ public class OfferService {
             newPrice,
             previousMin,
             newMin,
-            pricing.strategyName(),
+            pricing.strategyName(offer.pricingContext()),
             input.reason().strip(),
             clock.instant()));
     return toView(offer);
@@ -172,9 +186,11 @@ public class OfferService {
         .toList();
   }
 
-  private OfferView toView(Offer offer) {
+  OfferView toView(Offer offer) {
     return OfferView.from(
-        offer, pricing.effectivePrice(offer.pricingContext()), pricing.strategyName());
+        offer,
+        pricing.effectivePrice(offer.pricingContext()),
+        pricing.strategyName(offer.pricingContext()));
   }
 
   // Requires the caller's write transaction; lock lives until its commit/rollback.

@@ -1,0 +1,47 @@
+package kz.damtap.backend.reservation;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.util.UUID;
+import kz.damtap.backend.reservation.ReservationModels.*;
+import kz.damtap.backend.shared.PageResponse;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@Validated
+@RequestMapping("/api/partner/restaurants/{restaurant}/reservations")
+@io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "customerBearer")
+class FulfillmentController {
+  private final FulfillmentService service;
+
+  FulfillmentController(FulfillmentService service) {
+    this.service = service;
+  }
+
+  @GetMapping
+  PageResponse<PartnerReservation> list(
+      @PathVariable UUID restaurant,
+      @AuthenticationPrincipal Jwt jwt,
+      @RequestParam(defaultValue = "0") @Min(0) @Max(100000) int page,
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    return service.list(restaurant, jwt.getSubject(), page, size);
+  }
+
+  @PostMapping("/{id}/pickup")
+  PartnerReservation pickup(
+      @PathVariable UUID restaurant,
+      @PathVariable UUID id,
+      @AuthenticationPrincipal Jwt jwt,
+      @Valid @RequestBody PickupInput input) {
+    return service.pickup(restaurant, jwt.getSubject(), id, input.code());
+  }
+
+  @PostMapping("/{id}/no-show")
+  PartnerReservation noShow(
+      @PathVariable UUID restaurant, @PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+    return service.noShow(restaurant, jwt.getSubject(), id);
+  }
+}
