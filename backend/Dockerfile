@@ -9,8 +9,8 @@ RUN ./mvnw -B -DskipTests package
 FROM eclipse-temurin:17-jre-jammy
 RUN apt-get update && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/* \
-    && groupadd --system damtap \
-    && useradd --system --gid damtap --create-home damtap
+    && groupadd --gid 10001 damtap \
+    && useradd --uid 10001 --gid 10001 --no-create-home --no-log-init --shell /usr/sbin/nologin damtap
 WORKDIR /app
 COPY --from=build --chown=damtap:damtap /workspace/target/damtap-backend-0.1.0.jar app.jar
 USER damtap

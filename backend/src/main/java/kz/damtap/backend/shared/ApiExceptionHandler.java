@@ -1,6 +1,7 @@
 package kz.damtap.backend.shared;
 
 import jakarta.validation.ConstraintViolationException;
+import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.core.Ordered;
@@ -20,6 +21,12 @@ import org.springframework.web.server.ResponseStatusException;
 @RestControllerAdvice
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class ApiExceptionHandler {
+  private final DependencyMetrics metrics;
+
+  ApiExceptionHandler(DependencyMetrics metrics) {
+    this.metrics = metrics;
+  }
+
   @ExceptionHandler(ResponseStatusException.class)
   ProblemDetail business(ResponseStatusException exception) {
     var problem = ApiProblems.of(exception.getStatusCode(), exception.getReason());
@@ -66,11 +73,17 @@ public class ApiExceptionHandler {
     org.springframework.dao.DataAccessResourceFailureException.class
   })
   ProblemDetail serviceUnavailable(Exception exception) {
+    return databaseUnavailable();
+  }
+
+  private ProblemDetail databaseUnavailable() {
+    metrics.databaseUnavailable();
     return ApiProblems.of(HttpStatus.SERVICE_UNAVAILABLE, "Хранилище временно недоступно.");
   }
 
   @ExceptionHandler(Exception.class)
   ProblemDetail unexpected(Exception exception) {
+    if (connectionFailure(exception)) return databaseUnavailable();
     if (exception instanceof org.springframework.web.ErrorResponse error) {
       var status = error.getStatusCode();
       return ApiProblems.of(
@@ -80,5 +93,25 @@ public class ApiExceptionHandler {
     org.slf4j.LoggerFactory.getLogger(ApiExceptionHandler.class)
         .error("Unhandled request failure: {}", exception.getClass().getName());
     return ApiProblems.of(HttpStatus.INTERNAL_SERVER_ERROR, "Внутренняя ошибка сервера.");
+  }
+
+  private static boolean connectionFailure(Throwable failure) {
+    for (int depth = 0; failure != null && depth < 12; depth++, failure = failure.getCause()) {
+      if (failure instanceof SQLException sql && connectionState(sql.getSQLState())) return true;
+      // After Hikari evicts a failed connection, rollback can replace the original exception.
+      if (failure instanceof org.hibernate.TransactionException
+          && failure.getCause() instanceof SQLException sql
+          && sql.getSQLState() == null
+          && "Connection is closed".equals(sql.getMessage())) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static boolean connectionState(String state) {
+    return state != null
+        && (state.startsWith("08")
+            || java.util.Set.of("57P01", "57P02", "57P03", "53300").contains(state));
   }
 }

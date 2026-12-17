@@ -55,6 +55,35 @@ class ProductionConfigurationTest {
   }
 
   @Test
+  void stagingRequiresVerifiedTlsAndSeparateMigrationRole() {
+    var settings =
+        environment()
+            .withProperty(
+                "spring.datasource.url", "jdbc:postgresql://localhost/test?sslmode=verify-full")
+            .withProperty("spring.flyway.url", "${spring.datasource.url}")
+            .withProperty("spring.flyway.user", "migration-user")
+            .withProperty("spring.flyway.password", "migration-placeholder");
+    assertThatCode(() -> new StagingConfiguration(settings)).doesNotThrowAnyException();
+    for (String query :
+        new String[] {
+          "sslmode=require",
+          "sslmode=verify-full&sslmode=disable",
+          "sslmode=verify-full&sslfactory=org.postgresql.ssl.NonValidatingFactory",
+          "sslmode=verify-full&sslhostnameverifier=dev.FakeVerifier",
+          "sslmode=verify-full&user=overridden"
+        }) {
+      settings.setProperty("spring.datasource.url", "jdbc:postgresql://localhost/test?" + query);
+      assertThatThrownBy(() -> new StagingConfiguration(settings))
+          .hasMessageContaining("sslmode=verify-full");
+    }
+    settings.setProperty(
+        "spring.datasource.url", "jdbc:postgresql://localhost/test?sslmode=verify-full");
+    settings.setProperty("spring.flyway.user", settings.getProperty("spring.datasource.username"));
+    assertThatThrownBy(() -> new StagingConfiguration(settings))
+        .hasMessageContaining("separate Flyway");
+  }
+
+  @Test
   void developmentCannotAccidentallyUpdatePostgres() {
     var env = new MockEnvironment().withProperty("spring.datasource.url", "jdbc:h2:mem:test");
     env.setActiveProfiles("dev");

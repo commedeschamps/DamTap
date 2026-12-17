@@ -37,8 +37,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @AutoConfigureMockMvc
 class PartnerMarketplaceTest {
   private static final Instant BEFORE = Instant.parse("2027-01-04T05:00:00Z");
-  private static final Instant START = Instant.parse("2027-01-04T06:00:00Z");
-  private static final Instant END = Instant.parse("2027-01-04T08:00:00Z");
+  static final Instant START = Instant.parse("2027-01-04T06:00:00Z");
+  static final Instant END = Instant.parse("2027-01-04T08:00:00Z");
   private static final String ROOT = "/api/partner/restaurants/";
   private static final String ADMIN = "marketplace-test-key";
 
@@ -254,7 +254,7 @@ class PartnerMarketplaceTest {
     action(a, id, "publish", "alice").andExpect(jsonPath("$.offer.address").value("New Street"));
   }
 
-  private Tenant tenant(String subject) throws Exception {
+  Tenant tenant(String subject) throws Exception {
     String email = subject + "@example.invalid";
     var applied =
         json(
@@ -307,7 +307,7 @@ class PartnerMarketplaceTest {
     return new Tenant(id, location.path("id").asText());
   }
 
-  private String draft(Tenant tenant, String actor) throws Exception {
+  String draft(Tenant tenant, String actor) throws Exception {
     return json(send(post(ROOT + tenant.id() + "/offers"), actor, offerInput(tenant.location()))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.status").value("DRAFT")))
@@ -316,8 +316,7 @@ class PartnerMarketplaceTest {
         .asText();
   }
 
-  private String publishAndBook(Tenant a, String offer, String actor, String buyer)
-      throws Exception {
+  String publishAndBook(Tenant a, String offer, String actor, String buyer) throws Exception {
     mvc.perform(get("/api/offers/" + offer)).andExpect(status().isNotFound());
     book(offer, buyer).andExpect(status().isNotFound());
     action(a, offer, "publish", actor)
@@ -332,7 +331,7 @@ class PartnerMarketplaceTest {
     return send(post(ROOT + tenant.id() + "/offers/" + offer + "/" + operation), subject, null);
   }
 
-  private ResultActions book(String offer, String subject) throws Exception {
+  ResultActions book(String offer, String subject) throws Exception {
     return send(
         post("/api/reservations").header("Idempotency-Key", "marketplace-workflow"),
         subject,
@@ -345,7 +344,7 @@ class PartnerMarketplaceTest {
         post(ROOT + tenant.id() + "/reservations/" + id + "/pickup"), staff, Map.of("code", code));
   }
 
-  private ResultActions issue(String id, String buyer) throws Exception {
+  ResultActions issue(String id, String buyer) throws Exception {
     return send(post("/api/reservations/" + id + "/pickup-code"), buyer, null);
   }
 
@@ -361,7 +360,7 @@ class PartnerMarketplaceTest {
     return mvc.perform(request);
   }
 
-  private JsonNode json(ResultActions response) throws Exception {
+  JsonNode json(ResultActions response) throws Exception {
     return mapper.readTree(response.andReturn().getResponse().getContentAsString());
   }
 
@@ -382,7 +381,7 @@ class PartnerMarketplaceTest {
         Map.entry("pricingMode", "STATIC"));
   }
 
-  private record Tenant(String id, String location) {}
+  record Tenant(String id, String location) {}
 
   @TestConfiguration
   static class TimeConfiguration {

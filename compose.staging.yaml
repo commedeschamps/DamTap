@@ -1,0 +1,49 @@
+# Standalone staging manifest. Use a hostname-verified external PostgreSQL server.
+services:
+  backend:
+    image: ${DAMTAP_BACKEND_IMAGE_REPOSITORY:?Set the image repository}@sha256:${DAMTAP_BACKEND_IMAGE_SHA256:?Set the image SHA-256 digest}
+    user: "10001:10001"
+    environment:
+      SPRING_PROFILES_ACTIVE: staging
+      SPRING_CONFIG_IMPORT: configtree:/run/secrets/config/
+      DB_URL: ${DB_URL:?Set a PostgreSQL JDBC URL with sslmode=verify-full}
+      DB_USER: ${DB_USER:?Set a dedicated runtime database user}
+      FLYWAY_DB_USER: ${FLYWAY_DB_USER:?Set a separate Flyway migration user}
+      CUSTOMER_JWT_ISSUER: ${CUSTOMER_JWT_ISSUER:?Set the HTTPS OIDC issuer}
+      CUSTOMER_JWT_AUDIENCE: ${CUSTOMER_JWT_AUDIENCE:?Set the staging API audience}
+      CUSTOMER_JWT_JWKS_URI: ${CUSTOMER_JWT_JWKS_URI:-}
+      ADMIN_OIDC_SUBJECTS: ${ADMIN_OIDC_SUBJECTS:-}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      DB_POOL_MIN: ${DB_POOL_MIN:-2}
+      PUBLIC_WRITE_LIMIT: ${PUBLIC_WRITE_LIMIT:-30}
+      GLOBAL_WRITE_LIMIT: ${GLOBAL_WRITE_LIMIT:-300}
+      PRICING_STRATEGY: ${PRICING_STRATEGY:-static}
+      PICKUP_CODE_CLEANUP_ENABLED: ${PICKUP_CODE_CLEANUP_ENABLED:-true}
+      PICKUP_CODE_CLEANUP_DELAY: ${PICKUP_CODE_CLEANUP_DELAY:-PT30S}
+    secrets:
+      - source: database-password
+        target: /run/secrets/config/DB_PASSWORD
+      - source: migration-password
+        target: /run/secrets/config/FLYWAY_DB_PASSWORD
+      - source: database-ca
+        target: /run/secrets/db-ca.pem
+    ports:
+      - "127.0.0.1:${STAGING_BACKEND_PORT:-8080}:8080"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 60s
+    restart: unless-stopped
+
+secrets:
+  database-password:
+    file: ${DAMTAP_DB_PASSWORD_FILE:?Set the staging database password file}
+  migration-password:
+    file: ${DAMTAP_FLYWAY_PASSWORD_FILE:?Set the migration password file}
+  database-ca:
+    file: ${DAMTAP_DB_CA_FILE:?Set the staging database CA file}

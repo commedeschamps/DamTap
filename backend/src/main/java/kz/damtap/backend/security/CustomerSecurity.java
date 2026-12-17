@@ -1,7 +1,9 @@
 package kz.damtap.backend.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.net.URI;
 import kz.damtap.backend.shared.ApiProblems;
+import kz.damtap.backend.shared.DependencyMetrics;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -23,15 +25,16 @@ public class CustomerSecurity {
       HttpSecurity http,
       ObjectProvider<JwtDecoder> providedDecoder,
       ObjectMapper mapper,
+      DependencyMetrics metrics,
       @Value("${app.customer-jwt-issuer:}") String issuer,
-      @Value("${app.customer-jwt-audience:}") String audience)
+      @Value("${app.customer-jwt-audience:}") String audience,
+      @Value("${app.customer-jwt-jwks-uri:}") String jwksUri)
       throws Exception {
     JwtDecoder decoder = providedDecoder.getIfAvailable();
     if (decoder == null && !issuer.isBlank() && !audience.isBlank()) {
-      if (!issuer.startsWith("https://")) {
-        throw new IllegalArgumentException("CUSTOMER_JWT_ISSUER must use HTTPS");
-      }
-      decoder = managedDecoder(issuer, audience);
+      requireHttps(issuer, "CUSTOMER_JWT_ISSUER");
+      if (!jwksUri.isBlank()) requireHttps(jwksUri, "CUSTOMER_JWT_JWKS_URI");
+      decoder = managedDecoder(issuer, audience, jwksUri);
     }
     boolean configured = decoder != null;
     JwtDecoder verifiedDecoder =
@@ -65,8 +68,10 @@ public class CustomerSecurity {
                     .jwt(jwt -> jwt.decoder(verifiedDecoder))
                     .authenticationEntryPoint(
                         (request, response, exception) -> {
-                          boolean unavailable =
-                              !configured || exception.getCause() instanceof IdentityUnavailable;
+                          boolean identityUnavailable =
+                              exception.getCause() instanceof IdentityUnavailable;
+                          if (identityUnavailable) metrics.identityUnavailable();
+                          boolean unavailable = !configured || identityUnavailable;
                           var status =
                               unavailable
                                   ? HttpStatus.SERVICE_UNAVAILABLE
@@ -85,17 +90,18 @@ public class CustomerSecurity {
     return http.build();
   }
 
-  private static JwtDecoder managedDecoder(String issuer, String audience) {
+  private static JwtDecoder managedDecoder(String issuer, String audience, String jwksUri) {
     JwtDecoder delegate =
         new SupplierJwtDecoder(
             () -> {
               var requestFactory = new SimpleClientHttpRequestFactory();
               requestFactory.setConnectTimeout(2000);
               requestFactory.setReadTimeout(3000);
-              var trusted =
-                  NimbusJwtDecoder.withIssuerLocation(issuer)
-                      .restOperations(new RestTemplate(requestFactory))
-                      .build();
+              var builder =
+                  jwksUri.isBlank()
+                      ? NimbusJwtDecoder.withIssuerLocation(issuer)
+                      : NimbusJwtDecoder.withJwkSetUri(jwksUri);
+              var trusted = builder.restOperations(new RestTemplate(requestFactory)).build();
               trusted.setJwtValidator(validators(issuer, audience));
               return trusted;
             });
@@ -109,6 +115,25 @@ public class CustomerSecurity {
         throw new IdentityUnavailable(unavailable);
       }
     };
+  }
+
+  private static void requireHttps(String value, String setting) {
+    URI uri = parseUri(value);
+    if (uri == null
+        || !"https".equals(uri.getScheme())
+        || uri.getHost() == null
+        || uri.getUserInfo() != null
+        || uri.getFragment() != null) {
+      throw new IllegalArgumentException(setting + " must be an HTTPS URL");
+    }
+  }
+
+  private static URI parseUri(String value) {
+    try {
+      return URI.create(value);
+    } catch (IllegalArgumentException invalid) {
+      return null;
+    }
   }
 
   private static final class IdentityUnavailable extends BadJwtException {

@@ -50,7 +50,7 @@ public class ReservationService {
   }
 
   private ReservationView reserveLocked(ReservationInput input, String customerId, String key) {
-    metrics.track();
+    metrics.track(ReservationMetrics.Operation.BOOK);
     requireCustomer(customerId);
     // The row lock protects stock, quota and the current price.
     Offer offer = offers.lockForReservation(input.offerId());
@@ -123,7 +123,7 @@ public class ReservationService {
 
   @Transactional
   public ReservationView cancel(UUID id, String customerId) {
-    metrics.track();
+    metrics.track(ReservationMetrics.Operation.CANCEL);
     requireCustomer(customerId);
     String offerId =
         reservations.findOwnedOfferId(id, customerId).orElseThrow(ReservationService::notFound);
