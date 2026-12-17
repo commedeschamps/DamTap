@@ -52,7 +52,7 @@ class WriteRateLimiterTest {
   void forwardedHeadersCannotResetThePeerQuota() throws Exception {
     var guard =
         new ApiRequestGuard(
-            new AdminAccess("key"),
+            new AdminAccess("key", ""),
             new WriteRateLimiter(new MutableClock()),
             new ObjectMapper(),
             new kz.damtap.backend.config.RequestLimits(2, 100, 120, 16384));

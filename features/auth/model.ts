@@ -1,28 +1,28 @@
 export const screens = {
   login: [
     "Вход в аккаунт",
-    "С возвращением! Войдите, чтобы продолжить.",
+    "Откройте профиль и историю бронирований.",
     "Войти",
   ],
   register: [
     "Создать аккаунт",
-    "Для регистрации нужны только имя, почта и пароль.",
+    "В аккаунте можно посмотреть историю бронирований.",
     "Создать аккаунт",
   ],
   "forgot-password": [
     "Забыли пароль?",
-    "Укажите почту, на которую зарегистрирован аккаунт.",
-    "Отправить ссылку",
+    "Восстановить пароль можно на странице сервиса входа.",
+    "Перейти к сервису входа",
   ],
   "reset-password": [
     "Новый пароль",
-    "Введите код из письма и новый пароль.",
-    "Сохранить пароль",
+    "Продолжите восстановление пароля в сервисе входа.",
+    "Перейти к сервису входа",
   ],
   "verify-email": [
     "Подтвердите почту",
-    "Введите код из письма DamTap.",
-    "Подтвердить почту",
+    "Следуйте инструкциям из письма сервиса входа.",
+    "Перейти к сервису входа",
   ],
 } as const;
 export type Mode = keyof typeof screens;
@@ -30,65 +30,27 @@ export function isMode(value: string): value is Mode {
   return Object.hasOwn(screens, value);
 }
 
-export type Field = "firstName" | "email" | "password" | "code";
-export const fields: Record<Mode, Field[]> = {
-  login: ["email", "password"],
-  register: ["firstName", "email", "password"],
-  "forgot-password": ["email"],
-  "reset-password": ["code", "password"],
-  "verify-email": ["code"],
-};
+export type EntryMode = "login" | "register";
 
-export function fieldValue(data: FormData, key: Field) {
-  const entry = data.get(key);
-  return typeof entry === "string" ? entry : "";
-}
-
-export function validate(mode: Mode, data: FormData) {
-  const errors: Partial<Record<Field, string>> = {};
-  for (const key of fields[mode]) {
-    const raw = fieldValue(data, key);
-    const value = key === "password" ? raw : raw.trim();
-    if (!value)
-      errors[key] = {
-        firstName: "Укажите имя.",
-        email: "Укажите почту.",
-        password: "Введите пароль.",
-        code: "Введите код из письма.",
-      }[key];
-    else if (key === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(value))
-      errors.email = "Проверьте адрес почты. Например, name@example.com.";
-  }
-  return errors;
-}
-
-export type Intent = {
-  action: "reserve";
-  offerId: string;
-  quantity: number;
-  price: number;
-  route: string;
-};
-
-export function review(
-  intent: Intent,
-  offer: { id: string; price: number; quantityLeft: number; endsAt: string },
-  now: number,
-) {
+export function returnPath(value: unknown): string {
   if (
-    !Number.isSafeInteger(intent.quantity) ||
-    intent.quantity < 1 ||
-    intent.quantity > 3 ||
-    !Number.isFinite(Date.parse(offer.endsAt)) ||
-    intent.offerId !== offer.id
-  )
-    return "Не удалось проверить предложение.";
-  if (Date.parse(offer.endsAt) <= now) return "Срок предложения истёк.";
-  if (offer.quantityLeft < intent.quantity)
-    return offer.quantityLeft === 0
-      ? "Все порции разобрали."
-      : "Недостаточно порций.";
-  return offer.price !== intent.price
-    ? "Цена изменилась. Проверьте новую сумму перед подтверждением."
-    : "Цена и остаток проверены.";
+    value === "/account/reservations" ||
+    (typeof value === "string" && /^\/offers\/[\w-]{1,36}$/.test(value))
+  ) {
+    return value;
+  }
+  return "/account";
+}
+
+export function authPath(mode: Mode, destination: unknown, error?: string) {
+  const returnTo = returnPath(destination);
+  const params = new URLSearchParams();
+  if (error) params.set("error", error);
+  if (returnTo !== "/account") {
+    params.set(
+      "next",
+      returnTo === "/account/reservations" ? "reservations" : returnTo,
+    );
+  }
+  return "/auth/" + mode + (params.size ? "?" + params.toString() : "");
 }

@@ -61,19 +61,41 @@
   <!-- Informational endpoint inventory, not a defect. Admin/verified-email checks have behavioral tests. -->
   <Match>
     <Class name="kz.damtap.backend.partner.PartnerController"/>
-    <Method name="~(apply|partnerApplications|page)"/>
+    <Method
+      name="~(apply|approve|approveAsAdministrator|applicationsForAdministrator|partnerApplications|page)"
+    />
     <Bug pattern="SPRING_ENDPOINT"/>
   </Match>
   <!-- Informational endpoint inventory. Signature/ownership/stock/price behavior is tested on HTTP and PostgreSQL. -->
   <Match>
     <Class name="kz.damtap.backend.reservation.ReservationController"/>
-    <Method name="~(reserve|reservation|list|cancel|markPickedUp)"/>
+    <Method
+      name="~(reserve|reservation|list|page|cancel|markPickedUp|pickupCode)"
+    />
     <Bug pattern="SPRING_ENDPOINT"/>
   </Match>
   <!-- Intentional public static compatibility health endpoint; detailed monitoring remains disabled. -->
   <Match>
     <Class name="kz.damtap.backend.shared.HealthController"/>
     <Method name="health"/>
+    <Bug pattern="SPRING_ENDPOINT"/>
+  </Match>
+  <!-- Endpoint inventory. Validated JWT, tenant checks, lifecycle and replay run in PostgresMarketplaceIT. -->
+  <Match>
+    <Class name="kz.damtap.backend.offer.PartnerOfferController"/>
+    <Method name="~(list|create|edit|publish|withdraw|stock|pricing|history)"/>
+    <Bug pattern="SPRING_ENDPOINT"/>
+  </Match>
+  <Match>
+    <Class name="kz.damtap.backend.restaurant.RestaurantController"/>
+    <Method
+      name="~(list|members|add|revoke|locations|createLocation|updateLocation)"
+    />
+    <Bug pattern="SPRING_ENDPOINT"/>
+  </Match>
+  <Match>
+    <Class name="kz.damtap.backend.reservation.FulfillmentController"/>
+    <Method name="~(list|pickup|noShow)"/>
     <Bug pattern="SPRING_ENDPOINT"/>
   </Match>
 </FindBugsFilter>

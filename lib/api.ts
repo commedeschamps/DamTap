@@ -1,7 +1,9 @@
 import { requestApi } from "../shared/api/client";
 
 export type Reservation = {
-  status?: "ACTIVE" | "PICKED_UP" | "CANCELLED";
+  status?: "ACTIVE" | "PICKED_UP" | "CANCELLED" | "EXPIRED" | "NO_SHOW";
+  requiresPickupCode?: boolean;
+  pickupInstructions?: string;
   id: string;
   offerId: string;
   title: string;
@@ -80,13 +82,22 @@ export function readReservation(payload: unknown): Reservation {
     status !== undefined &&
     status !== "ACTIVE" &&
     status !== "PICKED_UP" &&
-    status !== "CANCELLED"
+    status !== "CANCELLED" &&
+    status !== "EXPIRED" &&
+    status !== "NO_SHOW"
   )
     throw new Error(
       "Сервер вернул некорректные данные брони. Попробуйте позже.",
     );
   return {
     ...(status ? { status } : {}),
+    ...("requiresPickupCode" in payload && payload.requiresPickupCode === true
+      ? { requiresPickupCode: true }
+      : {}),
+    ...("pickupInstructions" in payload &&
+    typeof payload.pickupInstructions === "string"
+      ? { pickupInstructions: payload.pickupInstructions }
+      : {}),
     id: payload.id,
     offerId: payload.offerId,
     title: payload.title,

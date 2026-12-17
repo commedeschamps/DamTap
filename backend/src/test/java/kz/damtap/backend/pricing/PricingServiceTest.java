@@ -94,6 +94,16 @@ class PricingServiceTest {
   }
 
   @Test
+  void configuredStageIsDeterministicAndOrdered() {
+    var dynamic = new DynamicMarkdownPricingStrategy(500, 2000, 3000, 4000);
+    var active = context(now.plusSeconds(60), 3);
+    assertThat(dynamic.unitPrice(active, now)).isEqualTo(700);
+    assertThat(dynamic.unitPrice(active, now)).isEqualTo(dynamic.unitPrice(active, now));
+    assertThatThrownBy(() -> new DynamicMarkdownPricingStrategy(2000, 500, 3000, 4000))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
   void effectivePriceReflectsActiveQuoteRetainsStoredPriceWhenInactiveAndReportsStrategyName() {
     var dynamic = new DynamicMarkdownPricingStrategy();
     var service = new PricingService(dynamic, clock);

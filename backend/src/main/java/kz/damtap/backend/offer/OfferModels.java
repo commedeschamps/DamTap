@@ -3,9 +3,42 @@ package kz.damtap.backend.offer;
 import jakarta.validation.constraints.*;
 import java.time.Instant;
 import java.util.List;
+import kz.damtap.backend.offer.PartnerOfferModels.DraftInput;
+import kz.damtap.backend.restaurant.RestaurantModels.LocationView;
 
 public final class OfferModels {
   private OfferModels() {}
+
+  static void requirePriceRange(int price, int minimumPrice, int retailPrice) {
+    if (price < 1
+        || price > 1_000_000
+        || price > retailPrice
+        || minimumPrice < 1
+        || minimumPrice > price) {
+      throw new IllegalArgumentException("Invalid offer pricing bounds");
+    }
+  }
+
+  static OfferInput fromDraft(DraftInput input, LocationView location) {
+    return new OfferInput(
+        input.title(),
+        location.name(),
+        input.category(),
+        location.district(),
+        location.address(),
+        input.image(),
+        0.0,
+        input.price(),
+        input.oldPrice(),
+        input.endsAt(),
+        input.pickupStartsAt(),
+        input.pickupInstructions(),
+        input.quantity(),
+        input.allergens(),
+        input.minimumPrice(),
+        location.latitude(),
+        location.longitude());
+  }
 
   public record OfferInput(
       @NotBlank @Size(max = 160) String title,
@@ -33,6 +66,18 @@ public final class OfferModels {
           allergens == null
               ? null
               : java.util.Collections.unmodifiableList(new java.util.ArrayList<>(allergens));
+    }
+
+    int validatedMinimumPrice() {
+      int effectiveMinimum = minimumPrice == null ? price : minimumPrice;
+      requirePriceRange(price, effectiveMinimum, oldPrice);
+      if (oldPrice > 1_000_000
+          || quantityLeft < 0
+          || quantityLeft > 10_000
+          || !pickupStartsAt.isBefore(endsAt)) {
+        throw new IllegalArgumentException("Invalid offer price, inventory or pickup window");
+      }
+      return effectiveMinimum;
     }
 
     @com.fasterxml.jackson.annotation.JsonIgnore

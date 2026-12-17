@@ -3,61 +3,131 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { buttonClass, textLink } from "@/components/ui/actions";
-import { requestApi } from "@/shared/api/client";
-import { readReservation, type Reservation } from "@/lib/api";
+import { ApiError } from "@/shared/api/client";
 import ReservationItem from "./ReservationItem";
 import useSearchHistory from "@/components/useSearchHistory";
 import { useSession } from "./Session";
 import { failure } from "./api";
+import { reservationHistory } from "./reservation-api";
+import { authPath } from "./model";
+import { historyPageSize, lastHistoryPage } from "./reservation-input";
 
 function History() {
-  const [items, setItems] = useState<Reservation[]>();
-  const [error, setError] = useState(false);
+  const { expire } = useSession();
+  const [query, setQuery] = useState({ page: 0 });
+  const [result, setResult] = useState<{
+    query: typeof query;
+    page: Awaited<ReturnType<typeof reservationHistory>> | null;
+  }>();
+
+  const current = result?.query === query ? result : null;
+  const totalPages = Math.min(
+    Math.ceil((result?.page?.totalElements ?? 0) / historyPageSize),
+    lastHistoryPage + 1,
+  );
+  const reload = () => setQuery({ page: query.page });
+
   useEffect(() => {
     const controller = new AbortController();
-    void requestApi(
-      "/api/reservations",
-      (data) => {
-        if (!Array.isArray(data)) throw new Error();
-        return data.map(readReservation);
-      },
-      { signal: controller.signal },
-    )
-      .then(setItems)
-      .catch(() => {
-        if (!controller.signal.aborted) setError(true);
+    void reservationHistory(query.page, controller.signal)
+      .then((page) => {
+        if (!controller.signal.aborted) setResult({ query, page });
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        if (error instanceof ApiError && error.status === 401) expire();
+        else setResult({ query, page: null });
       });
     return () => controller.abort();
-  }, []);
-  if (error)
-    return (
-      <p role="alert">Не удалось загрузить бронирования. Обновите страницу.</p>
-    );
-  if (!items) return <p role="status">Загружаем бронирования…</p>;
-  return items.length ? (
-    <ul className="w-full max-w-2xl">
-      {items.map((item) => (
-        <ReservationItem
-          key={item.id}
-          item={item}
-        />
-      ))}
-    </ul>
-  ) : (
-    <p>У вас пока нет бронирований.</p>
+  }, [query, expire]);
+
+  return (
+    <section
+      aria-label="История бронирований"
+      aria-busy={!current}
+      className="grid w-full max-w-2xl gap-4"
+    >
+      {!current && <p role="status">Загружаем бронирования…</p>}
+      {current && !current.page && (
+        <div className="grid justify-items-start gap-2">
+          <p role="alert">Не удалось загрузить бронирования.</p>
+          <button
+            className={buttonClass("outline")}
+            type="button"
+            onClick={reload}
+          >
+            Повторить
+          </button>
+        </div>
+      )}
+      {current?.page &&
+        (current.page.items.length > 0 ? (
+          <ul className="w-full">
+            {current.page.items.map((item) => (
+              <ReservationItem
+                key={item.id}
+                item={item}
+                reload={reload}
+              />
+            ))}
+          </ul>
+        ) : (
+          <p>
+            {query.page === 0
+              ? "У вас пока нет бронирований."
+              : "На этой странице нет бронирований."}
+          </p>
+        ))}
+      {(totalPages > 1 || query.page > 0) && (
+        <nav
+          aria-label="Страницы бронирований"
+          className="flex flex-wrap items-center gap-3"
+        >
+          <button
+            className={buttonClass("outline")}
+            type="button"
+            disabled={query.page === 0}
+            onClick={() => setQuery({ page: query.page - 1 })}
+          >
+            Назад
+          </button>
+          <span
+            aria-live="polite"
+            className="text-label"
+          >
+            Страница {query.page + 1}
+            {totalPages > 0 && " из " + totalPages}
+          </span>
+          <button
+            className={buttonClass("outline")}
+            type="button"
+            disabled={!current?.page || query.page + 1 >= totalPages}
+            onClick={() => setQuery({ page: query.page + 1 })}
+          >
+            Дальше
+          </button>
+        </nav>
+      )}
+    </section>
   );
 }
 
 export default function Account({ history = false }: { history?: boolean }) {
   const router = useRouter();
   const searches = useSearchHistory();
-  const { user, loading, unavailable, refresh, logout } = useSession();
+  const { user, loading, unavailable, expired, refresh, logout } = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
     if (!unavailable && !loading && !user && !busy)
-      router.replace(history ? "/auth/login?next=reservations" : "/auth/login");
-  }, [user, loading, unavailable, busy, router, history]);
+      router.replace(
+        authPath(
+          "login",
+          history ? "/account/reservations" : "/account",
+          expired ? "session" : undefined,
+        ),
+      );
+  }, [user, loading, unavailable, expired, busy, router, history]);
   return (
     <main
       id="main"

@@ -1,0 +1,79 @@
+package kz.damtap.backend.reservation;
+
+import static kz.damtap.backend.shared.BusinessErrors.error;
+
+import java.time.Clock;
+import java.util.UUID;
+import kz.damtap.backend.offer.OfferService;
+import kz.damtap.backend.reservation.ReservationModels.PartnerReservation;
+import kz.damtap.backend.restaurant.RestaurantService;
+import kz.damtap.backend.shared.PageResponse;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional(readOnly = true)
+class FulfillmentService {
+  private final RestaurantService restaurants;
+  private final OfferService offers;
+  private final ReservationRepository reservations;
+  private final ReservationMetrics metrics;
+  private final Clock clock;
+
+  FulfillmentService(
+      RestaurantService restaurants,
+      OfferService offers,
+      ReservationRepository reservations,
+      ReservationMetrics metrics,
+      Clock clock) {
+    this.restaurants = restaurants;
+    this.offers = offers;
+    this.reservations = reservations;
+    this.metrics = metrics;
+    this.clock = clock;
+  }
+
+  PageResponse<PartnerReservation> list(UUID restaurant, String subject, int page, int size) {
+    restaurants.requireMember(restaurant, subject);
+    var now = clock.instant();
+    var result = reservations.pageRestaurant(restaurant, PageRequest.of(page, size));
+    return new PageResponse<>(
+        result.map(item -> PartnerReservation.from(item, now)).getContent(),
+        page,
+        size,
+        result.getTotalElements());
+  }
+
+  @Transactional
+  PartnerReservation pickup(UUID restaurant, String subject, UUID id, String code) {
+    var reservation = lock(restaurant, subject, id);
+    var now = clock.instant();
+    reservation.confirmPickup(now, code);
+    return PartnerReservation.from(reservation, now);
+  }
+
+  @Transactional
+  PartnerReservation noShow(UUID restaurant, String subject, UUID id) {
+    var reservation = lock(restaurant, subject, id);
+    var now = clock.instant();
+    reservation.recordNoShow(now);
+    return PartnerReservation.from(reservation, now);
+  }
+
+  private Reservation lock(UUID restaurant, String subject, UUID id) {
+    restaurants.lockMember(restaurant, subject);
+    String offerId =
+        reservations
+            .findOfferIdForRestaurant(id, restaurant)
+            .orElseThrow(FulfillmentService::missing);
+    offers.lockForReservation(offerId);
+    metrics.track();
+    return reservations.findWithOffer(id).orElseThrow(FulfillmentService::missing);
+  }
+
+  private static RuntimeException missing() {
+    return error(HttpStatus.NOT_FOUND, "Бронь не найдена.");
+  }
+}

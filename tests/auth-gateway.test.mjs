@@ -1,0 +1,347 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { test } from "node:test";
+import { exportJWK, generateKeyPair, SignJWT } from "jose";
+import next from "next/server.js";
+import { loadTs } from "./load-ts.mjs";
+
+const { NextRequest } = next;
+const { handleAuth } = await loadTs("features/auth/server/gateway");
+
+test("OIDC callback, private Spring proxy, expiry and logout", async (t) => {
+  const issuer = "https://idp.example/realm";
+  const origin = "https://damtap.example";
+  const backend = "http://127.0.0.1:18080";
+  const audience = "damtap-api";
+  const clientId = "damtap-web";
+  const customer = { id: "customer-1", firstName: "Айша" };
+  const vars = {
+    AUTH_ORIGIN: origin,
+    CUSTOMER_JWT_ISSUER: issuer,
+    CUSTOMER_JWT_AUDIENCE: audience,
+    AUTH_OIDC_CLIENT_ID: clientId,
+    AUTH_OIDC_CLIENT_SECRET: "fixture-secret",
+    AUTH_OIDC_AUDIENCE_PARAMETER: "audience",
+    NEXT_PUBLIC_AUTH_ENABLED: "true",
+    BACKEND_URL: backend,
+  };
+  for (const [name, value] of Object.entries(vars)) {
+    const previous = process.env[name];
+    process.env[name] = value;
+    t.after(() => {
+      if (previous === undefined) delete process.env[name];
+      else process.env[name] = previous;
+    });
+  }
+
+  const { publicKey, privateKey } = await generateKeyPair("RS256");
+  const jwk = { ...(await exportJWK(publicKey)), kid: "fixture", alg: "RS256" };
+  const signature = () => ({ alg: "RS256", kid: jwk.kid });
+  let authorization;
+  let accessToken;
+  let tokenCount = 0;
+  let rejectSpring = false;
+  let wrongAudience = false;
+  let wrongNonce = false;
+  const springCalls = [];
+  t.mock.method(globalThis, "fetch", async (request, init) => {
+    const url = String(request instanceof Request ? request.url : request);
+    if (url === issuer + "/.well-known/openid-configuration") {
+      return Response.json({
+        issuer,
+        authorization_endpoint: issuer + "/authorize",
+        token_endpoint: issuer + "/token",
+        jwks_uri: issuer + "/keys",
+        response_types_supported: ["code"],
+        subject_types_supported: ["public"],
+        id_token_signing_alg_values_supported: ["RS256"],
+        token_endpoint_auth_methods_supported: ["client_secret_basic"],
+        code_challenge_methods_supported: ["S256"],
+      });
+    }
+    if (url === issuer + "/keys") return Response.json({ keys: [jwk] });
+
+    if (url === issuer + "/token") {
+      tokenCount++;
+      const form = new URLSearchParams(init.body);
+      const params = authorization.searchParams;
+      assert.equal(form.get("redirect_uri"), origin + "/api/auth/callback");
+      assert.equal(form.get("grant_type"), "authorization_code");
+      assert.equal(form.get("code"), "provider-code");
+      const basic = new Headers(init.headers).get("Authorization");
+      assert.ok(basic?.startsWith("Basic "));
+      const credentials = Buffer.from(basic.slice(6), "base64").toString(
+        "utf8",
+      );
+      assert.equal(
+        decodeURIComponent(credentials),
+        clientId + ":fixture-secret",
+      );
+      assert.equal(
+        createHash("sha256")
+          .update(form.get("code_verifier"))
+          .digest("base64url"),
+        params.get("code_challenge"),
+      );
+      const idToken = await new SignJWT({
+        nonce: wrongNonce ? "another-nonce" : params.get("nonce"),
+        given_name: customer.firstName,
+      })
+        .setProtectedHeader(signature())
+        .setSubject(customer.id)
+        .setIssuer(issuer)
+        .setAudience(clientId)
+        .setIssuedAt()
+        .setExpirationTime("3m")
+        .sign(privateKey);
+      accessToken = await new SignJWT({})
+        .setProtectedHeader(signature())
+        .setSubject(customer.id)
+        .setIssuer(issuer)
+        .setAudience(wrongAudience ? "other-api" : audience)
+        .setIssuedAt()
+        .setExpirationTime("3m")
+        .sign(privateKey);
+      return Response.json({
+        id_token: idToken,
+        access_token: accessToken,
+        token_type: "Bearer",
+        expires_in: 30,
+      });
+    }
+
+    assert.ok(
+      url.startsWith(backend + "/api/reservations") ||
+        url.startsWith(backend + "/api/v2/reservations?"),
+    );
+    const headers = new Headers(init.headers);
+    assert.equal(headers.get("Authorization"), "Bearer " + accessToken);
+    assert.equal(headers.get("Cookie"), null);
+    assert.equal(init.redirect, "error");
+    springCalls.push({ url, method: init.method });
+    if (url === backend + "/api/reservations" && init.method === "POST") {
+      assert.equal(headers.get("Idempotency-Key"), "initial-key");
+      assert.deepEqual(JSON.parse(init.body), {
+        offerId: "offer-1",
+        quantity: 2,
+        expectedUnitPrice: 750,
+      });
+      return Response.json(
+        { id: "fixture-reservation" },
+        {
+          status: 201,
+          headers: { Location: "/api/reservations/fixture-reservation" },
+        },
+      );
+    }
+    if (url.startsWith(backend + "/api/v2/reservations?")) {
+      return Response.json({ items: [], page: 2, size: 10, totalElements: 0 });
+    }
+    return new Response("[]", {
+      status: rejectSpring ? 401 : 200,
+      headers: {
+        "Content-Type": "application/json",
+        "Set-Cookie": "upstream=secret",
+      },
+    });
+  });
+
+  function call(path, { body, cookie, originHeader = origin, extra } = {}) {
+    const headers = new Headers(extra);
+    if (cookie) headers.set("Cookie", cookie);
+    if (body) {
+      headers.set("Origin", originHeader);
+      headers.set("X-DamTap-Request", "auth");
+      headers.set("Content-Type", "application/json");
+    }
+    const request = new NextRequest(origin + "/api/auth/" + path, {
+      body: body && JSON.stringify(body),
+      method: body ? "POST" : "GET",
+      headers,
+    });
+    return handleAuth(request, path.split("?")[0]);
+  }
+
+  async function start(mode = "login") {
+    const response = await call(mode, {
+      body: { returnTo: "/account/reservations" },
+    });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Cache-Control"), "no-store");
+    const { authorizationUrl } = await response.json();
+    authorization = new URL(authorizationUrl);
+    assert.equal(authorization.origin, new URL(issuer).origin);
+    assert.equal(
+      authorization.searchParams.get("code_challenge_method"),
+      "S256",
+    );
+    assert.equal(authorization.searchParams.get("audience"), audience);
+    assert.equal(
+      authorization.searchParams.get("prompt"),
+      mode === "login" ? "login" : "create",
+    );
+    const flow = response.cookies.get("__Host-damtap-flow");
+    assert.ok(flow.httpOnly && flow.secure && flow.sameSite === "lax");
+    return flow.name + "=" + flow.value;
+  }
+
+  function finish(flow) {
+    const state = authorization.searchParams.get("state");
+    return call("callback?code=provider-code&state=" + state, { cookie: flow });
+  }
+
+  assert.deepEqual(await (await call("session")).json(), { customer: null });
+  assert.equal((await call("reservations")).status, 401);
+  assert.equal((await call("reservations", { body: {} })).status, 400);
+  const body = { offerId: "offer-1", quantity: 2, expectedUnitPrice: 750 };
+  const extra = { "Idempotency-Key": "initial-key" };
+  assert.equal((await call("reservations", { body, extra })).status, 401);
+  assert.equal((await call("v2/reservations?page=2&size=10")).status, 401);
+  assert.equal(
+    (
+      await call("login", {
+        body: { returnTo: "/account" },
+        originHeader: "https://other.example",
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (await call("login", { body: { returnTo: "//other.example" } })).status,
+    400,
+  );
+  assert.equal(
+    (await call("login", { body: { returnTo: "/account", role: "ADMIN" } }))
+      .status,
+    400,
+  );
+
+  const flow = await start("register");
+  const forged = await call("callback?code=provider-code&state=invalid", {
+    cookie: flow,
+  });
+  assert.match(forged.headers.get("Location"), /error=expired/);
+  assert.equal(tokenCount, 0);
+
+  const success = await finish(flow);
+  assert.equal(
+    success.headers.get("Location"),
+    origin + "/account/reservations",
+  );
+  assert.equal(success.headers.get("Referrer-Policy"), "no-referrer");
+  const session = success.cookies.get("__Host-damtap-session");
+  assert.ok(session.httpOnly && session.secure && session.sameSite === "lax");
+  assert.match(session.value, /^[\w-]{43}$/);
+  assert.equal(success.cookies.get("__Host-damtap-flow").maxAge, 0);
+  const cookie = session.name + "=" + session.value;
+  assert.equal(tokenCount, 1);
+  assert.match((await finish(flow)).headers.get("Location"), /error=expired/);
+  assert.equal(tokenCount, 1);
+
+  const profile = await (await call("session", { cookie })).json();
+  assert.deepEqual(profile.customer, customer);
+  assert.ok(profile.expiresIn > 0 && profile.expiresIn <= 30);
+  const privateResponse = await call("reservations", {
+    cookie,
+    extra: { Authorization: "Bearer browser-header" },
+  });
+  assert.equal(privateResponse.status, 200);
+  assert.equal(privateResponse.headers.get("Set-Cookie"), null);
+  assert.deepEqual(springCalls, [
+    { url: backend + "/api/reservations", method: "GET" },
+  ]);
+  const cancel = "reservations/248bb27e-e25c-4a7d-8e35-0d986d71e770/cancel";
+  assert.equal(
+    (await call(cancel, { body: {}, cookie, originHeader: "null" })).status,
+    403,
+  );
+  assert.equal((await call(cancel, { body: {}, cookie })).status, 200);
+  assert.equal(springCalls[1].method, "POST");
+  assert.equal((await call("reservations", { body, cookie })).status, 400);
+  assert.equal(
+    (await call("reservations", { body, cookie, extra, originHeader: "null" }))
+      .status,
+    403,
+  );
+  assert.equal(
+    (
+      await call("reservations", {
+        body: { ...body, expectedUnitPrice: 1.5 },
+        cookie,
+        extra,
+      })
+    ).status,
+    400,
+  );
+  const created = await call("reservations", { body, cookie, extra });
+  assert.equal(created.status, 201);
+  assert.equal(
+    created.headers.get("Location"),
+    "/api/reservations/fixture-reservation",
+  );
+  assert.equal(created.headers.get("Cache-Control"), "no-store");
+  assert.equal(
+    (await call("v2/reservations?page=0&page=1", { cookie })).status,
+    400,
+  );
+  assert.equal(
+    (await call("v2/reservations?size=101", { cookie })).status,
+    400,
+  );
+  const history = await call("v2/reservations?page=2&size=10", { cookie });
+  assert.equal(history.status, 200);
+  assert.deepEqual(await history.json(), {
+    items: [],
+    page: 2,
+    size: 10,
+    totalElements: 0,
+  });
+  assert.equal(
+    springCalls.at(-1).url,
+    backend + "/api/v2/reservations?page=2&size=10",
+  );
+
+  assert.equal(
+    (await call("logout", { body: {}, cookie })).cookies.get(session.name)
+      .maxAge,
+    0,
+  );
+  assert.deepEqual(await (await call("session", { cookie })).json(), {
+    customer: null,
+  });
+
+  wrongNonce = true;
+  assert.match(
+    (await finish(await start())).headers.get("Location"),
+    /error=provider/,
+  );
+  wrongNonce = false;
+  wrongAudience = true;
+  assert.match(
+    (await finish(await start())).headers.get("Location"),
+    /error=provider/,
+  );
+  wrongAudience = false;
+
+  const nextSession = (await finish(await start())).cookies.get(session.name);
+  const nextCookie = nextSession.name + "=" + nextSession.value;
+  const dateNow = Date.now();
+  const time = t.mock.method(Date, "now", () => dateNow + 31_000);
+  assert.deepEqual(
+    await (await call("session", { cookie: nextCookie })).json(),
+    { customer: null },
+  );
+  time.mock.restore();
+
+  const lastSession = (await finish(await start())).cookies.get(session.name);
+  const lastCookie = lastSession.name + "=" + lastSession.value;
+  rejectSpring = true;
+  assert.equal(
+    (await call("reservations", { cookie: lastCookie })).status,
+    401,
+  );
+  assert.deepEqual(
+    await (await call("session", { cookie: lastCookie })).json(),
+    { customer: null },
+  );
+});

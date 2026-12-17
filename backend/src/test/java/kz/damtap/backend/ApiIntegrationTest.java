@@ -16,6 +16,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import kz.damtap.backend.offer.*;
 import kz.damtap.backend.partner.*;
 import kz.damtap.backend.reservation.*;
@@ -25,7 +26,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 @SpringBootTest(
     properties = {
@@ -36,8 +39,12 @@ import org.springframework.test.web.servlet.MockMvc;
       "app.admin-key=local-integration-test-key"
     })
 @AutoConfigureMockMvc
+@TestPropertySource(properties = "app.cors.allowed-origins=https://frontend.example.invalid")
 class ApiIntegrationTest {
   private static final String KEY = "local-integration-test-key";
+  private static final AtomicInteger CLIENTS = new AtomicInteger();
+
+  private String clientAddress;
   @Autowired MockMvc mvc;
   @Autowired ObjectMapper mapper;
   @Autowired OfferRepository offers;
@@ -48,6 +55,7 @@ class ApiIntegrationTest {
 
   @BeforeEach
   void reset() {
+    clientAddress = "2001:db8::" + Integer.toHexString(CLIENTS.incrementAndGet());
     reservations.deleteAll();
     priceHistory.deleteAll();
     partners.deleteAll();
@@ -134,6 +142,107 @@ class ApiIntegrationTest {
         .andExpect(jsonPath("$.unitPrice").value(750));
     assertThat(offers.findById(offerId).orElseThrow().quantityLeft()).isEqualTo(1);
     assertThat(reservations.count()).isEqualTo(1);
+  }
+
+  @Test
+  void keyedReservationReplaysTheSameReceiptAndRejectsChangedInput() throws Exception {
+    String offer = createOffer("Бронь с ключом", "bakery", 750, 3);
+    String first =
+        reserve(offer, 2, 750, "receipt-one", "buyer")
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getHeader("Location");
+
+    jdbc.update("update offers set price = ?, minimum_price = ? where id = ?", 500, 500, offer);
+    reserve(offer, 2, 750, "receipt-one", "buyer")
+        .andExpect(status().isCreated())
+        .andExpect(header().string("Location", first))
+        .andExpect(jsonPath("$.unitPrice").value(750));
+    reserve(offer, 1, 750, "receipt-one", "buyer")
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"));
+    reserve(offer, 2, null, "receipt-one", "buyer")
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.type").value("urn:damtap:problem:idempotency-key-reused"));
+    String otherOffer = createOffer("Другое предложение", "bakery", 750, 3);
+    reserve(otherOffer, 2, 750, "receipt-one", "buyer").andExpect(status().isConflict());
+    reserve(otherOffer, 1, null, "receipt-one", "other-buyer").andExpect(status().isCreated());
+    assertThat(reservations.count()).isEqualTo(2);
+    assertThat(offers.findById(offer).orElseThrow().quantityLeft()).isEqualTo(1);
+    assertThat(offers.findById(otherOffer).orElseThrow().quantityLeft()).isEqualTo(2);
+
+    mvc.perform(post(first + "/cancel").with(jwt().jwt(token -> token.subject("buyer"))))
+        .andExpect(status().isOk());
+    reserve(offer, 2, 750, "receipt-one", "buyer")
+        .andExpect(status().isCreated())
+        .andExpect(header().string("Location", first))
+        .andExpect(jsonPath("$.status").value("CANCELLED"));
+    assertThat(offers.findById(offer).orElseThrow().quantityLeft()).isEqualTo(3);
+  }
+
+  @Test
+  void stalePriceLeavesInventoryAndKeyAvailableForConfirmation() throws Exception {
+    String offer = createOffer("Цена при подтверждении", "bakery", 750, 3);
+    reserve(offer, 1, 700, "price-confirmation", "buyer")
+        .andExpect(status().isConflict())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.type").value("urn:damtap:problem:price-changed"))
+        .andExpect(jsonPath("$.code").value("PRICE_CHANGED"))
+        .andExpect(jsonPath("$.currentUnitPrice").value(750));
+    assertThat(reservations.count()).isZero();
+    assertThat(offers.findById(offer).orElseThrow().quantityLeft()).isEqualTo(3);
+    reserve(offer, 1, 750, "price-confirmation", "buyer")
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.unitPrice").value(750));
+  }
+
+  @Test
+  void invalidReservationKeyOrFractionalPriceIsRejectedBeforeWriting() throws Exception {
+    String offer = createOffer("Валидация брони", "bakery", 750, 3);
+    reserve(offer, 1, 750, "a".repeat(65), "buyer").andExpect(status().isBadRequest());
+    reserve(offer, 1, 750, "one,two", "buyer").andExpect(status().isBadRequest());
+    reserve(offer, 1, 750.5, "fractional", "buyer").andExpect(status().isBadRequest());
+    assertThat(reservations.count()).isZero();
+    assertThat(offers.findById(offer).orElseThrow().quantityLeft()).isEqualTo(3);
+  }
+
+  @Test
+  void reservationHistoryPagesAreBoundedAndOnlyCountTheOwnersRows() throws Exception {
+    String offer = createOffer("История броней", "bakery", 750, 3);
+    String first = createdReservationId(offer, "history-first");
+    String second = createdReservationId(offer, "history-second");
+    jdbc.update(
+        "update reservations set created_at = ? where id = ?",
+        java.sql.Timestamp.from(Instant.now().minusSeconds(30)),
+        java.util.UUID.fromString(first));
+    reserve(offer, 1, null, "history-first", "someone-else").andExpect(status().isCreated());
+    var owner = jwt().jwt(token -> token.subject("history-owner"));
+    mvc.perform(get("/api/v2/reservations")).andExpect(status().isServiceUnavailable());
+    mvc.perform(get("/api/v2/reservations").with(owner).param("size", "101"))
+        .andExpect(status().isBadRequest());
+    mvc.perform(get("/api/v2/reservations").with(owner).param("page", "100001"))
+        .andExpect(status().isBadRequest());
+    for (int page = 0; page < 3; page++) {
+      var result =
+          mvc.perform(
+                  get("/api/v2/reservations")
+                      .with(owner)
+                      .param("page", String.valueOf(page))
+                      .param("size", "1"))
+              .andExpect(status().isOk())
+              .andExpect(header().string("Cache-Control", "no-store"))
+              .andExpect(jsonPath("$.page").value(page))
+              .andExpect(jsonPath("$.size").value(1))
+              .andExpect(jsonPath("$.totalElements").value(2))
+              .andExpect(jsonPath("$.items", hasSize(page < 2 ? 1 : 0)));
+      if (page < 2) {
+        result.andExpect(jsonPath("$.items[0].id").value(page == 0 ? second : first));
+      }
+    }
+    mvc.perform(get("/api/reservations").with(owner))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$", hasSize(2)));
   }
 
   @Test
@@ -504,6 +613,23 @@ class ApiIntegrationTest {
   }
 
   @Test
+  void trustedCorsOriginCanSendAnIdempotencyKey() throws Exception {
+    mvc.perform(
+            options("/api/reservations")
+                .header("Origin", "https://frontend.example.invalid")
+                .header("Access-Control-Request-Method", "POST")
+                .header(
+                    "Access-Control-Request-Headers", "authorization,content-type,idempotency-key"))
+        .andExpect(status().isOk())
+        .andExpect(
+            header()
+                .string(
+                    "Access-Control-Allow-Headers",
+                    org.hamcrest.Matchers.containsString("idempotency-key")))
+        .andExpect(header().doesNotExist("Access-Control-Allow-Credentials"));
+  }
+
+  @Test
   void openApiDocumentsCustomerAndAdminAuthentication() throws Exception {
     if (!environment.getProperty("springdoc.api-docs.enabled", Boolean.class, false)) {
       mvc.perform(get("/v3/api-docs")).andExpect(status().isNotFound());
@@ -544,8 +670,34 @@ class ApiIntegrationTest {
         .isEqualTo(beforeRolledBack + 1);
   }
 
-  private String createOffer(String title, String category, int price, int quantity)
+  private String createdReservationId(String offer, String key) throws Exception {
+    var response =
+        reserve(offer, 1, null, key, "history-owner")
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    return mapper.readTree(response).get("id").asText();
+  }
+
+  ResultActions reserve(String offer, int quantity, Number price, String key, String customer)
       throws Exception {
+    var body = mapper.createObjectNode().put("offerId", offer).put("quantity", quantity);
+    if (price != null) body.set("expectedUnitPrice", mapper.valueToTree(price));
+    return mvc.perform(
+        post("/api/reservations")
+            .with(jwt().jwt(token -> token.subject(customer)))
+            .with(
+                request -> {
+                  request.setRemoteAddr(clientAddress);
+                  return request;
+                })
+            .header("Idempotency-Key", key)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(mapper.writeValueAsString(body)));
+  }
+
+  String createOffer(String title, String category, int price, int quantity) throws Exception {
     String response =
         mvc.perform(
                 post("/api/admin/offers")

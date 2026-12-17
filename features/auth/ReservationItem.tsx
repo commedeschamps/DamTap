@@ -1,14 +1,18 @@
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { buttonClass, textLink } from "@/components/ui/actions";
-import { readReservation, type Reservation } from "@/lib/api";
-import { requestApi } from "@/shared/api/client";
+import type { Reservation } from "@/lib/api";
+import { ApiError } from "@/shared/api/client";
 import { formatPrice } from "@/features/offers/model/price";
+import { cancelReservation, issuePickupCode } from "./reservation-api";
+import { useSession } from "./Session";
 
 const labels = {
   ACTIVE: "Активно",
   CANCELLED: "Отменено",
   PICKED_UP: "Получено",
+  EXPIRED: "Срок выдачи истёк",
+  NO_SHOW: "Заказ не забрали",
 };
 const localTime = new Intl.DateTimeFormat("ru-RU", {
   timeZone: "Asia/Almaty",
@@ -16,8 +20,19 @@ const localTime = new Intl.DateTimeFormat("ru-RU", {
   timeStyle: "short",
 });
 
-export default function ReservationItem({ item }: { item: Reservation }) {
+export default function ReservationItem({
+  item,
+  reload,
+}: {
+  item: Reservation;
+  reload: () => void;
+}) {
+  const { expire } = useSession();
+  const submitting = useRef(false);
   const [current, setCurrent] = useState(item);
+  const [pickupCode, setPickupCode] = useState("");
+  const [issuing, setIssuing] = useState(false);
+  const [codeError, setCodeError] = useState("");
   const [state, setState] = useState<
     "idle" | "confirm" | "sending" | "unknown"
   >("idle");
@@ -35,20 +50,47 @@ export default function ReservationItem({ item }: { item: Reservation }) {
     return () => clearTimeout(timer);
   }, [current.endsAt]);
   async function cancel() {
-    if (state !== "confirm" || Date.parse(current.endsAt) <= Date.now()) return;
+    if (
+      submitting.current ||
+      state !== "confirm" ||
+      Date.parse(current.endsAt) <= Date.now()
+    )
+      return;
+    submitting.current = true;
     setState("sending");
     try {
-      const response = await requestApi(
-        "/api/reservations/" + encodeURIComponent(current.id) + "/cancel",
-        readReservation,
-        { method: "POST", headers: { "X-DamTap-Request": "auth" } },
-      );
+      const response = await cancelReservation(current.id);
       if (response.id !== current.id || response.status !== "CANCELLED")
         throw new Error();
       setCurrent(response);
       setState("idle");
-    } catch {
+    } catch (error) {
       setState("unknown");
+      if (error instanceof ApiError && error.status === 401) {
+        expire();
+      }
+    } finally {
+      submitting.current = false;
+    }
+  }
+  async function requestPickupCode() {
+    if (submitting.current) return;
+    submitting.current = true;
+    setPickupCode("");
+    setCodeError("");
+    setIssuing(true);
+    try {
+      setPickupCode(await issuePickupCode(current.id));
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) expire();
+      else if (error instanceof ApiError && error.status === 409) {
+        setCodeError("Код можно получить в часы выдачи активной брони.");
+      } else {
+        setCodeError("Не удалось получить код. Попробуйте ещё раз.");
+      }
+    } finally {
+      submitting.current = false;
+      setIssuing(false);
     }
   }
   return (
@@ -79,12 +121,48 @@ export default function ReservationItem({ item }: { item: Reservation }) {
           new Date(current.endsAt),
         )}
       </p>
+      {current.pickupInstructions && (
+        <p className="text-label">{current.pickupInstructions}</p>
+      )}
       <Link
         className={textLink}
         href={"/offers/" + encodeURIComponent(current.offerId)}
       >
         Условия самовывоза
       </Link>
+      {!ended &&
+        current.status === "ACTIVE" &&
+        current.requiresPickupCode &&
+        state === "idle" && (
+          <div className="grid justify-items-start gap-2">
+            <button
+              className={buttonClass("outline")}
+              type="button"
+              disabled={issuing}
+              onClick={() => void requestPickupCode()}
+            >
+              {issuing
+                ? "Получаем код…"
+                : pickupCode
+                  ? "Обновить код получения"
+                  : "Получить код выдачи"}
+            </button>
+            {pickupCode && (
+              <p role="status">
+                Покажите код сотруднику при получении.{" "}
+                <strong className="break-all">{pickupCode}</strong>
+              </p>
+            )}
+            {codeError && (
+              <p
+                role="alert"
+                className="text-error"
+              >
+                {codeError}
+              </p>
+            )}
+          </div>
+        )}
       {!ended && current.status === "ACTIVE" && state === "idle" && (
         <button
           className={textLink}
@@ -116,10 +194,16 @@ export default function ReservationItem({ item }: { item: Reservation }) {
       )}
       {state === "sending" && <p role="status">Отменяем бронирование…</p>}
       {state === "unknown" && (
-        <p role="alert">
-          Не удалось подтвердить отмену. Обновите страницу, чтобы проверить
-          статус.
-        </p>
+        <div className="grid justify-items-start gap-2">
+          <p role="alert">Не удалось подтвердить отмену.</p>
+          <button
+            className={textLink}
+            type="button"
+            onClick={reload}
+          >
+            Проверить статус
+          </button>
+        </div>
       )}
     </li>
   );

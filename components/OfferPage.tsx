@@ -41,9 +41,7 @@ export default function OfferPage({
   const soldOut = offer.quantityLeft <= 0;
   const ended = Date.parse(offer.endsAt) <= now;
   const expired = ended || soldOut;
-  const orderStatus = ended
-    ? "Срок предложения истёк"
-    : "Посмотрите другие предложения";
+  const orderStatus = ended ? "Срок предложения истёк" : "Все порции разобрали";
   const unavailable = soldOut
     ? "Все порции разобрали"
     : "Предложение завершено";
@@ -218,33 +216,31 @@ export default function OfferPage({
             >
               {favorite ? "Сохранено в избранном" : "Сохранить в избранное"}
             </FavoriteButton>
-            {!expired && (
-              <AuthDialog
-                key={offer.id}
-                offer={offer}
-              />
-            )}
-            <div
-              className="detail-order-status border-t border-border pt-4 text-meta"
-              role="note"
-            >
-              <strong className="mb-2 block font-semibold">
-                {expired ? orderStatus : "Бронирование пока недоступно"}
-              </strong>
-              <p className="text-muted-readable">
-                {expired
-                  ? "Это блюдо больше недоступно для самовывоза."
-                  : "Данные заведения не проверены. Сохраните предложение в избранном, чтобы вернуться к нему позже."}
-              </p>
-              {expired && (
+            <AuthDialog
+              key={offer.id}
+              offer={offer}
+              unavailable={expired}
+              now={now}
+            />
+            {expired && (
+              <div
+                className="detail-order-status border-t border-border pt-4 text-meta"
+                role="note"
+              >
+                <strong className="mb-2 block font-semibold">
+                  {orderStatus}
+                </strong>
+                <p className="text-muted-readable">
+                  Это блюдо больше недоступно для самовывоза.
+                </p>
                 <Link
                   href={back}
                   className={textLink}
                 >
                   Выбрать другое предложение
                 </Link>
-              )}
-            </div>
+              </div>
+            )}
           </div>
           <div
             className={`detail-information col-start-1 row-start-2 grid gap-8 phone:row-auto phone:gap-6 ${styles.detailInformation}`}

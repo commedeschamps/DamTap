@@ -8,8 +8,11 @@ import java.util.*;
 import kz.damtap.backend.offer.Offer;
 import kz.damtap.backend.offer.OfferService;
 import kz.damtap.backend.reservation.ReservationModels.*;
+import kz.damtap.backend.shared.PageResponse;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -36,10 +39,25 @@ public class ReservationService {
 
   @Transactional
   public ReservationView reserve(ReservationInput input, String customerId) {
+    return reserveLocked(input, customerId, null);
+  }
+
+  @Transactional
+  ReservationView reserveKeyed(ReservationInput input, String customerId, String key) {
+    var previous = replay(input, customerId, key);
+    if (previous.isPresent()) return previous.get();
+    return reserveLocked(input, customerId, key);
+  }
+
+  private ReservationView reserveLocked(ReservationInput input, String customerId, String key) {
     metrics.track();
     requireCustomer(customerId);
-    // A database row lock serializes concurrent reservations of the same offer.
+    // The row lock protects stock, quota and the current price.
     Offer offer = offers.lockForReservation(input.offerId());
+    if (key != null) {
+      var previous = replay(input, customerId, key);
+      if (previous.isPresent()) return previous.get();
+    }
     Instant now = clock.instant();
     offer.requireAvailable(input.quantity(), now);
     // The offer row lock also serializes this aggregate check for the same offer.
@@ -48,21 +66,59 @@ public class ReservationService {
           HttpStatus.TOO_MANY_REQUESTS, "Не больше трёх порций одного предложения на покупателя.");
     }
     var quote = pricing.quote(offer.pricingContext());
+    Integer expected = input.expectedUnitPrice();
+    if (expected != null && expected != quote.unitPrice()) {
+      var changed = conflict("PRICE_CHANGED", "Цена изменилась. Подтвердите новую цену.");
+      changed.getBody().setProperty("currentUnitPrice", quote.unitPrice());
+      throw changed;
+    }
     offer.reserve(input.quantity(), quote.evaluatedAt());
     return ReservationView.from(
         reservations.save(
-            new Reservation(offer, input.quantity(), quote.unitPrice(), now, customerId)));
+            new Reservation(
+                offer, input.quantity(), quote.unitPrice(), now, customerId, key, expected)),
+        now);
+  }
+
+  Optional<ReservationView> replay(ReservationInput input, String customerId, String key) {
+    requireCustomer(customerId);
+    return reservations
+        .findByKey(customerId, key)
+        .map(
+            previous -> {
+              if (!previous.matches(input)) {
+                throw conflict(
+                    "IDEMPOTENCY_KEY_REUSED", "Этот ключ уже использован для другого запроса.");
+              }
+              return ReservationView.from(previous, clock.instant());
+            });
   }
 
   public ReservationView reservation(UUID id, String customerId) {
     requireCustomer(customerId);
     return ReservationView.from(
-        reservations.findOwned(id, customerId).orElseThrow(ReservationService::notFound));
+        reservations.findOwned(id, customerId).orElseThrow(ReservationService::notFound),
+        clock.instant());
   }
 
   public List<ReservationView> listOwned(String customerId) {
     requireCustomer(customerId);
-    return reservations.findAllOwned(customerId).stream().map(ReservationView::from).toList();
+    Instant now = clock.instant();
+    return reservations.findAllOwned(customerId).stream()
+        .map(item -> ReservationView.from(item, now))
+        .toList();
+  }
+
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+  public PageResponse<ReservationView> pageOwned(String customerId, int page, int size) {
+    requireCustomer(customerId);
+    var result = reservations.pageOwned(customerId, PageRequest.of(page, size));
+    Instant now = clock.instant();
+    return new PageResponse<>(
+        result.map(item -> ReservationView.from(item, now)).getContent(),
+        page,
+        size,
+        result.getTotalElements());
   }
 
   @Transactional
@@ -80,20 +136,35 @@ public class ReservationService {
     }
     reservation.cancel(now);
     offer.restore(reservation.quantity());
-    return ReservationView.from(reservation);
+    return ReservationView.from(reservation, now);
   }
 
   @Transactional
   public ReservationView markPickedUp(UUID id) {
     String offerId = reservations.findOfferId(id).orElseThrow(ReservationService::notFound);
-    offers.lockForReservation(offerId);
+    Offer offer = offers.lockForReservation(offerId);
+    if (offer.restaurantId() != null)
+      throw error(HttpStatus.CONFLICT, "Для этой брони нужен код получения.");
     Reservation reservation =
         reservations.findWithOffer(id).orElseThrow(ReservationService::notFound);
-    reservation.markPickedUp(clock.instant());
-    return ReservationView.from(reservation);
+    Instant now = clock.instant();
+    reservation.markPickedUp(now);
+    return ReservationView.from(reservation, now);
   }
 
-  private static RuntimeException notFound() {
+  @Transactional
+  public PickupCodeView pickupCode(UUID id, String customerId) {
+    requireCustomer(customerId);
+    String offerId =
+        reservations.findOwnedOfferId(id, customerId).orElseThrow(ReservationService::notFound);
+    Offer offer = offers.lockForReservation(offerId);
+    if (offer.restaurantId() == null) throw notFound();
+    var reservation =
+        reservations.findOwned(id, customerId).orElseThrow(ReservationService::notFound);
+    return new PickupCodeView(reservation.issuePickupCode(clock.instant()));
+  }
+
+  private static org.springframework.web.server.ResponseStatusException notFound() {
     return error(HttpStatus.NOT_FOUND, "Бронь не найдена.");
   }
 }

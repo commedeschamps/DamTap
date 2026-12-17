@@ -8,7 +8,13 @@ public final class ReservationModels {
   private ReservationModels() {}
 
   public record ReservationInput(
-      @NotBlank @Size(max = 36) String offerId, @NotNull @Min(1) @Max(10) Integer quantity) {}
+      @NotBlank @Size(max = 36) String offerId,
+      @NotNull @Min(1) @Max(10) Integer quantity,
+      @Min(1) @Max(1_000_000) Integer expectedUnitPrice) {
+    public ReservationInput(String offerId, Integer quantity) {
+      this(offerId, quantity, null);
+    }
+  }
 
   public record ReservationView(
       String id,
@@ -25,8 +31,10 @@ public final class ReservationModels {
       Instant createdAt,
       String status,
       Instant cancelledAt,
-      Instant pickedUpAt) {
-    static ReservationView from(Reservation reservation) {
+      Instant pickedUpAt,
+      boolean requiresPickupCode,
+      String pickupInstructions) {
+    static ReservationView from(Reservation reservation, Instant now) {
       Offer offer = reservation.offer();
       return new ReservationView(
           reservation.id().toString(),
@@ -41,9 +49,50 @@ public final class ReservationModels {
           offer.pickupStartsAt(),
           offer.endsAt(),
           reservation.createdAt(),
-          reservation.status().name(),
+          reservation.effectiveStatus(now),
           reservation.cancelledAt(),
-          reservation.pickedUpAt());
+          reservation.pickedUpAt(),
+          offer.restaurantId() != null,
+          offer.pickupInstructions());
+    }
+  }
+
+  public record PickupCodeView(String code) {
+    @Override
+    public String toString() {
+      return "PickupCodeView[code=redacted]";
+    }
+  }
+
+  public record PickupInput(@NotNull @Pattern(regexp = "[A-Za-z0-9_-]{22}") String code) {
+    @Override
+    public String toString() {
+      return "PickupInput[code=redacted]";
+    }
+  }
+
+  public record PartnerReservation(
+      String id,
+      String offerId,
+      String title,
+      int quantity,
+      int unitPrice,
+      Instant pickupStartsAt,
+      Instant endsAt,
+      String status,
+      Instant noShowAt) {
+    static PartnerReservation from(Reservation reservation, Instant now) {
+      Offer offer = reservation.offer();
+      return new PartnerReservation(
+          reservation.id().toString(),
+          offer.id(),
+          offer.title(),
+          reservation.quantity(),
+          reservation.unitPrice(),
+          offer.pickupStartsAt(),
+          offer.endsAt(),
+          reservation.effectiveStatus(now),
+          reservation.noShowAt());
     }
   }
 }

@@ -195,6 +195,27 @@ class SecurityRegressionTest {
   }
 
   @Test
+  void pagedHistoryRequiresBearerAuthenticationAndUsesItsSubject() throws Exception {
+    seed(3);
+    String body = "{\"offerId\":\"review-offer\",\"quantity\":1}";
+    assertThat(post("/reservations", body, token("alice")).statusCode()).isEqualTo(201);
+    var path = URI.create("http://127.0.0.1:" + port + "/api/v2/reservations?size=1");
+
+    var guest = HttpRequest.newBuilder(path).GET().build();
+    assertThat(client.send(guest, HttpResponse.BodyHandlers.ofString()).statusCode())
+        .isEqualTo(401);
+    var other =
+        HttpRequest.newBuilder(path)
+            .header("Authorization", "Bearer " + token("bob"))
+            .GET()
+            .build();
+    var history = client.send(other, HttpResponse.BodyHandlers.ofString());
+    assertThat(history.statusCode()).isEqualTo(200);
+    assertThat(mapper.readTree(history.body()).get("totalElements").asLong()).isZero();
+    assertThat(history.headers().firstValue("Cache-Control")).contains("no-store");
+  }
+
+  @Test
   void concurrentRequestsCannotRaceTheCustomerQuota() throws Exception {
     seed(20);
     String body = "{\"offerId\":\"review-offer\",\"quantity\":2}";

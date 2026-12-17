@@ -8,12 +8,14 @@ import {
   useCallback,
   type ReactNode,
 } from "react";
-import { command, session, type Customer } from "./api";
+import { endSession, session, type Customer } from "./api";
 
 type State = {
   user: Customer | null;
   loading: boolean;
   unavailable: boolean;
+  expired: boolean;
+  expire: () => void;
   enabled: boolean;
   refresh: () => Promise<Customer | null>;
   logout: () => Promise<void>;
@@ -33,7 +35,10 @@ export function SessionProvider({
   children: ReactNode;
 }) {
   const [user, setUser] = useState<Customer | null>(null);
+  const [refreshAt, setRefreshAt] = useState(0);
   const [unavailable, setUnavailable] = useState(false);
+  const [expired, setExpired] = useState(false);
+  const hadSession = useRef(false);
   const [loading, setLoading] = useState(enabled);
   const active = useRef<AbortController | null>(null);
   const refresh = useCallback(async () => {
@@ -44,12 +49,17 @@ export function SessionProvider({
       const current = await session(controller.signal);
       controller.signal.throwIfAborted();
       setUnavailable(false);
-      setUser(current);
-      return current;
+      if (current) setExpired(false);
+      else if (hadSession.current) setExpired(true);
+      hadSession.current = !!current;
+      setUser(current?.customer ?? null);
+      setRefreshAt(current ? Date.now() + 1000 * current.expiresIn : 0);
+      return current?.customer ?? null;
     } catch (error) {
       if (!controller.signal.aborted) {
         setUnavailable(true);
         setUser(null);
+        setRefreshAt(0);
       }
       throw error;
     } finally {
@@ -63,21 +73,53 @@ export function SessionProvider({
     };
     sync();
     window.addEventListener("focus", sync);
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) sync();
+    };
+    window.addEventListener("pageshow", restore);
     return () => {
       active.current?.abort();
       window.removeEventListener("focus", sync);
+      window.removeEventListener("pageshow", restore);
     };
   }, [enabled, refresh]);
-  async function logout() {
-    await command("logout", {});
+  useEffect(() => {
+    if (!refreshAt) return;
+    const timer = setTimeout(
+      () => {
+        void refresh().catch(() => undefined);
+      },
+      Math.max(0, refreshAt - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [refreshAt, refresh]);
+  const clear = useCallback((sessionExpired: boolean) => {
     active.current?.abort();
+    hadSession.current = false;
     setUser(null);
+    setRefreshAt(0);
     setUnavailable(false);
     setLoading(false);
+    setExpired(sessionExpired);
+  }, []);
+  const expire = useCallback(() => clear(true), [clear]);
+
+  async function logout() {
+    await endSession();
+    clear(false);
   }
   return (
     <Context.Provider
-      value={{ user, loading, enabled, unavailable, refresh, logout }}
+      value={{
+        user,
+        loading,
+        enabled,
+        unavailable,
+        expired,
+        expire,
+        refresh,
+        logout,
+      }}
     >
       {children}
     </Context.Provider>

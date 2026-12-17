@@ -2,66 +2,48 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadTs } from "./load-ts.mjs";
 
-const { validate, isMode, review } = await loadTs("features/auth/model");
-const { session, payload, failure } = await loadTs("features/auth/api");
+const { isMode, returnPath, authPath } = await loadTs("features/auth/model");
+const { session, start, failure } = await loadTs("features/auth/api");
 const { ApiError } = await loadTs("shared/api/client");
-test("only explicit routes and fields, without invented password rules", () => {
+test("auth pages accept only explicit modes and local return paths", () => {
   assert.equal(isMode("constructor"), false);
   assert.equal(isMode("register"), true);
-  const data = new FormData();
-  data.set("firstName", " ");
-  data.set("email", "invalid");
-  assert.deepEqual(Object.keys(validate("register", data)), [
-    "firstName",
-    "email",
-    "password",
-  ]);
-  data.set("email", "test@example.com");
-  data.set("password", "Ж 2");
-  assert.deepEqual(validate("login", data), {});
-  assert.deepEqual(Object.keys(validate("reset-password", data)), ["code"]);
+  assert.equal(returnPath("//other.example/"), "/account");
+  assert.equal(returnPath("/offers/example"), "/offers/example");
+  assert.equal(returnPath("/account/reservations"), "/account/reservations");
 });
 
-test("registration only sends customer fields and requires explicit acknowledgement", async (t) => {
-  const data = new FormData();
-  data.set("role", "ADMIN");
-  data.set("email", " test@example.com ");
-  data.set("firstName", " Айша ");
-  data.set("password", " spaces ");
+test("registration sends only the return path and requires a secure provider URL", async (t) => {
   const calls = [];
-  t.mock.method(globalThis, "fetch", async (url, options) => {
+  const mock = t.mock.method(globalThis, "fetch", async (url, options) => {
     calls.push({ url, options });
-    return Response.json({});
+    return Response.json({ ok: true, authorizationUrl: "http://idp.example" });
   });
-  await assert.rejects(payload("register", data), ApiError);
+  await assert.rejects(start("register", "/account"), ApiError);
   const [{ url, options }] = calls;
   assert.equal(url, "/api/auth/register");
-  assert.deepEqual(JSON.parse(options.body), {
-    email: "test@example.com",
-    firstName: "Айша",
-    password: " spaces ",
-  });
+  assert.deepEqual(JSON.parse(options.body), { returnTo: "/account" });
+  assert.equal(options.headers.get("X-DamTap-Request"), "auth");
   assert.equal(options.redirect, "error");
   assert.equal(options.credentials, "same-origin");
-  await assert.rejects(session(), ApiError);
-  assert.match(failure(new ApiError("http", 401), "login"), /Неверная/);
+  mock.mock.mockImplementation(async () =>
+    Response.json({ customer: { id: "1", firstName: "Айша" }, expiresIn: 30 }),
+  );
+  assert.deepEqual(await session(), {
+    customer: { id: "1", firstName: "Айша" },
+    expiresIn: 30,
+  });
   assert.match(failure(new ApiError("network")), /связаться/);
 });
 
-test("reservation intent cannot approve changed, missing, sold out or expired stock", () => {
-  const intent = { offerId: "1", price: 1000, quantity: 2 };
-  const fresh = {
-    id: "1",
-    price: 1000,
-    quantityLeft: 2,
-    endsAt: "2030-01-01T00:00:00Z",
-  };
-  assert.match(review(intent, { ...fresh, id: "2" }, 0), /Не удалось/);
-  assert.match(review(intent, { ...fresh, price: 900 }, 0), /изменилась/);
-  assert.match(review(intent, { ...fresh, quantityLeft: 0 }, 0), /разобрали/);
-  assert.match(
-    review(intent, { ...fresh, quantityLeft: 1 }, 0),
-    /Недостаточно/,
+test("sign-in, registration and recoverable errors keep only a safe offer return path", () => {
+  assert.equal(
+    authPath("login", "/offers/fixture-1"),
+    "/auth/login?next=%2Foffers%2Ffixture-1",
   );
-  assert.match(review(intent, fresh, Date.parse(fresh.endsAt)), /истёк/);
+  assert.equal(authPath("register", "//foreign.example"), "/auth/register");
+  assert.equal(
+    authPath("login", "/account/reservations", "session"),
+    "/auth/login?error=session&next=reservations",
+  );
 });

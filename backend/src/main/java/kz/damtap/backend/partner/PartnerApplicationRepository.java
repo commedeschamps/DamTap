@@ -10,5 +10,10 @@ public interface PartnerApplicationRepository extends JpaRepository<PartnerAppli
 
   Optional<PartnerApplication> findFirstByEmailIgnoreCaseOrderByCreatedAtAsc(String email);
 
+  @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+  @org.springframework.data.jpa.repository.Query(
+      "select a from PartnerApplication a where a.id = :id")
+  Optional<PartnerApplication> lockById(UUID id);
+
   List<PartnerApplication> findAllByOrderByCreatedAtDesc();
 }

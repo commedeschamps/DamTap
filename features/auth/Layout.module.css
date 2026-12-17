@@ -1,7 +1,20 @@
 :global(body):has(.page) {
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: 0;
 }
 
-.art {
-  clip-path: ellipse(125% 99% at 56% 100%);
+.caption {
+  isolation: isolate;
+}
+
+.caption::before {
+  position: absolute;
+  z-index: -1;
+  inset: -4rem 0 0;
+  background: linear-gradient(
+    to top,
+    var(--color-text) 8%,
+    color-mix(in srgb, var(--color-text) 85%, transparent) 50%,
+    transparent
+  );
+  content: "";
 }

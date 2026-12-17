@@ -19,6 +19,7 @@ type Step = {
   alt: string;
   action: string;
 };
+const bookingEnabled = process.env.NEXT_PUBLIC_AUTH_ENABLED === "true";
 const steps: Step[] = [
   {
     image: discover,
@@ -31,14 +32,18 @@ const steps: Step[] = [
     image: details,
     title: "Бронирование",
     action: "Посмотреть предложения",
-    text: "Бронирование пока недоступно. Сохраните блюдо в избранном, чтобы вернуться к нему позже.",
+    text: bookingEnabled
+      ? "Откройте карточку, выберите количество порций и подтвердите бронь."
+      : "Откройте карточку, чтобы проверить цену, остаток и время самовывоза.",
     alt: "В кафе парень сверяет адрес и время получения на экране телефона.",
   },
   {
     image: enjoy,
     title: "Заберите еду",
     action: "Найти вкусное",
-    text: "После запуска бронирования вы сможете забрать заказ по адресу и в часы выдачи из карточки.",
+    text: bookingEnabled
+      ? "Заберите заказ по адресу и в часы выдачи из карточки."
+      : "В карточке указаны адрес и условия самовывоза.",
     alt: "Парень наслаждается сэндвичем в парке у реки.",
   },
 ];
@@ -163,7 +168,6 @@ export default function HowItWorks() {
                   <div className={s.copy}>
                     <h3>{step.title}</h3>
                     <p>{step.text}</p>
-                    {i === 0 && <small>Бронирование пока недоступно.</small>}
                     <Link
                       href="/offers"
                       className={buttonClass("primary", s.cta)}

@@ -1,15 +1,20 @@
 package kz.damtap.backend.security;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import kz.damtap.backend.shared.ApiProblems;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.jwt.*;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.client.RestTemplate;
 
 @Configuration
 public class CustomerSecurity {
@@ -17,7 +22,7 @@ public class CustomerSecurity {
   SecurityFilterChain apiSecurity(
       HttpSecurity http,
       ObjectProvider<JwtDecoder> providedDecoder,
-      com.fasterxml.jackson.databind.ObjectMapper mapper,
+      ObjectMapper mapper,
       @Value("${app.customer-jwt-issuer:}") String issuer,
       @Value("${app.customer-jwt-audience:}") String audience)
       throws Exception {
@@ -26,9 +31,7 @@ public class CustomerSecurity {
       if (!issuer.startsWith("https://")) {
         throw new IllegalArgumentException("CUSTOMER_JWT_ISSUER must use HTTPS");
       }
-      NimbusJwtDecoder trusted = JwtDecoders.fromIssuerLocation(issuer);
-      trusted.setJwtValidator(validators(issuer, audience));
-      decoder = trusted;
+      decoder = managedDecoder(issuer, audience);
     }
     boolean configured = decoder != null;
     JwtDecoder verifiedDecoder =
@@ -45,7 +48,12 @@ public class CustomerSecurity {
         .authorizeHttpRequests(
             access ->
                 access
-                    .requestMatchers("/api/reservations", "/api/reservations/**")
+                    .requestMatchers(
+                        "/api/reservations",
+                        "/api/reservations/**",
+                        "/api/v2/reservations",
+                        "/api/partner/**",
+                        "/api/administration/**")
                     .authenticated()
                     .requestMatchers(HttpMethod.POST, "/api/partner-applications")
                     .authenticated()
@@ -57,20 +65,56 @@ public class CustomerSecurity {
                     .jwt(jwt -> jwt.decoder(verifiedDecoder))
                     .authenticationEntryPoint(
                         (request, response, exception) -> {
-                          response.setStatus(configured ? 401 : 503);
-                          if (configured) response.setHeader("WWW-Authenticate", "Bearer");
+                          boolean unavailable =
+                              !configured || exception.getCause() instanceof IdentityUnavailable;
+                          var status =
+                              unavailable
+                                  ? HttpStatus.SERVICE_UNAVAILABLE
+                                  : HttpStatus.UNAUTHORIZED;
+                          response.setStatus(status.value());
+                          if (!unavailable) response.setHeader("WWW-Authenticate", "Bearer");
                           response.setContentType("application/problem+json;charset=UTF-8");
                           mapper.writeValue(
                               response.getOutputStream(),
-                              kz.damtap.backend.shared.ApiProblems.of(
-                                  configured
-                                      ? org.springframework.http.HttpStatus.UNAUTHORIZED
-                                      : org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
-                                  configured
-                                      ? "Требуется действительный токен пользователя."
-                                      : "Операция недоступна: авторизация пользователей не настроена."));
+                              ApiProblems.of(
+                                  status,
+                                  unavailable
+                                      ? "Проверка авторизации временно недоступна."
+                                      : "Требуется действительный токен пользователя."));
                         }));
     return http.build();
+  }
+
+  private static JwtDecoder managedDecoder(String issuer, String audience) {
+    JwtDecoder delegate =
+        new SupplierJwtDecoder(
+            () -> {
+              var requestFactory = new SimpleClientHttpRequestFactory();
+              requestFactory.setConnectTimeout(2000);
+              requestFactory.setReadTimeout(3000);
+              var trusted =
+                  NimbusJwtDecoder.withIssuerLocation(issuer)
+                      .restOperations(new RestTemplate(requestFactory))
+                      .build();
+              trusted.setJwtValidator(validators(issuer, audience));
+              return trusted;
+            });
+    return token -> {
+      try {
+        return delegate.decode(token);
+      } catch (BadJwtException rejected) {
+        throw rejected;
+      } catch (JwtException | JwtDecoderInitializationException unavailable) {
+        // The bearer filter passes this cause to our entry point without exposing it to clients.
+        throw new IdentityUnavailable(unavailable);
+      }
+    };
+  }
+
+  private static final class IdentityUnavailable extends BadJwtException {
+    IdentityUnavailable(RuntimeException failure) {
+      super("Identity verification unavailable", failure);
+    }
   }
 
   /** Stateless Authorization headers and admin keys are never inferred from cookies. */
