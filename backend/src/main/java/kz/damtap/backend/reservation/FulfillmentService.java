@@ -49,6 +49,7 @@ class FulfillmentService {
   @Transactional
   PartnerReservation pickup(UUID restaurant, String subject, UUID id, String code) {
     var reservation = lock(restaurant, subject, id);
+    metrics.track(ReservationMetrics.Operation.PICKUP);
     var now = clock.instant();
     reservation.confirmPickup(now, code);
     return PartnerReservation.from(reservation, now);
@@ -57,6 +58,7 @@ class FulfillmentService {
   @Transactional
   PartnerReservation noShow(UUID restaurant, String subject, UUID id) {
     var reservation = lock(restaurant, subject, id);
+    metrics.track(ReservationMetrics.Operation.NO_SHOW);
     var now = clock.instant();
     reservation.recordNoShow(now);
     return PartnerReservation.from(reservation, now);
@@ -69,7 +71,6 @@ class FulfillmentService {
             .findOfferIdForRestaurant(id, restaurant)
             .orElseThrow(FulfillmentService::missing);
     offers.lockForReservation(offerId);
-    metrics.track();
     return reservations.findWithOffer(id).orElseThrow(FulfillmentService::missing);
   }
 

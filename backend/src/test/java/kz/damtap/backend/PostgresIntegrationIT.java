@@ -105,6 +105,7 @@ class PostgresIntegrationIT extends ApiIntegrationTest {
               .schemas(schema)
               .defaultSchema(schema)
               .locations("classpath:db/migration/postgresql")
+              .configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false"))
               .target("1")
               .load();
       legacy.migrate();
@@ -124,8 +125,9 @@ class PostgresIntegrationIT extends ApiIntegrationTest {
               .schemas(schema)
               .defaultSchema(schema)
               .locations("classpath:db/migration/postgresql")
+              .configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false"))
               .load();
-      assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(7);
+      assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(8);
       upgraded.validate();
       assertThat(
               jdbc.queryForObject(
