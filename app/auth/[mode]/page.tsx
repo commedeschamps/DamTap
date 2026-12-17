@@ -5,10 +5,21 @@ import { notFound } from "next/navigation";
 import Logo from "@/components/Logo";
 import { textLink } from "@/components/ui/actions";
 import AuthForm from "@/features/auth/AuthForm";
-import { isMode, screens } from "@/features/auth/model";
+import { isMode, returnPath, screens } from "@/features/auth/model";
 import styles from "@/features/auth/Layout.module.css";
 
-type Props = { params: Promise<{ mode: string }> };
+type Props = {
+  params: Promise<{ mode: string }>;
+  searchParams: Promise<{ next?: string; error?: string }>;
+};
+
+const problems: Readonly<Record<string, string>> = {
+  expired: "Время ожидания входа истекло. Попробуйте снова.",
+  cancelled: "Вы отменили вход. Попробуйте снова, когда будете готовы.",
+  provider: "Не удалось завершить вход. Попробуйте снова позже.",
+  session: "Сессия истекла. Войдите снова, чтобы продолжить.",
+};
+
 export async function generateMetadata({ params }: Props) {
   const { mode } = await params;
   return {
@@ -17,92 +28,120 @@ export async function generateMetadata({ params }: Props) {
   };
 }
 
-export default async function AuthPage({ params }: Props) {
+export default async function AuthPage({ params, searchParams }: Props) {
   const { mode } = await params;
   if (!isMode(mode)) notFound();
+  const { error, next } = await searchParams;
   const register = mode === "register";
   return (
     <main
       id="main"
-      className={
-        styles.page +
-        " grid min-h-dvh place-items-center bg-home px-6 py-8 phone:block phone:bg-white phone:px-5 phone:pt-[calc(var(--space-5)+env(safe-area-inset-top))]"
-      }
+      className={[
+        styles.page,
+        "grid min-h-dvh content-center bg-home",
+        "px-6 pt-6 pb-[calc(var(--space-6)+env(safe-area-inset-bottom))]",
+        "phone:content-start phone:px-4",
+        "phone:pt-[calc(var(--space-4)+env(safe-area-inset-top))]",
+      ].join(" ")}
     >
-      <div className="mx-auto w-full max-w-5xl phone:max-w-105">
-        <Link
-          className={textLink + " mb-3 phone:mb-5"}
-          href="/offers"
-        >
-          <ArrowLeft size={17} />
-          Вернуться к предложениям
-        </Link>
+      <div className="mx-auto w-full max-w-6xl phone:max-w-lg">
+        <header className="mb-5 flex flex-wrap items-center justify-between gap-x-3 phone:mb-3">
+          <Link
+            href="/"
+            aria-label="DamTap — на главную"
+          >
+            <Logo priority />
+          </Link>
+          <Link
+            className={textLink}
+            href="/offers"
+          >
+            <ArrowLeft
+              aria-hidden
+              size={17}
+            />
+            К предложениям
+          </Link>
+        </header>
+
         <div
           className={[
-            "grid grid-cols-[45%_55%] overflow-hidden",
-            "rounded-hero border border-border bg-white shadow-search",
-            "phone:block phone:overflow-visible phone:border-0 phone:shadow-none",
+            "grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]",
+            "overflow-hidden rounded-hero border border-border bg-white",
+            "phone:grid-cols-1 phone:rounded-section",
           ].join(" ")}
         >
-          <aside className="relative flex min-h-156 flex-col overflow-hidden bg-cream tablet:min-h-140 phone:hidden">
-            <div
-              className="absolute -top-20 -right-12 h-40 w-48 -rotate-12 rounded-pill bg-sage"
-              aria-hidden
-            />
-            <div className="relative px-10 pt-9 tablet:px-6">
-              <Link
-                href="/"
-                aria-label="DamTap — на главную"
-              >
-                <Logo priority />
-              </Link>
-              <p className="mt-5 text-page leading-(--leading-heading) font-extrabold tracking-[-.035em] text-balance tablet:text-section-compact">
-                {register
-                  ? "Откройте вкус Астаны"
-                  : "Вкусная еда по разумной цене"}
-              </p>
-              <p className="mt-3 max-w-80 text-body leading-normal text-muted-readable tablet:text-label">
-                {register
-                  ? "Находите блюда рядом и помогайте кафе и пекарням сокращать отходы."
-                  : "Заходите за любимыми блюдами из кафе и пекарен Астаны."}
-              </p>
-            </div>
-            <div className={styles.art + " relative min-h-80 flex-1"}>
-              <Image
-                alt=""
-                fill
-                unoptimized
-                className="object-cover object-top"
-                src={
-                  register
-                    ? "/images/auth-bakery.webp"
-                    : "/images/auth-promenade.webp"
-                }
-                loading="lazy"
-              />
-            </div>
-          </aside>
-          <section className="mx-auto grid w-full max-w-105 min-w-0 content-center gap-5 py-8 compact:px-6 phone:gap-5 phone:p-0">
-            <Link
-              href="/"
-              aria-label="DamTap — на главную"
-              className="hidden phone:inline-flex"
-            >
-              <Logo />
-            </Link>
+          <section
+            aria-labelledby="auth-heading"
+            className={[
+              "col-start-2 row-start-1 grid min-w-0 content-center",
+              "min-h-[34rem] gap-6 px-10 py-12 laptop:px-8",
+              "phone:col-start-1 phone:min-h-0 phone:gap-5 phone:px-5 phone:py-6",
+            ].join(" ")}
+          >
             <div>
-              <h1 className="text-page-compact leading-(--leading-heading) font-extrabold tracking-[-.03em] phone:text-section-compact">
+              <h1
+                id="auth-heading"
+                className={[
+                  "text-page leading-(--leading-heading) font-extrabold",
+                  "tracking-[-.04em] text-balance phone:text-page-compact",
+                ].join(" ")}
+              >
                 {screens[mode][0]}
               </h1>
-              <p className="mt-2 text-label text-muted-readable">
+              <p className="mt-3 max-w-[36ch] text-body leading-normal text-pretty text-muted-readable">
                 {screens[mode][1]}
               </p>
             </div>
             <AuthForm
               mode={mode}
               key={mode}
+              returnTo={
+                next === "reservations"
+                  ? "/account/reservations"
+                  : returnPath(next)
+              }
+              initialProblem={
+                typeof error === "string" && Object.hasOwn(problems, error)
+                  ? problems[error]
+                  : ""
+              }
             />
           </section>
+
+          <div
+            className={[
+              "relative isolate col-start-1 row-start-1 grid content-end overflow-hidden bg-sage",
+              "phone:row-start-2 phone:min-h-44",
+            ].join(" ")}
+          >
+            <Image
+              alt=""
+              fill
+              className="object-cover object-[center_45%] phone:object-[center_22%]"
+              src={
+                register
+                  ? "/images/auth-bakery.webp"
+                  : "/images/auth-promenade.webp"
+              }
+              sizes={
+                "(max-width: 540px) calc(100vw - 2rem), " +
+                "(max-width: 767px) 32rem, (max-width: 1199px) 53vw, 38rem"
+              }
+            />
+            <p
+              className={[
+                styles.caption,
+                "relative p-9 text-page leading-(--leading-heading)",
+                "font-extrabold tracking-[-.035em] text-balance text-white",
+                "tablet:p-6 tablet:text-section-compact phone:hidden",
+              ].join(" ")}
+            >
+              {register
+                ? "Откройте вкус Астаны"
+                : "Вкусная еда по разумной цене"}
+            </p>
+          </div>
         </div>
       </div>
     </main>

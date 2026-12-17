@@ -1,0 +1,302 @@
+import { NextRequest, NextResponse } from "next/server";
+import { backendUrl } from "../../../shared/api/config";
+import { record } from "../../../shared/api/client";
+import { authPath, returnPath } from "../model";
+import {
+  isReservationInput,
+  isReservationKey,
+  lastHistoryPage,
+} from "../reservation-input";
+import { readConfig, type AuthConfig } from "./config";
+import { completeOidc, startOidc } from "./oidc";
+import { flows, flowLifetime, sessions } from "./store";
+
+const privateHeaders = {
+  "Cache-Control": "no-store",
+  "Referrer-Policy": "no-referrer",
+};
+
+function cookieName(config: AuthConfig, kind: "flow" | "session") {
+  return (config.secure ? "__Host-" : "") + "damtap-" + kind;
+}
+
+function cookie(
+  response: NextResponse,
+  config: AuthConfig,
+  kind: "flow" | "session",
+  value = "",
+  maxAge = 0,
+) {
+  response.cookies.set(cookieName(config, kind), value, {
+    httpOnly: true,
+    secure: config.secure,
+    sameSite: "lax",
+    path: "/",
+    maxAge,
+  });
+}
+
+function json(data: unknown) {
+  return NextResponse.json(data, { headers: privateHeaders });
+}
+
+function problem(status: number, title: string) {
+  return NextResponse.json(
+    { title, status },
+    {
+      status,
+      headers: {
+        ...privateHeaders,
+        "Content-Type": "application/problem+json",
+      },
+    },
+  );
+}
+
+function redirect(config: AuthConfig, path: string) {
+  return NextResponse.redirect(new URL(path, config.origin), {
+    status: 303,
+    headers: privateHeaders,
+  });
+}
+
+async function readBody(request: NextRequest) {
+  if (!request.body) return undefined;
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > 1024) {
+        await reader.cancel();
+        return undefined;
+      }
+      chunks.push(value);
+    }
+    const parsed: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    return record(parsed) ? parsed : undefined;
+  } catch {
+    return undefined;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+async function callback(request: NextRequest, config: AuthConfig) {
+  const flowId = request.cookies.get(cookieName(config, "flow"))?.value;
+  const flow = flows.get(flowId);
+  if (!flow) {
+    const response = redirect(config, "/auth/login?error=expired");
+    cookie(response, config, "flow");
+    return response;
+  }
+
+  const query = request.nextUrl.searchParams;
+  if (query.getAll("state").length !== 1 || query.get("state") !== flow.state) {
+    return redirect(config, "/auth/login?error=expired");
+  }
+
+  flows.delete(flowId);
+  let response: NextResponse;
+  try {
+    if (query.has("error")) {
+      throw new Error("Provider rejected authorization");
+    }
+    const session = await completeOidc(config, flow, request.nextUrl.search);
+    const lifetime = Math.floor((session.expiresAt - Date.now()) / 1000);
+    if (lifetime < 1) throw new Error("Auth session already expired");
+
+    const previous = request.cookies.get(cookieName(config, "session"))?.value;
+    sessions.delete(previous);
+    const id = sessions.create(session);
+    response = redirect(config, flow.returnTo);
+    cookie(response, config, "session", id, lifetime);
+  } catch {
+    const error =
+      query.get("error") === "access_denied" ? "cancelled" : "provider";
+    response = redirect(config, authPath(flow.mode, flow.returnTo, error));
+  }
+  cookie(response, config, "flow");
+  return response;
+}
+
+async function spring(
+  config: AuthConfig,
+  sessionId: string | undefined,
+  path: string,
+  init: Pick<RequestInit, "method" | "headers" | "body">,
+) {
+  const session = sessions.get(sessionId);
+  if (!session) {
+    const response = problem(401, "Требуется вход в аккаунт");
+    cookie(response, config, "session");
+    return response;
+  }
+
+  const requestHeaders = new Headers(init.headers);
+  requestHeaders.set("Accept", "application/json");
+  requestHeaders.set("Authorization", "Bearer " + session.accessToken);
+  const url = new URL("/api/" + path, backendUrl());
+  const timeout = AbortSignal.timeout(5000);
+  let upstream: Response;
+  try {
+    upstream = await fetch(url, {
+      ...init,
+      headers: requestHeaders,
+      cache: "no-store",
+      redirect: "error",
+      signal: timeout,
+    });
+  } catch {
+    return timeout.aborted
+      ? problem(504, "Сервис бронирования не ответил вовремя")
+      : problem(502, "Не удалось связаться с сервисом бронирования");
+  }
+  const headers = new Headers(privateHeaders);
+  for (const name of [
+    "Content-Type",
+    "Retry-After",
+    "X-Request-Id",
+    "Location",
+  ]) {
+    const value = upstream.headers.get(name);
+    if (value) headers.set(name, value);
+  }
+  const response = new NextResponse(upstream.body, {
+    status: upstream.status,
+    headers,
+  });
+  if (upstream.status === 401) {
+    sessions.delete(sessionId);
+    cookie(response, config, "session");
+  }
+  return response;
+}
+
+const reservationActionPath =
+  /^reservations\/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\/(?:cancel|pickup-code)$/i;
+
+function historyPath(params: URLSearchParams) {
+  const page = params.get("page") ?? "0";
+  const size = params.get("size") ?? "20";
+  if (
+    [...params.keys()].some((key) => key !== "page" && key !== "size") ||
+    params.getAll("page").length > 1 ||
+    params.getAll("size").length > 1 ||
+    !/^\d{1,6}$/.test(page) ||
+    Number(page) > lastHistoryPage ||
+    !/^\d{1,3}$/.test(size) ||
+    Number(size) < 1 ||
+    Number(size) > 100
+  )
+    return null;
+  return "v2/reservations?" + new URLSearchParams({ page, size }).toString();
+}
+
+export async function handleAuth(request: NextRequest, path: string) {
+  const isRead = request.method === "GET";
+  const isStart = !isRead && (path === "login" || path === "register");
+  const isReservationAction = !isRead && reservationActionPath.test(path);
+  const isReservation = request.method === "POST" && path === "reservations";
+  const routes = isRead
+    ? ["session", "callback", "reservations", "v2/reservations"]
+    : ["login", "register", "logout", "reservations"];
+  if (!routes.includes(path) && !isReservationAction) {
+    return problem(404, "Маршрут не найден");
+  }
+  if (process.env.NEXT_PUBLIC_AUTH_ENABLED !== "true") {
+    return path === "session"
+      ? json({ customer: null })
+      : problem(503, "Вход пока недоступен");
+  }
+
+  try {
+    const config = readConfig();
+    const sessionId = request.cookies.get(cookieName(config, "session"))?.value;
+    if (path === "callback") return await callback(request, config);
+    if (path === "session") {
+      const session = sessions.get(sessionId);
+      if (session) {
+        return json({
+          customer: session.customer,
+          expiresIn: Math.max(
+            1,
+            Math.ceil((session.expiresAt - Date.now()) / 1000),
+          ),
+        });
+      }
+      const response = json({ customer: null });
+      if (sessionId) cookie(response, config, "session");
+      return response;
+    }
+    if (isRead) {
+      const target =
+        path === "v2/reservations"
+          ? historyPath(request.nextUrl.searchParams)
+          : path;
+      return target
+        ? await spring(config, sessionId, target, { method: "GET" })
+        : problem(400, "Проверьте параметры страницы");
+    }
+
+    const origin = request.headers.get("Origin");
+    const marker = request.headers.get("X-DamTap-Request");
+    if (origin !== config.origin || marker !== "auth") {
+      return problem(403, "Действие доступно только на DamTap");
+    }
+    const type = request.headers.get("Content-Type")?.split(";")[0].trim();
+    if (type !== "application/json") {
+      return problem(415, "Ожидается JSON");
+    }
+    const body = await readBody(request);
+    if (isReservation) {
+      const key = request.headers.get("Idempotency-Key");
+      if (!isReservationInput(body) || !isReservationKey(key)) {
+        return problem(400, "Проверьте параметры бронирования");
+      }
+      return await spring(config, sessionId, path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Idempotency-Key": key },
+        body: JSON.stringify(body),
+      });
+    }
+    if (!body || Object.keys(body).length !== (isStart ? 1 : 0)) {
+      return problem(400, "Проверьте параметры запроса");
+    }
+    if (isStart) {
+      if (
+        typeof body.returnTo !== "string" ||
+        returnPath(body.returnTo) !== body.returnTo
+      ) {
+        return problem(400, "Некорректный адрес возврата");
+      }
+      const { flow, authorizationUrl } = await startOidc(
+        config,
+        path,
+        body.returnTo,
+      );
+      const previous = request.cookies.get(cookieName(config, "flow"))?.value;
+      flows.delete(previous);
+      const response = json({
+        ok: true,
+        authorizationUrl: authorizationUrl.href,
+      });
+      cookie(response, config, "flow", flows.create(flow), flowLifetime);
+      return response;
+    }
+    if (isReservationAction)
+      return await spring(config, sessionId, path, { method: "POST" });
+
+    sessions.delete(sessionId);
+    flows.delete(request.cookies.get(cookieName(config, "flow"))?.value);
+    const response = json({ ok: true });
+    cookie(response, config, "session");
+    cookie(response, config, "flow");
+    return response;
+  } catch {
+    return problem(503, "Сервис аккаунтов временно недоступен");
+  }
+}

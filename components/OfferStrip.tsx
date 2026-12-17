@@ -43,7 +43,7 @@ export default function OfferStrip({
       </div>
       <p className="demo-note home-demo-note mb-3 text-label leading-(--leading-meta) text-muted-readable">
         {offers.length
-          ? "Заведения, цены и остатки не проверены. Бронирование пока недоступно."
+          ? "Проверьте время самовывоза в карточке предложения."
           : "Пока нет доступных предложений. Загляните позже."}
       </p>
       <div className="featured-grid grid grid-cols-3 gap-(--content-gap) compact:grid-cols-2 compact:gap-4 phone:grid-cols-1 tablet:[&>article:nth-child(3)]:hidden">

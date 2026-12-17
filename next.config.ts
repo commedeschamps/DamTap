@@ -12,9 +12,11 @@ const nextConfig: NextConfig = {
   },
   rewrites() {
     const backend = backendUrl();
-    return Promise.resolve([
-      { source: "/api/:path*", destination: `${backend}/api/:path*` },
-    ]);
+    return Promise.resolve({
+      fallback: [
+        { source: "/api/:path*", destination: `${backend}/api/:path*` },
+      ],
+    });
   },
 };
 

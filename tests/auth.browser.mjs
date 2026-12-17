@@ -16,26 +16,46 @@ test(
     let customer = null,
       status = 503,
       writes = 0,
-      logins = 0;
+      logins = 0,
+      registrations = 0,
+      expiresIn = 600,
+      destination = "/account";
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("request", (r) => {
       if (
         r.method() === "POST" &&
-        new URL(r.url()).pathname === "/api/reservations"
+        new URL(r.url()).pathname === "/api/auth/reservations"
       )
         writes++;
     });
     await page.route("**/api/auth/*", (route) => {
       const action = route.request().url().split("/").pop();
-      if (action === "session") return route.fulfill({ json: { customer } });
+      if (action === "session")
+        return route.fulfill({ json: { customer, expiresIn } });
       if (action === "logout") {
         customer = null;
         return route.fulfill({ json: { ok: true } });
       }
       if (action === "login") logins++;
-      if (status === 200) customer = { id: "test", firstName: "Айша" };
-      return route.fulfill({ status, json: { ok: status === 200 } });
+      if (action === "register") registrations++;
+      const data = route.request().postDataJSON();
+      assert.deepEqual(Object.keys(data), ["returnTo"]);
+      destination = data.returnTo;
+      return route.fulfill({
+        status,
+        json: {
+          ok: status === 200,
+          authorizationUrl: "https://provider.example/" + action,
+        },
+      });
+    });
+    await page.route("https://provider.example/**", (route) => {
+      customer = { id: "test", firstName: "Айша" };
+      return route.fulfill({
+        status: 303,
+        headers: { Location: origin + destination },
+      });
     });
     async function shot(name, fullPage = true) {
       await page.evaluate(async () => {
@@ -58,10 +78,6 @@ test(
     }
     const enabled = process.env.NEXT_PUBLIC_AUTH_ENABLED === "true";
     const submit = page.locator("form button[type=submit]").last();
-    const fill = async () => {
-      await page.locator("input[name=email]").fill("guest@example.com");
-      await page.locator("input[name=password]").fill("test only");
-    };
     const fits = async () =>
       assert.ok(
         await page.evaluate(
@@ -105,18 +121,11 @@ test(
             .waitFor();
           continue;
         }
-        await submit.click();
+        assert.ok(await submit.isEnabled());
         assert.equal(
-          await page.locator("input[aria-invalid=true]").count(),
-          mode === "login" ? 2 : 3,
+          await page.locator("form input[type=password]").count(),
+          0,
         );
-        assert.ok(
-          await page
-            .locator("input")
-            .first()
-            .evaluate((el) => el === document.activeElement),
-        );
-        if (width === 390 && mode === "register") await shot("validation");
       }
     }
     if (enabled) {
@@ -132,10 +141,8 @@ test(
     }
     await page.goto(origin + "/account/reservations");
     await page.waitForURL("**/auth/login?next=reservations");
-    if (enabled) {
-      await fill();
-      await submit.click();
-    } else assert.ok(await submit.isDisabled());
+    if (enabled) await submit.click();
+    else assert.ok(await submit.isDisabled());
     await page.getByText(/Сервис аккаунтов недоступен/).waitFor();
     await shot("unavailable");
 
@@ -151,19 +158,42 @@ test(
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(origin + "/offers?sort=price");
     await page.locator(".catalogue-grid h3 a").first().click();
-    const triggerName = enabled ? "Войти для проверки" : "О бронировании";
+    await page.waitForURL((url) => url.pathname.startsWith("/offers/"));
+    const original = new URL(page.url()).pathname;
+    if (!enabled) {
+      assert.ok(
+        await page
+          .getByRole("button", { name: "Бронирование недоступно" })
+          .isDisabled(),
+      );
+      assert.equal(writes, 0);
+      return;
+    }
+
+    const guest = page.getByRole("link", { name: "Войти для бронирования" });
+    await guest.waitFor();
+    await guest.click();
+    await page.waitForURL("**/auth/login?next=*");
+    assert.equal(new URL(page.url()).searchParams.get("next"), original);
+    status = 429;
+    await submit.click();
+    await page.getByText(/Слишком много/).waitFor();
+    status = 200;
+    await submit.click();
+    await page.waitForURL("**" + original);
+
     const trigger = page.getByRole("button", {
-      name: triggerName,
+      name: "Забронировать",
+      exact: true,
     });
     await trigger.waitFor();
-    const original = page.url();
     const dialog = page.getByRole("dialog");
-    assert.equal(await dialog.count(), 0);
     await page.getByLabel("Количество порций").selectOption("2");
     await trigger.focus();
     await page.keyboard.press("Enter");
-    await dialog.waitFor();
-    await dialog.getByText("Ещё один шаг").waitFor();
+    await dialog
+      .getByRole("heading", { name: "Подтверждение брони" })
+      .waitFor();
     await dialog.getByText("2 порции").waitFor();
     await shot("dialog", false);
     await page.keyboard.press("Shift+Tab");
@@ -173,80 +203,144 @@ test(
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "hidden" });
     await page.waitForFunction(
-      (name) => document.activeElement?.textContent === name,
-      triggerName,
-      {
-        timeout: 1500,
-      },
+      () => document.activeElement?.textContent === "Забронировать",
     );
-    assert.ok(await trigger.evaluate((el) => el === document.activeElement));
-    assert.equal(page.url(), original);
-    await page.setViewportSize({ width: 320, height: 568 });
+
+    await page.setViewportSize({ width: 320, height: 730 });
     await trigger.click();
     await fits();
-    await dialog.getByText("Создать аккаунт").click();
-    await dialog.locator("[name=firstName]").waitFor();
-    await dialog.getByRole("button", { name: "Войти", exact: true }).click();
-    if (enabled) {
-      await fill();
-      status = 401;
-      await submit.click();
-      await dialog.getByText(/Неверная почта/).waitFor();
-      await shot("credentials", false);
-      status = 429;
-      await submit.click();
-      await dialog.getByText(/Слишком много/).waitFor();
-      status = 200;
-      await page.route("**/api/offers/*", async (route) => {
-        const response = await route.fetch();
-        const data = await response.json();
-        await route.fulfill({ json: { ...data, price: data.price - 1 } });
+    const offerId = original.split("/").at(-1);
+    const detail = await page.request.get(origin + "/api/offers/" + offerId);
+    const offer = await detail.json();
+    const confirmedUnitPrice = offer.price + 50;
+    let reservation = {
+      id: "248bb27e-e25c-4a7d-8e35-0d986d71e770",
+      offerId,
+      title: offer.title,
+      venue: offer.venue,
+      address: offer.address,
+      quantity: 2,
+      unitPrice: confirmedUnitPrice,
+      totalPrice: 2 * confirmedUnitPrice,
+      quantityLeft: 1,
+      pickupStartsAt: offer.pickupStartsAt,
+      endsAt: offer.endsAt,
+      createdAt: new Date().toISOString(),
+      status: "ACTIVE",
+    };
+    const attempts = [];
+    await page.route("**/api/auth/reservations", async (route) => {
+      const request = route.request();
+      attempts.push({
+        key: request.headers()["idempotency-key"],
+        body: request.postDataJSON(),
       });
-      await submit.click();
-      await dialog.getByText(/Цена изменилась/).waitFor();
-      assert.equal(page.url(), original);
-      await dialog.getByText("К предложению").click();
-      await page.getByRole("link", { name: "Профиль" }).click();
-      await page.getByRole("heading", { name: "Айша" }).waitFor();
-      const reservation = {
-        id: "booking",
-        offerId: "1",
-        title: "Тестовая порция",
-        venue: "Кафе",
-        address: "Адрес",
-        quantity: 2,
-        unitPrice: 750,
-        totalPrice: 1500,
-        quantityLeft: 2,
-        pickupStartsAt: "2030-01-01T00:00:00Z",
-        endsAt: "2030-01-01T01:00:00Z",
-        createdAt: "2029-12-31T23:00:00Z",
-        status: "ACTIVE",
-      };
-      let cancels = 0;
-      await page.route("**/api/reservations", (route) =>
-        route.fulfill({ json: [reservation] }),
+      if (attempts.length === 1) return route.abort();
+      if (attempts.length === 2)
+        return route.fulfill({
+          status: 409,
+          json: { code: "PRICE_CHANGED", currentUnitPrice: confirmedUnitPrice },
+        });
+      if (attempts.length === 3)
+        return route.fulfill({ status: 201, json: reservation });
+      return route.fulfill({ status: 409, json: { code: "CONFLICT" } });
+    });
+
+    await dialog
+      .getByRole("button", { name: "Подтвердить бронирование" })
+      .click();
+    await dialog.getByText(/Цена изменилась/).waitFor();
+    assert.equal(attempts.length, 2);
+    assert.deepEqual(attempts[0], attempts[1]);
+    assert.deepEqual(attempts[0].body, {
+      offerId,
+      quantity: 2,
+      expectedUnitPrice: offer.price,
+    });
+    await dialog
+      .getByRole("button", { name: "Подтвердить новую цену" })
+      .click();
+    await dialog.getByText("Бронь создана.").waitFor();
+    assert.notEqual(attempts[2].key, attempts[0].key);
+    assert.equal(attempts[2].body.expectedUnitPrice, confirmedUnitPrice);
+
+    let cancels = 0;
+    await page.route("**/api/auth/v2/reservations?**", (route) => {
+      const pageNumber = Number(
+        new URL(route.request().url()).searchParams.get("page"),
       );
-      await page.route("**/api/reservations/booking/cancel", (route) => {
-        cancels++;
-        return route.fulfill({ json: { ...reservation, status: "CANCELLED" } });
+      assert.equal(
+        new URL(route.request().url()).searchParams.get("size"),
+        "20",
+      );
+      const item = pageNumber
+        ? { ...reservation, id: "old", title: "Старая бронь" }
+        : reservation;
+      return route.fulfill({
+        json: { items: [item], page: pageNumber, size: 20, totalElements: 21 },
       });
-      await page.getByRole("link", { name: "Мои бронирования" }).click();
-      await page.getByText("Активно", { exact: true }).waitFor();
-      await page.getByRole("button", { name: "Отменить бронирование" }).click();
-      assert.equal(cancels, 0);
-      await page.getByRole("button", { name: "Подтвердить отмену" }).click();
-      await page.getByText("Отменено", { exact: true }).waitFor();
-      assert.equal(cancels, 1);
-      await page.getByRole("button", { name: "Выйти" }).click();
-      await page.waitForURL("**/offers");
-    }
-    if (!enabled) {
-      await page.keyboard.press("Escape");
-      await page.getByRole("link", { name: "Профиль", exact: true }).click();
-      await page.waitForURL("**/auth/login");
-    }
-    assert.equal(writes, 0);
+    });
+    await page.route(
+      "**/api/auth/reservations/" + reservation.id + "/cancel",
+      (route) => {
+        cancels++;
+        reservation = { ...reservation, status: "CANCELLED" };
+        return route.fulfill({ json: reservation });
+      },
+    );
+    await dialog.getByRole("link", { name: "Мои бронирования" }).click();
+    await page.getByText("Активно", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Дальше" }).click();
+    await page.getByRole("heading", { name: "Старая бронь" }).waitFor();
+    await page.getByRole("button", { name: "Назад" }).click();
+    await page.getByRole("heading", { name: reservation.title }).waitFor();
+    await page.getByRole("button", { name: "Отменить бронирование" }).click();
+    assert.equal(cancels, 0);
+    await page.getByRole("button", { name: "Подтвердить отмену" }).click();
+    await page.getByText("Отменено", { exact: true }).waitFor();
+    assert.equal(cancels, 1);
+    await page.goto(origin + original);
+    await page.route("**/api/offers/" + offerId, (route) =>
+      route.fulfill({ json: { ...offer, quantityLeft: 0 } }),
+    );
+    await trigger.click();
+    await dialog
+      .getByRole("button", { name: "Подтвердить бронирование" })
+      .click();
+    await dialog
+      .getByRole("alert")
+      .filter({ hasText: "Все порции разобрали" })
+      .waitFor();
+    assert.notEqual(attempts[3].key, attempts[2].key);
+    await dialog.getByRole("link", { name: "Мои бронирования" }).click();
+    await page.getByRole("button", { name: "Выйти" }).click();
+    await page.waitForURL("**/offers");
+
+    await page.goto(origin + "/auth/login?error=cancelled&next=reservations");
+    await page
+      .getByRole("alert")
+      .filter({ hasText: "Вы отменили вход" })
+      .waitFor();
+    await page.getByRole("link", { name: "Создать аккаунт" }).click();
+    await page.waitForURL("**/auth/register?next=reservations");
+    await submit.click();
+    await page.waitForURL("**/account/reservations");
+    assert.equal(registrations, 1);
+    await page.getByRole("button", { name: "Выйти" }).click();
+    await page.waitForURL("**/offers");
+
+    expiresIn = 1;
+    let sessionReads = 0;
+    await page.route("**/api/auth/session", (route) => {
+      const current = customer && sessionReads++ === 0 ? customer : null;
+      return route.fulfill({ json: { customer: current, expiresIn } });
+    });
+    await page.goto(origin + "/auth/login");
+    await submit.click();
+    await page.waitForURL("**/account");
+    await page.getByRole("heading", { name: "Айша" }).waitFor();
+    await page.waitForURL("**/auth/login?error=session");
+    assert.equal(writes, 4);
     assert.deepEqual(errors, []);
   },
 );

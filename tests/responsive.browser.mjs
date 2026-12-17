@@ -241,10 +241,19 @@ test(
             await page.locator(".detail-summary").waitFor();
             await overflow(page);
             await currentNav(page, "/offers");
-            assert.match(
-              await page.locator(".detail-order-status").innerText(),
-              /Бронирование пока недоступно/,
-            );
+            await page
+              .getByRole(
+                process.env.NEXT_PUBLIC_AUTH_ENABLED === "true"
+                  ? "link"
+                  : "button",
+                {
+                  name:
+                    process.env.NEXT_PUBLIC_AUTH_ENABLED === "true"
+                      ? "Войти для бронирования"
+                      : "Бронирование недоступно",
+                },
+              )
+              .waitFor();
             await screenshot(page, `after-detail-${width}.png`);
           },
         );
