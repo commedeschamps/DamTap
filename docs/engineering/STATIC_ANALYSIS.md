@@ -70,3 +70,21 @@ in `PartnerMarketplaceTest` and its PostgreSQL suite check subject allowlisting,
 cross-restaurant isolation, membership revocation and concurrent code redemption.
 The architecture gate prevents business modules from depending on application or Spring
 Security packages. Standard Java cryptography remains available for pickup-code handling.
+
+## Java null-safety contracts
+
+Use Spring Framework 6.2 `@Nullable` for optional request data, legacy fields
+and deliberately absent query filters. Match Spring's `@NonNull` on servlet
+filter overrides. Validate required JSON fields at the MVC boundary. Request
+record constructors retain invalid collection entries so Bean Validation can
+identify the field. Spring Data single-result queries model absence with
+`Optional`, and collections and pages have empty representations.
+
+The backend uses explicit annotations in its mixed MVC, JPA and service
+packages. No package-level default is applied to unannotated external APIs or
+test fixtures. JDT can still warn about non-null values crossing unannotated
+JDK, Mockito, Hamcrest and Spring generic signatures. These conversions are
+reviewed individually and remain visible. Maven compilation and the JDT null
+analysis are separate checks.
+
+[Spring Data JPA 3.5 null handling](https://docs.spring.io/spring-data/jpa/reference/3.5/repositories/null-handling.html)

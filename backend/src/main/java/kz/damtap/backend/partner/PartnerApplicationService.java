@@ -8,6 +8,7 @@ import kz.damtap.backend.partner.PartnerModels.*;
 import kz.damtap.backend.restaurant.RestaurantModels.RestaurantView;
 import kz.damtap.backend.restaurant.RestaurantService;
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,8 +28,11 @@ public class PartnerApplicationService {
 
   @Transactional
   public PartnerReceipt apply(
-      PartnerInput input, String applicantId, String verifiedEmail, boolean emailVerified) {
-    requireCustomer(applicantId);
+      PartnerInput input,
+      @Nullable String subject,
+      @Nullable String verifiedEmail,
+      boolean emailVerified) {
+    String applicantId = requireCustomer(subject);
     String email = input.email().strip().toLowerCase(Locale.ROOT);
     if (!emailVerified
         || verifiedEmail == null
@@ -54,9 +58,10 @@ public class PartnerApplicationService {
         partners
             .lockById(applicationId)
             .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Заявка не найдена."));
-    if (application.applicantId() == null)
+    var applicantId = application.applicantId();
+    if (applicantId == null)
       throw error(HttpStatus.CONFLICT, "Нужна заявка подтверждённого аккаунта.");
-    return restaurants.approve(application.id(), application.venue(), application.applicantId());
+    return restaurants.approve(application.id(), application.venue(), applicantId);
   }
 
   public List<PartnerView> partnerApplications() {

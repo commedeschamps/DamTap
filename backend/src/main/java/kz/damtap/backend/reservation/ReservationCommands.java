@@ -3,6 +3,7 @@ package kz.damtap.backend.reservation;
 import kz.damtap.backend.reservation.ReservationModels.ReservationInput;
 import kz.damtap.backend.reservation.ReservationModels.ReservationView;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -13,7 +14,7 @@ class ReservationCommands {
     this.service = service;
   }
 
-  ReservationView reserve(ReservationInput input, String customerId, String key) {
+  ReservationView reserve(ReservationInput input, String customerId, @Nullable String key) {
     if (key == null) return service.reserve(input, customerId);
     try {
       return service.reserveKeyed(input, customerId, key);

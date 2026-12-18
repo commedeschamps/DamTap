@@ -133,7 +133,8 @@ public class OfferService {
     if (input.oldPrice() < input.price()) {
       throw error(HttpStatus.BAD_REQUEST, "Старая цена не может быть ниже новой.");
     }
-    if (input.minimumPrice() != null && input.minimumPrice() > input.price()) {
+    var minimumPrice = input.minimumPrice();
+    if (minimumPrice != null && minimumPrice > input.price()) {
       throw error(HttpStatus.BAD_REQUEST, "Минимальная цена не может быть выше цены предложения.");
     }
     if (!input.endsAt().isAfter(clock.instant())
@@ -156,7 +157,8 @@ public class OfferService {
     int previousPrice = offer.price();
     int previousMin = offer.effectiveMinimumPrice();
     int newPrice = input.price();
-    int newMin = input.minimumPrice() == null ? previousMin : input.minimumPrice();
+    var requestedMinimum = input.minimumPrice();
+    int newMin = requestedMinimum == null ? previousMin : requestedMinimum;
     if (newPrice > offer.oldPrice()) {
       throw error(HttpStatus.BAD_REQUEST, "Цена предложения не может быть выше старой цены.");
     }

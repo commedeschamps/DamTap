@@ -8,6 +8,8 @@ import java.nio.charset.StandardCharsets;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.NonNull;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.server.ResponseStatusException;
@@ -39,7 +41,9 @@ public class ApiRequestGuard extends OncePerRequestFilter {
 
   @Override
   protected void doFilterInternal(
-      HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+      @NonNull HttpServletRequest request,
+      @NonNull HttpServletResponse response,
+      @NonNull FilterChain chain)
       throws ServletException, IOException {
     String path = request.getServletPath();
     // MockMvc may leave servletPath empty; requestURI is safe under the default context path.
@@ -91,7 +95,7 @@ public class ApiRequestGuard extends OncePerRequestFilter {
     chain.doFilter(new BufferedRequest(request, body), response);
   }
 
-  private void reject(HttpServletResponse response, HttpStatus status, String detail)
+  private void reject(HttpServletResponse response, HttpStatus status, @Nullable String detail)
       throws IOException {
     response.setStatus(status.value());
     response.setContentType("application/problem+json;charset=UTF-8");

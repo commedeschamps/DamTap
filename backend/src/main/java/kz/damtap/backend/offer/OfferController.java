@@ -12,6 +12,7 @@ import kz.damtap.backend.offer.OfferModels.*;
 import kz.damtap.backend.security.AdminAccess;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.lang.Nullable;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -59,10 +60,12 @@ class OfferController {
       @RequestHeader(value = "X-User-Latitude", required = false)
           @jakarta.validation.constraints.DecimalMin("-90")
           @jakarta.validation.constraints.DecimalMax("90")
+          @Nullable
           Double latitude,
       @RequestHeader(value = "X-User-Longitude", required = false)
           @jakarta.validation.constraints.DecimalMin("-180")
           @jakarta.validation.constraints.DecimalMax("180")
+          @Nullable
           Double longitude) {
     if (minPrice > maxPrice)
       throw error(HttpStatus.BAD_REQUEST, "Минимальная цена превышает максимальную");
@@ -89,7 +92,9 @@ class OfferController {
             radiusKm));
   }
 
-  private static GeoPoint visitorOrigin(boolean nearby, Double latitude, Double longitude) {
+  @Nullable
+  private static GeoPoint visitorOrigin(
+      boolean nearby, @Nullable Double latitude, @Nullable Double longitude) {
     if (!nearby) return null;
     if (latitude == null || longitude == null)
       throw error(HttpStatus.BAD_REQUEST, "Разрешите геолокацию для поиска рядом");
@@ -110,7 +115,7 @@ class OfferController {
   @PostMapping("/admin/offers")
   ResponseEntity<OfferView> createOffer(
       @Valid @RequestBody OfferInput input,
-      @RequestHeader(value = "X-Admin-Key", required = false) String key) {
+      @RequestHeader(value = "X-Admin-Key", required = false) @Nullable String key) {
     admin.require(key);
     OfferView result = service.createOffer(input);
     return ResponseEntity.created(URI.create("/api/offers/" + result.id())).body(result);
@@ -121,7 +126,7 @@ class OfferController {
   OfferView updatePricing(
       @PathVariable String id,
       @Valid @RequestBody OfferPriceUpdate input,
-      @RequestHeader(value = "X-Admin-Key", required = false) String key) {
+      @RequestHeader(value = "X-Admin-Key", required = false) @Nullable String key) {
     admin.require(key);
     return service.updatePricing(id, input);
   }
@@ -129,7 +134,8 @@ class OfferController {
   @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "adminKey")
   @GetMapping("/admin/offers/{id}/price-history")
   List<OfferPriceHistoryView> priceHistory(
-      @PathVariable String id, @RequestHeader(value = "X-Admin-Key", required = false) String key) {
+      @PathVariable String id,
+      @RequestHeader(value = "X-Admin-Key", required = false) @Nullable String key) {
     admin.require(key);
     return service.priceHistory(id);
   }

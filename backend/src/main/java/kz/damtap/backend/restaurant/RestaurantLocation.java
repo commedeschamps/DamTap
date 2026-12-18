@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 import kz.damtap.backend.restaurant.RestaurantModels.Hours;
 import kz.damtap.backend.restaurant.RestaurantModels.LocationInput;
+import org.springframework.lang.Nullable;
 
 @Entity
 @Table(name = "restaurant_locations")
@@ -24,8 +25,8 @@ class RestaurantLocation {
   @Column(nullable = false, length = 240)
   private String address;
 
-  private Double latitude;
-  private Double longitude;
+  @Nullable private Double latitude;
+  @Nullable private Double longitude;
 
   @ElementCollection
   @CollectionTable(name = "location_hours", joinColumns = @JoinColumn(name = "location_id"))

@@ -3,14 +3,21 @@ package kz.damtap.backend.shared;
 import java.net.URI;
 import java.util.Locale;
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.NonNull;
+import org.springframework.lang.Nullable;
 import org.springframework.web.server.ResponseStatusException;
 
 public final class BusinessErrors {
   private BusinessErrors() {}
 
-  public static void requireCustomer(String id) {
-    if (id == null || id.isBlank() || id.length() > 200)
-      throw error(HttpStatus.UNAUTHORIZED, "Требуется подтверждённая личность покупателя.");
+  @NonNull
+  public static String requireCustomer(@Nullable String id) {
+    if (id == null || id.isBlank() || id.length() > 200) throw customerRequired();
+    return id;
+  }
+
+  public static ResponseStatusException customerRequired() {
+    return error(HttpStatus.UNAUTHORIZED, "Требуется подтверждённая личность покупателя.");
   }
 
   public static ResponseStatusException conflict(String code, String message) {
@@ -21,7 +28,7 @@ public final class BusinessErrors {
     return failure;
   }
 
-  public static ResponseStatusException error(HttpStatus status, String message) {
+  public static ResponseStatusException error(HttpStatus status, @Nullable String message) {
     return new ResponseStatusException(status, message);
   }
 }

@@ -9,6 +9,7 @@ import kz.damtap.backend.offer.OfferModels.OfferInput;
 import kz.damtap.backend.pricing.PricingMode;
 import kz.damtap.backend.shared.BusinessErrors;
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.Nullable;
 
 @Entity
 @Table(name = "offers")
@@ -36,15 +37,17 @@ public class Offer {
   private String image;
 
   private double distanceKm;
-  private UUID restaurantId;
-  private UUID locationId;
+  @Nullable private UUID restaurantId;
+  @Nullable private UUID locationId;
 
   @Enumerated(EnumType.STRING)
   @Column(length = 12)
+  @Nullable
   private PublicationState publicationState;
 
   @Enumerated(EnumType.STRING)
   @Column(length = 10)
+  @Nullable
   private PricingMode pricingMode;
 
   enum PublicationState {
@@ -53,14 +56,14 @@ public class Offer {
     WITHDRAWN
   }
 
-  private Double latitude;
-  private Double longitude;
+  @Nullable private Double latitude;
+  @Nullable private Double longitude;
   private int price;
   private int oldPrice;
   // Nullable for legacy rows. Do not fabricate historical values during schema upgrade.
-  private Integer initialMarketplacePrice;
-  private Integer minimumPrice;
-  private Integer initialQuantity;
+  @Nullable private Integer initialMarketplacePrice;
+  @Nullable private Integer minimumPrice;
+  @Nullable private Integer initialQuantity;
 
   @Column(nullable = false)
   private Instant endsAt;
@@ -132,10 +135,12 @@ public class Offer {
     pricingMode = mode;
   }
 
-  UUID locationId() {
+  @Nullable
+  public UUID locationId() {
     return locationId;
   }
 
+  @Nullable
   public UUID restaurantId() {
     return restaurantId;
   }
@@ -145,8 +150,8 @@ public class Offer {
   }
 
   String lifecycle(Instant now) {
-    if (publicationState == PublicationState.DRAFT
-        || publicationState == PublicationState.WITHDRAWN) return publicationState.name();
+    if (publicationState == PublicationState.DRAFT) return PublicationState.DRAFT.name();
+    if (publicationState == PublicationState.WITHDRAWN) return PublicationState.WITHDRAWN.name();
     if (!endsAt.isAfter(now)) return "EXPIRED";
     return quantityLeft == 0 ? "SOLD_OUT" : "PUBLISHED";
   }
@@ -158,7 +163,8 @@ public class Offer {
     publicationState = PublicationState.PUBLISHED;
   }
 
-  void refreshLocation(String name, String area, String pickupAddress, Double lat, Double lng) {
+  void refreshLocation(
+      String name, String area, String pickupAddress, @Nullable Double lat, @Nullable Double lng) {
     venue = name;
     district = area;
     address = pickupAddress;
@@ -178,7 +184,10 @@ public class Offer {
   void adjustStock(int adjustment, Instant now) {
     requireActivePublication(now);
     int available = quantityLeft + adjustment;
-    int capacity = initialQuantity + adjustment;
+    var initial = initialQuantity;
+    if (initial == null)
+      throw BusinessErrors.error(HttpStatus.CONFLICT, "Исходный остаток предложения неизвестен.");
+    int capacity = initial + adjustment;
     if (available < 0 || capacity > 10000)
       throw BusinessErrors.error(HttpStatus.CONFLICT, "Остаток выходит за допустимые границы.");
     quantityLeft = available;
@@ -197,7 +206,8 @@ public class Offer {
   }
 
   int maximumFloor() {
-    return initialMarketplacePrice == null ? oldPrice : initialMarketplacePrice;
+    var initial = initialMarketplacePrice;
+    return initial == null ? oldPrice : initial;
   }
 
   public String id() {
@@ -232,10 +242,12 @@ public class Offer {
     return distanceKm;
   }
 
+  @Nullable
   public Double latitude() {
     return latitude;
   }
 
+  @Nullable
   public Double longitude() {
     return longitude;
   }
@@ -265,7 +277,8 @@ public class Offer {
   }
 
   public int effectiveMinimumPrice() {
-    return minimumPrice == null ? price : minimumPrice;
+    var floor = minimumPrice;
+    return floor == null ? price : floor;
   }
 
   public void updatePricing(int newPrice, int newMinimumPrice) {
@@ -302,24 +315,27 @@ public class Offer {
   public void restore(int quantity) {
     if (quantity < 1 || quantityLeft + quantity > 10000)
       throw new IllegalArgumentException("Invalid restored quantity");
-    if (initialQuantity != null && quantityLeft + quantity > initialQuantity)
+    var initial = initialQuantity;
+    if (initial != null && quantityLeft + quantity > initial)
       throw new IllegalArgumentException("Restored quantity exceeds initial inventory");
     quantityLeft += quantity;
   }
 
   public kz.damtap.backend.pricing.PricingContext pricingContext() {
+    var initialPrice = initialMarketplacePrice;
+    var initialStock = initialQuantity;
     return new kz.damtap.backend.pricing.PricingContext(
         oldPrice,
-        initialMarketplacePrice == null
+        initialPrice == null
             ? java.util.OptionalInt.empty()
-            : java.util.OptionalInt.of(initialMarketplacePrice),
+            : java.util.OptionalInt.of(initialPrice),
         price,
-        minimumPrice == null ? price : minimumPrice,
+        effectiveMinimumPrice(),
         pickupStartsAt,
         endsAt,
-        initialQuantity == null
+        initialStock == null
             ? java.util.OptionalInt.empty()
-            : java.util.OptionalInt.of(initialQuantity),
+            : java.util.OptionalInt.of(initialStock),
         quantityLeft,
         pricingMode);
   }

@@ -12,6 +12,7 @@ import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.lang.Nullable;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -32,7 +33,8 @@ public class ApiExceptionHandler {
     var problem = ApiProblems.of(exception.getStatusCode(), exception.getReason());
     var body = exception.getBody();
     problem.setType(body.getType());
-    if (body.getProperties() != null) body.getProperties().forEach(problem::setProperty);
+    var properties = body.getProperties();
+    if (properties != null) properties.forEach(problem::setProperty);
     return problem;
   }
 
@@ -95,7 +97,7 @@ public class ApiExceptionHandler {
     return ApiProblems.of(HttpStatus.INTERNAL_SERVER_ERROR, "Внутренняя ошибка сервера.");
   }
 
-  private static boolean connectionFailure(Throwable failure) {
+  private static boolean connectionFailure(@Nullable Throwable failure) {
     for (int depth = 0; failure != null && depth < 12; depth++, failure = failure.getCause()) {
       if (failure instanceof SQLException sql && connectionState(sql.getSQLState())) return true;
       // After Hikari evicts a failed connection, rollback can replace the original exception.
@@ -109,7 +111,7 @@ public class ApiExceptionHandler {
     return false;
   }
 
-  private static boolean connectionState(String state) {
+  private static boolean connectionState(@Nullable String state) {
     return state != null
         && (state.startsWith("08")
             || java.util.Set.of("57P01", "57P02", "57P03", "53300").contains(state));

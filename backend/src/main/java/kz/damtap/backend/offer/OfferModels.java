@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.List;
 import kz.damtap.backend.offer.PartnerOfferModels.DraftInput;
 import kz.damtap.backend.restaurant.RestaurantModels.LocationView;
+import org.springframework.lang.Nullable;
 
 public final class OfferModels {
   private OfferModels() {}
@@ -57,9 +58,9 @@ public final class OfferModels {
       @NotBlank @Size(max = 1000) String pickupInstructions,
       @NotNull @Min(0) @Max(10000) Integer quantityLeft,
       @NotNull @Size(max = 20) List<@NotBlank @Size(max = 80) String> allergens,
-      @Min(1) @Max(1_000_000) Integer minimumPrice,
-      @DecimalMin("-90") @DecimalMax("90") Double latitude,
-      @DecimalMin("-180") @DecimalMax("180") Double longitude) {
+      @Min(1) @Max(1_000_000) @Nullable Integer minimumPrice,
+      @DecimalMin("-90") @DecimalMax("90") @Nullable Double latitude,
+      @DecimalMin("-180") @DecimalMax("180") @Nullable Double longitude) {
     public OfferInput {
       // Preserve nulls for Bean Validation while preventing caller-owned list mutations.
       allergens =
@@ -83,11 +84,10 @@ public final class OfferModels {
     @com.fasterxml.jackson.annotation.JsonIgnore
     @AssertTrue(message = "Укажите обе координаты заведения")
     public boolean isLocationValid() {
-      return latitude == null && longitude == null
-          || latitude != null
-              && longitude != null
-              && Double.isFinite(latitude)
-              && Double.isFinite(longitude);
+      var lat = latitude;
+      var lng = longitude;
+      return lat == null && lng == null
+          || lat != null && lng != null && Double.isFinite(lat) && Double.isFinite(lng);
     }
 
     public OfferInput(
@@ -195,7 +195,7 @@ public final class OfferModels {
       String pickupInstructions,
       int quantityLeft,
       List<String> allergens,
-      Double userDistanceKm,
+      @Nullable Double userDistanceKm,
       boolean dynamicPricing) {
     public OfferView {
       allergens = List.copyOf(allergens);
@@ -241,7 +241,10 @@ public final class OfferModels {
       return from(offer, effectivePrice, strategy, null);
     }
 
-    static OfferView from(Offer offer, int effectivePrice, String strategy, GeoPoint origin) {
+    static OfferView from(
+        Offer offer, int effectivePrice, String strategy, @Nullable GeoPoint origin) {
+      var latitude = offer.latitude();
+      var longitude = offer.longitude();
       return new OfferView(
           offer.id(),
           offer.title(),
@@ -258,16 +261,16 @@ public final class OfferModels {
           offer.pickupInstructions(),
           offer.quantityLeft(),
           List.copyOf(offer.allergens()),
-          origin == null || offer.latitude() == null || offer.longitude() == null
+          origin == null || latitude == null || longitude == null
               ? null
-              : origin.distanceTo(offer.latitude(), offer.longitude()),
+              : origin.distanceTo(latitude, longitude),
           "dynamic-markdown-v1".equals(strategy) && offer.effectiveMinimumPrice() < offer.price());
     }
   }
 
   public record OfferPriceUpdate(
       @NotNull @Min(1) @Max(1_000_000) Integer price,
-      @Min(1) @Max(1_000_000) Integer minimumPrice,
+      @Min(1) @Max(1_000_000) @Nullable Integer minimumPrice,
       @NotBlank @Size(max = 200) String reason) {}
 
   public record OfferPriceHistoryView(

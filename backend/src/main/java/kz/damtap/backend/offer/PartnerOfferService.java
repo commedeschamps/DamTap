@@ -123,9 +123,10 @@ class PartnerOfferService {
   ManagedOffer price(UUID restaurant, String subject, String id, ManagedPriceInput input) {
     var offer = lockOwned(restaurant, subject, id);
     offer.requireActivePublication(clock.instant());
-    if (input.pricingMode() != null) {
-      requireMode(input.pricingMode());
-      offer.changeMode(input.pricingMode());
+    var mode = input.pricingMode();
+    if (mode != null) {
+      requireMode(mode);
+      offer.changeMode(mode);
     }
     return new ManagedOffer(
         offers.updatePricing(
@@ -163,8 +164,8 @@ class PartnerOfferService {
   private OfferInput draftData(UUID restaurant, DraftInput input) {
     var location = restaurants.location(restaurant, input.locationId());
     requireWindow(location, input.pickupStartsAt(), input.endsAt());
-    if (input.oldPrice() < input.price()
-        || input.minimumPrice() != null && input.minimumPrice() > input.price())
+    var floor = input.minimumPrice();
+    if (input.oldPrice() < input.price() || floor != null && floor > input.price())
       throw error(HttpStatus.BAD_REQUEST, "Проверьте диапазон цены.");
     requireMode(input.pricingMode());
     return OfferModels.fromDraft(input, location);

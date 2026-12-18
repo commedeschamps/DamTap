@@ -3,6 +3,7 @@ package kz.damtap.backend.security;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
 import kz.damtap.backend.shared.ApiProblems;
+import kz.damtap.backend.shared.BusinessErrors;
 import kz.damtap.backend.shared.DependencyMetrics;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,6 +12,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.lang.NonNull;
+import org.springframework.lang.Nullable;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
@@ -38,7 +41,7 @@ public class CustomerSecurity {
     }
     boolean configured = decoder != null;
     JwtDecoder verifiedDecoder =
-        configured
+        decoder != null
             ? decoder
             : token -> {
               throw new BadJwtException("Customer authentication is not configured");
@@ -128,12 +131,24 @@ public class CustomerSecurity {
     }
   }
 
+  @Nullable
   private static URI parseUri(String value) {
     try {
       return URI.create(value);
     } catch (IllegalArgumentException invalid) {
       return null;
     }
+  }
+
+  @NonNull
+  public static Jwt requireToken(@Nullable Jwt token) {
+    if (token == null) throw BusinessErrors.customerRequired();
+    return token;
+  }
+
+  @NonNull
+  public static String requireSubject(@Nullable Jwt token) {
+    return BusinessErrors.requireCustomer(requireToken(token).getSubject());
   }
 
   private static final class IdentityUnavailable extends BadJwtException {

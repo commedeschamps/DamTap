@@ -78,7 +78,8 @@ class ProductionConfigurationTest {
     }
     settings.setProperty(
         "spring.datasource.url", "jdbc:postgresql://localhost/test?sslmode=verify-full");
-    settings.setProperty("spring.flyway.user", settings.getProperty("spring.datasource.username"));
+    settings.setProperty(
+        "spring.flyway.user", settings.getRequiredProperty("spring.datasource.username"));
     assertThatThrownBy(() -> new StagingConfiguration(settings))
         .hasMessageContaining("separate Flyway");
   }

@@ -1,5 +1,7 @@
 package kz.damtap.backend.partner;
 
+import static kz.damtap.backend.security.CustomerSecurity.requireToken;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -10,6 +12,7 @@ import kz.damtap.backend.restaurant.RestaurantModels.RestaurantView;
 import kz.damtap.backend.security.AdminAccess;
 import kz.damtap.backend.shared.PageResponse;
 import org.springframework.http.ResponseEntity;
+import org.springframework.lang.Nullable;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.validation.annotation.Validated;
@@ -30,20 +33,22 @@ class PartnerController {
   @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "customerBearer")
   @PostMapping("/partner-applications")
   ResponseEntity<PartnerReceipt> apply(
-      @Valid @RequestBody PartnerInput input, @AuthenticationPrincipal Jwt customer) {
+      @Valid @RequestBody PartnerInput input, @AuthenticationPrincipal @Nullable Jwt customer) {
+    var token = requireToken(customer);
     return ResponseEntity.status(201)
         .body(
             service.apply(
                 input,
-                customer.getSubject(),
-                customer.getClaimAsString("email"),
-                Boolean.TRUE.equals(customer.getClaim("email_verified"))));
+                token.getSubject(),
+                token.getClaimAsString("email"),
+                Boolean.TRUE.equals(token.getClaim("email_verified"))));
   }
 
   @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "adminKey")
   @PostMapping("/admin/partner-applications/{id}/approve")
   RestaurantView approve(
-      @PathVariable UUID id, @RequestHeader(value = "X-Admin-Key", required = false) String key) {
+      @PathVariable UUID id,
+      @RequestHeader(value = "X-Admin-Key", required = false) @Nullable String key) {
     admin.require(key);
     return service.approve(id);
   }
@@ -51,25 +56,25 @@ class PartnerController {
   @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "customerBearer")
   @PostMapping("/administration/partner-applications/{id}/approve")
   RestaurantView approveAsAdministrator(
-      @PathVariable UUID id, @AuthenticationPrincipal Jwt administrator) {
-    admin.requireSubject(administrator.getSubject());
+      @PathVariable UUID id, @AuthenticationPrincipal @Nullable Jwt administrator) {
+    admin.requireSubject(requireToken(administrator).getSubject());
     return service.approve(id);
   }
 
   @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "customerBearer")
   @GetMapping("/administration/partner-applications")
   PageResponse<PartnerView> applicationsForAdministrator(
-      @AuthenticationPrincipal Jwt administrator,
+      @AuthenticationPrincipal @Nullable Jwt administrator,
       @RequestParam(defaultValue = "0") @Min(0) @Max(100000) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-    admin.requireSubject(administrator.getSubject());
+    admin.requireSubject(requireToken(administrator).getSubject());
     return service.page(page, size);
   }
 
   @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "adminKey")
   @GetMapping("/admin/partner-applications")
   List<PartnerView> partnerApplications(
-      @RequestHeader(value = "X-Admin-Key", required = false) String key) {
+      @RequestHeader(value = "X-Admin-Key", required = false) @Nullable String key) {
     admin.require(key);
     return service.partnerApplications();
   }
@@ -77,7 +82,7 @@ class PartnerController {
   @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "adminKey")
   @GetMapping("/admin/v2/partner-applications")
   kz.damtap.backend.shared.PageResponse<PartnerView> page(
-      @RequestHeader(value = "X-Admin-Key", required = false) String key,
+      @RequestHeader(value = "X-Admin-Key", required = false) @Nullable String key,
       @RequestParam(defaultValue = "0")
           @jakarta.validation.constraints.Min(0)
           @jakarta.validation.constraints.Max(100000)

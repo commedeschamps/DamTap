@@ -11,6 +11,7 @@ import kz.damtap.backend.reservation.ReservationModels.*;
 import kz.damtap.backend.shared.PageResponse;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,7 +50,8 @@ public class ReservationService {
     return reserveLocked(input, customerId, key);
   }
 
-  private ReservationView reserveLocked(ReservationInput input, String customerId, String key) {
+  private ReservationView reserveLocked(
+      ReservationInput input, String customerId, @Nullable String key) {
     metrics.track(ReservationMetrics.Operation.BOOK);
     requireCustomer(customerId);
     // The row lock protects stock, quota and the current price.

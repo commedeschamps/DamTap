@@ -3,6 +3,7 @@ package kz.damtap.backend.reservation;
 import jakarta.validation.constraints.*;
 import java.time.Instant;
 import kz.damtap.backend.offer.Offer;
+import org.springframework.lang.Nullable;
 
 public final class ReservationModels {
   private ReservationModels() {}
@@ -10,7 +11,7 @@ public final class ReservationModels {
   public record ReservationInput(
       @NotBlank @Size(max = 36) String offerId,
       @NotNull @Min(1) @Max(10) Integer quantity,
-      @Min(1) @Max(1_000_000) Integer expectedUnitPrice) {
+      @Min(1) @Max(1_000_000) @Nullable Integer expectedUnitPrice) {
     public ReservationInput(String offerId, Integer quantity) {
       this(offerId, quantity, null);
     }
@@ -30,8 +31,8 @@ public final class ReservationModels {
       Instant endsAt,
       Instant createdAt,
       String status,
-      Instant cancelledAt,
-      Instant pickedUpAt,
+      @Nullable Instant cancelledAt,
+      @Nullable Instant pickedUpAt,
       boolean requiresPickupCode,
       String pickupInstructions) {
     static ReservationView from(Reservation reservation, Instant now) {
@@ -80,7 +81,7 @@ public final class ReservationModels {
       Instant pickupStartsAt,
       Instant endsAt,
       String status,
-      Instant noShowAt) {
+      @Nullable Instant noShowAt) {
     static PartnerReservation from(Reservation reservation, Instant now) {
       Offer offer = reservation.offer();
       return new PartnerReservation(

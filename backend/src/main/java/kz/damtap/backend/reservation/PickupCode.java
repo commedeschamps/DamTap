@@ -6,6 +6,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.HexFormat;
+import org.springframework.lang.Nullable;
 
 final class PickupCode {
   private static final SecureRandom RANDOM = new SecureRandom();
@@ -29,7 +30,7 @@ final class PickupCode {
     }
   }
 
-  static boolean matches(String hash, String code) {
+  static boolean matches(@Nullable String hash, String code) {
     return hash != null
         && MessageDigest.isEqual(
             hash.getBytes(StandardCharsets.US_ASCII),

@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.Locale;
 import java.util.UUID;
 import kz.damtap.backend.partner.PartnerModels.PartnerInput;
+import org.springframework.lang.Nullable;
 
 @Entity
 @Table(name = "partner_applications")
@@ -21,9 +22,11 @@ public class PartnerApplication {
   private Instant createdAt;
 
   @Column(name = "email_key", length = 254, unique = true)
+  @Nullable
   private String emailKey; // Nullable so existing rows need no destructive backfill.
 
   @Column(name = "applicant_id", length = 200, unique = true)
+  @Nullable
   private String applicantId; // One application per verified identity; nullable for legacy rows.
 
   protected PartnerApplication() {}
@@ -53,10 +56,12 @@ public class PartnerApplication {
     return createdAt;
   }
 
+  @Nullable
   public String emailKey() {
     return emailKey;
   }
 
+  @Nullable
   public String applicantId() {
     return applicantId;
   }

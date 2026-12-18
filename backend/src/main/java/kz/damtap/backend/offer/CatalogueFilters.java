@@ -1,6 +1,7 @@
 package kz.damtap.backend.offer;
 
 import java.util.List;
+import org.springframework.lang.Nullable;
 
 /** Additional public catalogue predicates; applied before both counting and paging. */
 public record CatalogueFilters(
@@ -11,7 +12,7 @@ public record CatalogueFilters(
     boolean availableNow,
     List<String> ids,
     boolean includeUnavailable,
-    GeoPoint origin,
+    @Nullable GeoPoint origin,
     int radiusKm) {
   public CatalogueFilters {
     ids = List.copyOf(ids);

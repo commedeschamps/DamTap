@@ -19,6 +19,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.lang.Nullable;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -175,6 +176,51 @@ class PartnerMarketplaceTest {
     mvc.perform(get("/api/reservations/" + id).with(jwt().jwt(t -> t.subject("buyer"))))
         .andExpect(jsonPath("$.status").value("NO_SHOW"))
         .andExpect(jsonPath("$.unitPrice").value(700));
+  }
+
+  @Test
+  void invalidCollectionsReachBeanValidation() throws Exception {
+    var tenant = tenant("owner");
+    var draft = new java.util.HashMap<>(offerInput(tenant.location()));
+    draft.put("allergens", java.util.Collections.singletonList(null));
+    send(post(ROOT + tenant.id() + "/offers"), "owner", draft)
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors['allergens[0]']").exists());
+
+    send(
+            post(ROOT + tenant.id() + "/locations"),
+            "owner",
+            Map.of("name", "Location", "district", "Centre", "address", "Main Street"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors.hours").exists());
+  }
+
+  @Test
+  void stockAdjustmentRejectsUnknownInitialInventory() throws Exception {
+    var tenant = tenant("owner");
+    var offer = draft(tenant, "owner");
+    action(tenant, offer, "publish", "owner").andExpect(status().isOk());
+    jdbc.update("update offers set initial_quantity = null where id = ?", offer);
+    send(post(ROOT + tenant.id() + "/offers/" + offer + "/stock"), "owner", Map.of("adjustment", 1))
+        .andExpect(status().isConflict());
+    assertThat(
+            jdbc.queryForObject(
+                "select quantity_left from offers where id = ?", Integer.class, offer))
+        .isEqualTo(3);
+  }
+
+  @Test
+  void authenticatedRequestsWithoutJwtOrAdminSubjectFailClosed() throws Exception {
+    mvc.perform(
+            get("/api/reservations")
+                .with(
+                    org.springframework.security.test.web.servlet.request
+                        .SecurityMockMvcRequestPostProcessors.user("buyer")))
+        .andExpect(status().isUnauthorized());
+    mvc.perform(
+            get("/api/administration/partner-applications")
+                .with(jwt().jwt(token -> token.claims(claims -> claims.remove("sub")))))
+        .andExpect(status().isForbidden());
   }
 
   @Test
@@ -352,7 +398,8 @@ class PartnerMarketplaceTest {
     return send(post(ROOT + a.id() + "/members"), owner, Map.of("subject", staff));
   }
 
-  private ResultActions send(MockHttpServletRequestBuilder request, String subject, Object data)
+  private ResultActions send(
+      MockHttpServletRequestBuilder request, String subject, @Nullable Object data)
       throws Exception {
     request.with(jwt().jwt(token -> token.subject(subject)));
     if (data != null)

@@ -10,6 +10,7 @@ import java.util.Map;
 import kz.damtap.backend.pricing.PricingService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Repository;
 
 /** SQL filtering/paging without collection fetch joins (which would paginate in memory). */
@@ -67,23 +68,21 @@ class OfferCatalogue {
     return prices.otherwise(offer.get("price"));
   }
 
-  List<Offer> search(String query, String category, String sort, Pageable page) {
+  List<Offer> search(String query, String category, String sort, @Nullable Pageable page) {
     return search(query, category, sort, page, CatalogueFilters.defaults());
   }
 
   List<Offer> search(
-      String query, String category, String sort, Pageable page, CatalogueFilters extra) {
+      String query, String category, String sort, @Nullable Pageable page, CatalogueFilters extra) {
     var cb = entityManager.getCriteriaBuilder();
     var criteria = cb.createQuery(Offer.class);
     var offer = criteria.from(Offer.class);
     criteria.where(filters(cb, offer, query, category, extra));
+    var origin = extra.origin();
     Expression<?> key =
         switch (sort) {
           case "price" -> price(cb, offer);
-          case "distance" ->
-              extra.origin() == null
-                  ? offer.get("distanceKm")
-                  : distance(cb, offer, extra.origin());
+          case "distance" -> origin == null ? offer.get("distanceKm") : distance(cb, offer, origin);
           case "ending" -> offer.get("endsAt");
           case "discount", "featured" ->
               // Promote before division. Criteria as(Double.class) can leave SQL integer division.
@@ -193,6 +192,7 @@ class OfferCatalogue {
                 " "),
             offer.get("address"));
     text = cb.concat(text, " Астана");
+    var origin = extra.origin();
     return new Predicate[] {
       cb.or(
           cb.isNull(offer.get("publicationState")),
@@ -204,12 +204,12 @@ class OfferCatalogue {
       extra.district().isEmpty()
           ? cb.conjunction()
           : cb.equal(offer.get("district"), extra.district()),
-      extra.origin() == null
+      origin == null
           ? cb.conjunction()
           : cb.and(
               cb.isNotNull(offer.get("latitude")),
               cb.isNotNull(offer.get("longitude")),
-              cb.lessThanOrEqualTo(distance(cb, offer, extra.origin()), (double) extra.radiusKm())),
+              cb.lessThanOrEqualTo(distance(cb, offer, origin), (double) extra.radiusKm())),
       extra.minPrice() == 0 ? cb.conjunction() : cb.ge(price(cb, offer), extra.minPrice()),
       extra.maxPrice() == 1_000_000 ? cb.conjunction() : cb.le(price(cb, offer), extra.maxPrice()),
       extra.availableNow()
