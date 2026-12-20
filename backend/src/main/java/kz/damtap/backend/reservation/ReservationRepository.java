@@ -1,5 +1,6 @@
 package kz.damtap.backend.reservation;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -8,6 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.lang.Nullable;
 
 public interface ReservationRepository extends JpaRepository<Reservation, UUID> {
   @Query(
@@ -52,12 +54,32 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
       "select r.offer.id from Reservation r where r.id = :id and r.offer.restaurantId = :restaurant")
   Optional<String> findOfferIdForRestaurant(UUID id, UUID restaurant);
 
+  String RESTAURANT_FILTERS =
+      """
+      where r.offer.restaurantId = :restaurant
+        and (cast(:locationId as uuid) is null or r.offer.locationId = :locationId)
+        and (:allStatuses = true or (r.status = :stored and
+          ((:expired = true and r.offer.endsAt <= :now)
+            or (:expired = false and (:stored <> kz.damtap.backend.reservation.ReservationStatus.ACTIVE
+              or r.offer.endsAt > :now)))))
+      """;
+
   @Query(
       value =
-          """
-      select r from Reservation r join fetch r.offer where r.offer.restaurantId = :restaurant
-      order by r.createdAt desc, r.id desc
-      """,
-      countQuery = "select count(r) from Reservation r where r.offer.restaurantId = :restaurant")
-  Page<Reservation> pageRestaurant(UUID restaurant, Pageable pageable);
+          "select r from Reservation r join fetch r.offer "
+              + RESTAURANT_FILTERS
+              + """
+          order by case when :pickupOrder = true then r.offer.pickupStartsAt end,
+            r.createdAt desc, r.id desc
+          """,
+      countQuery = "select count(r) from Reservation r " + RESTAURANT_FILTERS)
+  Page<Reservation> pageRestaurant(
+      UUID restaurant,
+      @Nullable UUID locationId,
+      boolean allStatuses,
+      ReservationStatus stored,
+      boolean expired,
+      Instant now,
+      boolean pickupOrder,
+      Pageable pageable);
 }

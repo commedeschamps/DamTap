@@ -71,6 +71,11 @@ cross-restaurant isolation, membership revocation and concurrent code redemption
 The architecture gate prevents business modules from depending on application or Spring
 Security packages. Standard Java cryptography remains available for pickup-code handling.
 
+The `SPRING_ENDPOINT` inventory exception for `analytics.AnalyticsController` covers
+only `summary`, `daily`, `offers` and `locations`. PostgreSQL marketplace tests verify
+restaurant membership, foreign location rejection, input bounds and no-store responses.
+The same review date and access-boundary re-review requirement apply.
+
 ## Java null-safety contracts
 
 Use Spring Framework 6.2 `@Nullable` for optional request data, legacy fields

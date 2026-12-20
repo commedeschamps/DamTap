@@ -30,9 +30,10 @@ class PartnerOfferController {
   PageResponse<ManagedOffer> list(
       @PathVariable UUID restaurant,
       @AuthenticationPrincipal @Nullable Jwt jwt,
+      @RequestParam(required = false) @Nullable UUID locationId,
       @RequestParam(defaultValue = "0") @Min(0) @Max(100000) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-    return service.list(restaurant, requireSubject(jwt), page, size);
+    return service.list(restaurant, requireSubject(jwt), locationId, page, size);
   }
 
   @PostMapping

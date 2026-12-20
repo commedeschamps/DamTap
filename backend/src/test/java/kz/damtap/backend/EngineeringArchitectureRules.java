@@ -24,7 +24,8 @@ final class EngineeringArchitectureRules {
   static final ArchRule BUSINESS_HAS_NO_SECURITY_IMPLEMENTATION =
       noClasses()
           .that()
-          .resideInAnyPackage("..offer..", "..reservation..", "..partner..", "..restaurant..")
+          .resideInAnyPackage(
+              "..offer..", "..reservation..", "..partner..", "..restaurant..", "..analytics..")
           .and()
           .areNotAnnotatedWith(org.springframework.web.bind.annotation.RestController.class)
           .should()

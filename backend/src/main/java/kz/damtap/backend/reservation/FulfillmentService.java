@@ -6,11 +6,14 @@ import java.time.Clock;
 import java.util.UUID;
 import kz.damtap.backend.offer.OfferService;
 import kz.damtap.backend.reservation.ReservationModels.PartnerReservation;
+import kz.damtap.backend.reservation.ReservationModels.PartnerStatus;
 import kz.damtap.backend.restaurant.RestaurantService;
 import kz.damtap.backend.shared.PageResponse;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -35,10 +38,32 @@ class FulfillmentService {
     this.clock = clock;
   }
 
-  PageResponse<PartnerReservation> list(UUID restaurant, String subject, int page, int size) {
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+  PageResponse<PartnerReservation> list(
+      UUID restaurant,
+      String subject,
+      @Nullable UUID locationId,
+      @Nullable PartnerStatus status,
+      boolean pickupOrder,
+      int page,
+      int size) {
     restaurants.requireMember(restaurant, subject);
+    if (locationId != null) restaurants.location(restaurant, locationId);
     var now = clock.instant();
-    var result = reservations.pageRestaurant(restaurant, PageRequest.of(page, size));
+    var stored =
+        status == null || status == PartnerStatus.EXPIRED
+            ? ReservationStatus.ACTIVE
+            : ReservationStatus.valueOf(status.name());
+    var result =
+        reservations.pageRestaurant(
+            restaurant,
+            locationId,
+            status == null,
+            stored,
+            status == PartnerStatus.EXPIRED,
+            now,
+            pickupOrder,
+            PageRequest.of(page, size));
     return new PageResponse<>(
         result.map(item -> PartnerReservation.from(item, now)).getContent(),
         page,

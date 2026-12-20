@@ -72,9 +72,18 @@ public final class ReservationModels {
     }
   }
 
+  public enum PartnerStatus {
+    ACTIVE,
+    CANCELLED,
+    PICKED_UP,
+    EXPIRED,
+    NO_SHOW
+  }
+
   public record PartnerReservation(
       String id,
       String offerId,
+      @Nullable java.util.UUID locationId,
       String title,
       int quantity,
       int unitPrice,
@@ -87,6 +96,7 @@ public final class ReservationModels {
       return new PartnerReservation(
           reservation.id().toString(),
           offer.id(),
+          offer.locationId(),
           offer.title(),
           reservation.quantity(),
           reservation.unitPrice(),

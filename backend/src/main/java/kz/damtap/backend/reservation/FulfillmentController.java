@@ -28,9 +28,13 @@ class FulfillmentController {
   PageResponse<PartnerReservation> list(
       @PathVariable UUID restaurant,
       @AuthenticationPrincipal @Nullable Jwt jwt,
+      @RequestParam(required = false) @Nullable UUID locationId,
+      @RequestParam(required = false) @Nullable PartnerStatus status,
+      @RequestParam(defaultValue = "false") boolean pickupOrder,
       @RequestParam(defaultValue = "0") @Min(0) @Max(100000) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-    return service.list(restaurant, requireSubject(jwt), page, size);
+    return service.list(
+        restaurant, requireSubject(jwt), locationId, status, pickupOrder, page, size);
   }
 
   @PostMapping("/{id}/pickup")

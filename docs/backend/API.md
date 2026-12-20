@@ -91,7 +91,7 @@ OIDC administrators use bounded `GET /api/administration/partner-applications` a
 
 ### Managed offers
 
-Use `/api/partner/restaurants/{restaurant}/offers`. Both owner and staff can manage offers for that restaurant. GET returns paged items with `offer`, `locationId` and `status`. POST creates a draft. PUT `/{id}` edits a draft. Both write inputs contain `locationId`, `title`, `category`, `image`, `price`, `oldPrice`, `minimumPrice` (optional), `quantity`, `pickupStartsAt`, `endsAt`, `pickupInstructions`, `allergens` and `pricingMode` (`STATIC` or `DYNAMIC`). The API resolves location details and validates the pickup window against opening hours.
+Use `/api/partner/restaurants/{restaurant}/offers`. Both owner and staff can manage offers for that restaurant. GET returns paged items with `offer`, `locationId`, `status`, `basePrice`, `minimumPrice` and `pricingMode`. An optional `locationId` filters the page and its total. Use `basePrice` to edit pricing and `offer.price` for the live quote. POST creates a draft. PUT `/{id}` edits a draft. Both write inputs contain `locationId`, `title`, `category`, `image`, `price`, `oldPrice`, `minimumPrice` (optional), `quantity`, `pickupStartsAt`, `endsAt`, `pickupInstructions`, `allergens` and `pricingMode` (`STATIC` or `DYNAMIC`). The API resolves location details and validates the pickup window against opening hours.
 
 - POST `/{id}/publish` requires a draft with positive stock and an unexpired, valid pickup window.
 - POST `/{id}/withdraw` closes a live publication to further bookings. Existing reservations retain their confirmation, pickup window, and customer cancellation rights. Withdrawal is terminal for that offer.
@@ -103,11 +103,39 @@ Use `/api/partner/restaurants/{restaurant}/offers`. Both owner and staff can man
 
 ### Fulfillment
 
-- GET `/api/partner/restaurants/{restaurant}/reservations` returns paged reservations for that restaurant with the offer, quantity, unit price, pickup window, status and `noShowAt` when recorded. It omits customer identifiers and pickup secrets.
+- GET `/api/partner/restaurants/{restaurant}/reservations` returns paged reservations for that restaurant with the offer, `locationId`, quantity, unit price, pickup window, status and `noShowAt` when recorded. Optional `locationId` and `status` (`ACTIVE`, `PICKED_UP`, `CANCELLED`, `EXPIRED`, `NO_SHOW`) filter items and total before pagination. Set `pickupOrder=true` for oldest pickup starts first. The default is newest bookings first. Foreign locations return 404. It omits customer identifiers and pickup secrets.
 - POST `/api/reservations/{id}/pickup-code` is available to the customer who owns the reservation, during the pickup window, for an active managed reservation. Returns `{"code":"…"}` with no-store. Issuing another code invalidates the previous one. The Next.js customer history uses this endpoint through its private gateway.
 - POST `/api/partner/restaurants/{restaurant}/reservations/{id}/pickup` accepts the code shown by the customer. Confirmation shares the offer lock with cancellation and rotates the reservation to `PICKED_UP` exactly once. The code is an opaque, random 128-bit bearer secret; the database stores its SHA-256 digest. [OWASP single-use token guidance](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html)
 - After the window, an uncollected managed reservation is displayed as `EXPIRED`. POST `/api/partner/restaurants/{restaurant}/reservations/{id}/no-show` records `NO_SHOW` explicitly and invalidates any code. Neither expiry nor no-show restores expired stock. The legacy admin pickup endpoint still serves legacy reservations; managed reservations go through code confirmation.
 - Customer receipts add `requiresPickupCode` and `pickupInstructions` and expose the final status. Existing booking inputs, checkout idempotency, legacy offer and reservation identifiers, and the confirmed monetary snapshot retain their contracts.
+
+### Partner analytics
+
+Base path `/api/partner/restaurants/{restaurant}/analytics`. All four GET routes require a Bearer JWT and an OWNER or STAFF membership for that restaurant. Unknown restaurants, restaurants outside the caller's memberships, and unknown or foreign location IDs return 404. Invalid inputs return 400 Problem Details. Successful reports use `Cache-Control: no-store`.
+
+| Route        | Response                                                                                                                                                                                           |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/summary`   | `{period, metrics}` for all matching reservations.                                                                                                                                                 |
+| `/daily`     | `{period, items}`, with one `{date, metrics}` per day in ascending order. Days without reservations have zero metrics.                                                                             |
+| `/offers`    | `PageResponse` of `{offerId, title, locationId, metrics}` for offers with matching reservations. Sort by fulfilled portions descending, fulfilled gross value descending, then offer ID ascending. |
+| `/locations` | `PageResponse` of `{locationId, name, metrics}` for locations in scope, including locations with zero activity. Sort by location name, then ID. Names are current.                                 |
+
+Supply `from` (inclusive) and `to` (exclusive) as ISO calendar dates (`YYYY-MM-DD`, years 0001–9999). The range spans 1–366 calendar days. Boundaries are local midnights in `Asia/Almaty`. For example, `?from=2027-01-01&to=2027-02-01` includes every January booking. An optional `locationId` UUID narrows every report to that location. `period` echoes `from`, `to`, `timeZone` and `locationId` (null when unfiltered). Paged routes accept `page` (0–100000, default 0) and `size` (1–100, default 20) and return `{items, page, size, totalElements}`; pages past the end have empty items and retain the total.
+
+All metrics describe reservations **created** in the selected period on managed offers belonging to the restaurant. Current outcomes are attributed to each reservation's booking day, even when pickup or cancellation happened after `to`. Results for the same period can change as reservations resolve. Each request reads a consistent snapshot. Legacy offers with no restaurant assignment are outside the reports.
+
+| Metric                   | Definition                                                                                                                                                                                                                                       |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `reservations`           | Count of qualifying bookings, one per reservation. All statuses count.                                                                                                                                                                           |
+| `reservationsByStatus`   | Counts of `active`, `cancelled`, `pickedUp`, `expired` and `noShow`. An ACTIVE reservation becomes effectively expired at the pickup deadline. A partner's explicit no-show record moves it to `noShow`. Each reservation appears in one bucket. |
+| `reservedPortions`       | Sum of booked quantities across all statuses. This measures booking activity and includes cancelled portions even if later rebooked.                                                                                                             |
+| `fulfilledPortions`      | Sum of quantities on picked-up reservations.                                                                                                                                                                                                     |
+| `fulfilledGrossValueKzt` | Sum of quantity × confirmed reservation unit price for picked-up reservations, in whole KZT. This measures fulfilled order value. Collected revenue and payment settlement are outside this report.                                              |
+| `rates.pickup`           | Picked-up bookings ÷ pickup outcomes.                                                                                                                                                                                                            |
+| `rates.cancellation`     | Cancelled bookings ÷ all qualifying bookings.                                                                                                                                                                                                    |
+| `rates.noShow`           | Explicit no-show bookings ÷ pickup outcomes.                                                                                                                                                                                                     |
+
+Pickup outcomes are picked-up + expired + explicit no-show bookings. Active and cancelled bookings are outside that denominator. Rates are fractions from 0 to 1 rounded to four decimal places, with zero for a zero denominator. Empty scopes have zero summary metrics, zero-filled daily points, an empty offer ranking and zero metrics for any locations in scope.
 
 ### Identity outages
 

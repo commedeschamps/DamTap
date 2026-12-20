@@ -77,7 +77,12 @@ class ArchitectureTest {
           .should()
           .dependOnClassesThat()
           .resideInAnyPackage(
-              "..offer..", "..reservation..", "..partner..", "..pricing..", "..security..");
+              "..offer..",
+              "..reservation..",
+              "..partner..",
+              "..pricing..",
+              "..security..",
+              "..analytics..");
 
   // Guard the prerequisites of the three time-limited Spring 6.2 advisory assessments.
   @ArchTest

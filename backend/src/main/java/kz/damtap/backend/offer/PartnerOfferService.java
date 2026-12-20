@@ -16,7 +16,9 @@ import kz.damtap.backend.restaurant.RestaurantService;
 import kz.damtap.backend.shared.PageResponse;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -45,11 +47,12 @@ class PartnerOfferService {
     this.history = history;
   }
 
-  PageResponse<ManagedOffer> list(UUID restaurant, String subject, int page, int size) {
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+  PageResponse<ManagedOffer> list(
+      UUID restaurant, String subject, @Nullable UUID locationId, int page, int size) {
     restaurants.requireMember(restaurant, subject);
-    var result =
-        repository.findByRestaurantIdOrderByCreatedAtDescIdDesc(
-            restaurant, PageRequest.of(page, size));
+    if (locationId != null) restaurants.location(restaurant, locationId);
+    var result = repository.pageRestaurant(restaurant, locationId, PageRequest.of(page, size));
     return new PageResponse<>(
         result.map(this::view).getContent(), page, size, result.getTotalElements());
   }
@@ -128,11 +131,10 @@ class PartnerOfferService {
       requireMode(mode);
       offer.changeMode(mode);
     }
-    return new ManagedOffer(
+    var updated =
         offers.updatePricing(
-            offer, new OfferPriceUpdate(input.price(), input.minimumPrice(), input.reason())),
-        offer.locationId(),
-        offer.lifecycle(clock.instant()));
+            offer, new OfferPriceUpdate(input.price(), input.minimumPrice(), input.reason()));
+    return view(offer, updated);
   }
 
   PageResponse<OfferPriceHistoryView> history(
@@ -157,8 +159,17 @@ class PartnerOfferService {
   }
 
   private ManagedOffer view(Offer offer) {
+    return view(offer, offers.toView(offer));
+  }
+
+  private ManagedOffer view(Offer offer, OfferModels.OfferView view) {
     return new ManagedOffer(
-        offers.toView(offer), offer.locationId(), offer.lifecycle(clock.instant()));
+        view,
+        offer.locationId(),
+        offer.lifecycle(clock.instant()),
+        offer.price(),
+        offer.effectiveMinimumPrice(),
+        offer.pricingContext().mode());
   }
 
   private OfferInput draftData(UUID restaurant, DraftInput input) {

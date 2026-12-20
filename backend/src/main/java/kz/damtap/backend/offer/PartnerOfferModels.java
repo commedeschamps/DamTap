@@ -44,5 +44,10 @@ public final class PartnerOfferModels {
       @Nullable PricingMode pricingMode) {}
 
   public record ManagedOffer(
-      OfferModels.OfferView offer, @Nullable UUID locationId, String status) {}
+      OfferModels.OfferView offer,
+      @Nullable UUID locationId,
+      String status,
+      int basePrice,
+      int minimumPrice,
+      PricingMode pricingMode) {}
 }
