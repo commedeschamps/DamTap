@@ -4,23 +4,32 @@ The frontend now reads Spring Boot data. Start the backend before using the UI;
 API failures show retry states, without a mock fallback. Authentication/reservations
 remain unavailable. Development seed venues and stock are unverified examples.
 
-Start both services from the repository root:
+Start Docker, copy `.env.example` to `.env`, and set a local database user and
+unique password. Then run from the repository root:
 
 ```sh
-npm run dev:all
-# Short alias:
+npm ci
 make dev
+# Optional, in a second terminal after startup:
+make dev-seed
 ```
 
-The launcher selects Java 17 automatically on macOS, starts Spring Boot on 8080,
-waits for readiness, then starts Next.js on 3000. Ctrl+C stops both process trees;
-if either service exits, the other is stopped too. Occupied ports are reported
-without stopping existing processes. On other systems, select Java 17 with JAVA_HOME.
-Override backend port with PORT (or an exported local HTTP BACKEND_URL), and frontend
-port with FRONTEND_PORT, e.g. `PORT=8081 FRONTEND_PORT=3001 npm run dev:all`.
-Existing database/profile/seed environment settings are passed to Spring unchanged.
-The default dev database is persistent H2 in backend/data; restart does not renew
-expired offers or replenish inventory.
+The launcher selects Java 17 automatically on macOS and searches up to 100 ports
+per service, starting at 8080 for Spring Boot and 3000 for Next.js. It prints both
+URLs after startup. Ctrl+C stops both process trees. On other systems, select
+Java 17 with JAVA_HOME.
+Set `BACKEND_PORT` and `FRONTEND_PORT` to require specific ports, for example
+`BACKEND_PORT=8081 FRONTEND_PORT=3001 make dev`. The launcher also accepts
+`SERVER_PORT`, the port in a local HTTP `BACKEND_URL`, and `PORT` as backend
+overrides in that order after `BACKEND_PORT`.
+For local OIDC, open the printed frontend URL and register that exact origin
+with `/api/auth/callback` at the provider. Fixed ports keep the callback URI stable.
+`make dev` (`npm run dev:all`) starts PostgreSQL 17, waits for database health,
+and runs Spring with Flyway before starting Next.js. Ctrl+C stops the apps.
+Use `docker compose stop db` to stop the database and retain its data. Explicit
+`SPRING_PROFILES_ACTIVE` or `DB_URL` settings select manual backend configuration.
+See [local database operations](docs/backend/DATABASE.md#local-postgresql) for
+credentials, seed details, backup, and restore.
 
 `npm run dev` still starts only Next.js. For separate terminals or an external
 backend, use the manual commands below. Both services must be available; after
@@ -38,8 +47,8 @@ BACKEND_URL=http://127.0.0.1:8080 npm run dev
 
 On macOS select Java 17 with `export JAVA_HOME=$(/usr/libexec/java_home -v 17)`.
 PostgreSQL/prod configuration and OIDC requirements remain in [backend development](docs/backend/DEVELOPMENT.md).
-Do not point test runners at a user database. Seeds only run on an empty dev database;
-restarting never renews stock or deadlines.
+Use a disposable database for tests. PostgreSQL fixtures load on demand and
+restarts retain stock and deadlines.
 
 ```sh
 BACKEND_URL=http://127.0.0.1:18080 make check
@@ -191,5 +200,5 @@ CI не меняет исходники; lint warnings, статические �
 от 1 часа до 5 часов 42 минут по данным demo-offers.json. Используется отдельная H2 в памяти: существующие данные, заказы и
 ключи не нужны. Новый запуск создаёт свежий демонабор. Остановка — Ctrl+C.
 Если порты заняты: `DEMO_FRONTEND_PORT=3002 DEMO_BACKEND_PORT=8082 npm run demo`.
-Обычный dev-seed также использует 30-дневный срок; существующие строки при
-перезапуске не продлеваются и остатки не пополняются автоматически.
+`make dev-seed` добавляет примеры в локальную PostgreSQL. Перезапуск сохраняет
+сроки и остатки.

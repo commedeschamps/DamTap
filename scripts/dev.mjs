@@ -1,12 +1,13 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createServer } from "node:net";
+import { createInterface } from "node:readline";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const windows = process.platform === "win32";
-const children = [];
+const children = new Set();
 const cancelled = new AbortController();
 let shutdown;
 
@@ -27,6 +28,7 @@ function signal(child, name) {
 }
 
 function alive(child) {
+  if (!child.pid) return false;
   if (windows) return child.exitCode === null && child.signalCode === null;
   try {
     process.kill(-child.pid, 0);
@@ -36,38 +38,58 @@ function alive(child) {
   }
 }
 
+async function terminate(child) {
+  if (!children.delete(child) || !alive(child)) return;
+  signal(child, "SIGTERM");
+  const deadline = Date.now() + 5000;
+  while (alive(child) && Date.now() < deadline) await delay(100);
+  if (alive(child)) signal(child, "SIGKILL");
+}
+
 function stop(code) {
   if (shutdown) return shutdown;
   cancelled.abort();
   process.exitCode = code;
-  shutdown = (async () => {
-    for (const child of children) signal(child, "SIGTERM");
-    const deadline = Date.now() + 5000;
-    while (children.some(alive) && Date.now() < deadline) await delay(100);
-    for (const child of children.filter(alive)) signal(child, "SIGKILL");
-  })();
+  shutdown = Promise.all([...children].map(terminate));
   return shutdown;
 }
 
-function start(label, command, args, cwd, env, shell = false) {
+function start(command, args, cwd, env, readyPattern, shell = false) {
   const child = spawn(command, args, {
     cwd,
     env,
     shell,
-    stdio: "inherit",
+    stdio: ["inherit", "pipe", "pipe"],
     detached: !windows,
   });
-  children.push(child);
+  children.add(child);
+  const state = { child, ready: false, running: false, bindFailed: false };
+  for (const [stream, output] of [
+    [child.stdout, process.stdout],
+    [child.stderr, process.stderr],
+  ]) {
+    stream.pipe(output, { end: false });
+    createInterface({ input: stream }).on("line", (line) => {
+      if (readyPattern.test(line)) state.ready = true;
+      if (
+        /EADDRINUSE|Address already in use|Port \d+ was already in use/i.test(
+          line,
+        )
+      )
+        state.bindFailed = true;
+    });
+  }
   child.on("error", (error) => {
-    console.error(`${label}: ${error.message}`);
-    void stop(1);
+    state.error = error;
   });
-  child.on("exit", (code) => {
-    if (cancelled.signal.aborted) return;
-    console.error(`${label} завершился. Останавливаю второй сервер.`);
-    void stop(code ?? 1);
+  child.on("close", (code) => {
+    state.error ??= new Error(`Сервер завершился (код ${code ?? "—"}).`);
+    if (state.running && !cancelled.signal.aborted) {
+      console.error(state.error.message);
+      void stop(code || 1);
+    }
   });
-  return child;
+  return state;
 }
 
 function javaEnvironment() {
@@ -93,51 +115,132 @@ function javaEnvironment() {
   return javaHome ? { JAVA_HOME: javaHome } : {};
 }
 
+function portNumber(value, name) {
+  if (!/^\d+$/.test(value) || Number(value) < 1 || Number(value) > 65535)
+    throw new Error(`${name}: укажите целое число от 1 до 65535.`);
+  return Number(value);
+}
+
+async function localPostgres() {
+  // Explicit Spring configuration keeps the existing manual and H2 demo paths.
+  if (process.env.SPRING_PROFILES_ACTIVE || process.env.DB_URL) return {};
+
+  const compose = ["compose", "-f", "compose.yaml"];
+  const config = spawnSync(
+    "docker",
+    [...compose, "config", "--format", "json"],
+    {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "inherit"],
+    },
+  );
+  if (config.error) throw config.error;
+  if (config.status !== 0) {
+    throw new Error("Настройте DB_USER и DB_PASSWORD в локальном файле .env.");
+  }
+  const db = JSON.parse(config.stdout).services.db;
+  const {
+    POSTGRES_DB: name,
+    POSTGRES_USER: user,
+    POSTGRES_PASSWORD: password,
+  } = db.environment;
+  if (["damtap_refactor_test", "damtap_load_test"].includes(name)) {
+    throw new Error("DB_NAME зарезервировано для одноразовой базы тестов.");
+  }
+  const port = db.ports[0].published;
+
+  console.log(`Запуск PostgreSQL 17 на 127.0.0.1:${port}…`);
+  const child = spawn(
+    "docker",
+    [...compose, "up", "--wait", "--wait-timeout", "90", "db"],
+    { cwd: root, stdio: "inherit", signal: cancelled.signal },
+  );
+  await new Promise((accept, reject) => {
+    child.once("error", reject);
+    child.once("close", (code) => {
+      if (code === 0) accept();
+      else
+        reject(
+          new Error("PostgreSQL не готов. Проверьте docker compose logs db."),
+        );
+    });
+  });
+
+  return {
+    SPRING_PROFILES_ACTIVE: "postgres",
+    DB_URL: `jdbc:postgresql://127.0.0.1:${port}/${encodeURIComponent(name)}`,
+    DB_USER: user,
+    DB_PASSWORD: password,
+    FLYWAY_DB_USER: user,
+    FLYWAY_DB_PASSWORD: password,
+  };
+}
+
 function freePort(port, host) {
   return new Promise((accept, reject) => {
     const server = createServer();
-    server.once("error", () =>
-      reject(
-        new Error(
-          `Порт ${host}:${port} занят или недоступен. Остановите предыдущий запуск или выберите другой порт.`,
-        ),
-      ),
-    );
-    server.listen(port, host, () => server.close(accept));
+    server.once("error", (error) => {
+      if (error.code === "EADDRINUSE") accept(false);
+      else reject(error);
+    });
+    server.listen(port, host, () => server.close(() => accept(true)));
   });
 }
 
-async function waitForBackend(origin) {
-  const deadline = Date.now() + 120_000;
-  while (Date.now() < deadline && !cancelled.signal.aborted) {
-    try {
-      const response = await fetch(`${origin}/actuator/health/readiness`, {
-        signal: AbortSignal.any([cancelled.signal, AbortSignal.timeout(1000)]),
-      });
-      const body = await response.json();
-      if (response.ok && body?.status === "UP") return;
-    } catch {
-      /* Spring is still starting; process failures are handled by start(). */
-    }
-    await delay(250, undefined, { signal: cancelled.signal });
+async function backendReady(origin) {
+  try {
+    const response = await fetch(`${origin}/actuator/health/readiness`, {
+      signal: AbortSignal.any([cancelled.signal, AbortSignal.timeout(1000)]),
+    });
+    return response.ok && (await response.json()).status === "UP";
+  } catch {
+    return false;
   }
-  if (cancelled.signal.aborted) throw cancelled.signal.reason;
-  throw new Error(
-    "Backend не запустился за 120 секунд. Подробности — в логе выше.",
-  );
 }
 
-process.once("SIGINT", () => {
+async function launch(
+  label,
+  { first, fixed, host, reserved },
+  spawnServer,
+  probe,
+) {
+  const last = Math.min(fixed ? first : first + 99, 65535);
+  for (let port = first; port <= last; port++) {
+    cancelled.signal.throwIfAborted();
+    if (port === reserved || !(await freePort(port, host))) continue;
+    cancelled.signal.throwIfAborted();
+    const state = spawnServer(port);
+    const deadline = Date.now() + 120_000;
+    while (Date.now() < deadline) {
+      cancelled.signal.throwIfAborted();
+      if (state.bindFailed) break;
+      if (state.error) throw state.error;
+      if (state.ready && (!probe || (await probe(port)))) {
+        cancelled.signal.throwIfAborted();
+        if (state.error) throw state.error;
+        state.running = true;
+        return port;
+      }
+      await delay(250, undefined, { signal: cancelled.signal });
+    }
+    if (!state.bindFailed)
+      throw new Error(`${label} не запустился за 120 секунд.`);
+    await terminate(state.child);
+  }
+  const range = fixed ? first : `${first}–${last}`;
+  throw new Error(`${label}: нет свободного порта ${host} (${range}).`);
+}
+
+process.on("SIGINT", () => {
   void stop(130);
 });
-process.once("SIGTERM", () => {
+process.on("SIGTERM", () => {
   void stop(143);
 });
 
 try {
-  const backend = new URL(
-    process.env.BACKEND_URL || `http://127.0.0.1:${process.env.PORT || 8080}`,
-  );
+  const backend = new URL(process.env.BACKEND_URL || "http://127.0.0.1:8080");
   if (
     backend.protocol !== "http:" ||
     !["127.0.0.1", "localhost", "[::1]"].includes(backend.hostname) ||
@@ -151,54 +254,79 @@ try {
       "dev:all запускает локальный HTTP backend. Для внешнего backend используйте npm run dev.",
     );
   }
-  const backendPort = Number(backend.port || 80);
-  const frontendPort = Number(process.env.FRONTEND_PORT || 3000);
-  if (
-    !Number.isInteger(frontendPort) ||
-    frontendPort < 1 ||
-    frontendPort > 65535
-  )
-    throw new Error("FRONTEND_PORT должен быть целым числом от 1 до 65535.");
-  const env = {
-    ...process.env,
-    ...javaEnvironment(),
-    BACKEND_URL: backend.origin,
-    PORT: String(backendPort),
-    SERVER_ADDRESS: backend.hostname.replace(/^\[|\]$/g, ""),
-  };
-  await Promise.all([
-    freePort(backendPort, env.SERVER_ADDRESS),
-    freePort(frontendPort, "127.0.0.1"),
-  ]);
-  console.log(
-    `Backend: ${backend.origin} · Frontend: http://localhost:${frontendPort}\nОстановка обоих серверов: Ctrl+C`,
-  );
-  if (!cancelled.signal.aborted) {
-    start(
-      "Backend",
-      windows ? "mvnw.cmd" : "./mvnw",
-      ["-B", "-ntp", "spring-boot:run"],
-      resolve(root, "backend"),
-      env,
-      windows,
-    );
-    await waitForBackend(backend.origin);
-    if (!cancelled.signal.aborted)
+  const backendOverride =
+    process.env.BACKEND_PORT ||
+    process.env.SERVER_PORT ||
+    (process.env.BACKEND_URL ? backend.port || "80" : process.env.PORT);
+  const frontendOverride = process.env.FRONTEND_PORT;
+  const backendFirst = portNumber(backendOverride || "8080", "Backend");
+  const frontendFirst = portNumber(frontendOverride || "3000", "FRONTEND_PORT");
+  const backendHost = backend.hostname.replace(/^\[|\]$/g, "");
+  const frontendHost = "127.0.0.1";
+  const backendOrigin = (port) => `http://${backend.hostname}:${port}`;
+  const frontendOrigin = (port) => `http://${frontendHost}:${port}`;
+  const javaEnv = javaEnvironment();
+  const databaseEnv = await localPostgres();
+
+  const backendPort = await launch(
+    "Backend",
+    {
+      first: backendFirst,
+      fixed: Boolean(backendOverride),
+      host: backendHost,
+      reserved: frontendOverride ? frontendFirst : undefined,
+    },
+    (port) =>
       start(
-        "Frontend",
+        windows ? "mvnw.cmd" : "./mvnw",
+        ["-B", "-ntp", "spring-boot:run"],
+        resolve(root, "backend"),
+        {
+          ...process.env,
+          ...javaEnv,
+          ...databaseEnv,
+          PORT: String(port),
+          SERVER_PORT: String(port),
+          SERVER_ADDRESS: backendHost,
+        },
+        new RegExp(`Tomcat started on port ${port}\\b`),
+        windows,
+      ),
+    (port) => backendReady(backendOrigin(port)),
+  );
+
+  const frontendPort = await launch(
+    "Frontend",
+    {
+      first: frontendFirst,
+      fixed: Boolean(frontendOverride),
+      host: frontendHost,
+    },
+    (port) =>
+      start(
         process.execPath,
         [
           resolve(root, "node_modules/next/dist/bin/next"),
           "dev",
           "--hostname",
-          "127.0.0.1",
+          frontendHost,
           "--port",
-          String(frontendPort),
+          String(port),
         ],
         root,
-        env,
-      );
-  }
+        {
+          ...process.env,
+          BACKEND_URL: backendOrigin(backendPort),
+          AUTH_ORIGIN: frontendOrigin(port),
+          DAMTAP_LOCAL_DEV_PORT: String(port),
+        },
+        /✓ Ready/,
+      ),
+  );
+  console.log(
+    `Backend: ${backendOrigin(backendPort)} · Frontend: ${frontendOrigin(frontendPort)}`,
+  );
+  console.log("Остановка обоих серверов: Ctrl+C");
 } catch (error) {
   if (!cancelled.signal.aborted) {
     console.error(error.message);
