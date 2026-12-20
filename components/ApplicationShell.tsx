@@ -36,7 +36,8 @@ export default function ApplicationShell({
   footer: React.ReactNode;
   children: React.ReactNode;
 }) {
-  if (usePathname().startsWith("/auth/")) return children;
+  const pathname = usePathname();
+  if (pathname === "/partner" || pathname.startsWith("/auth/")) return children;
   return (
     <>
       <a

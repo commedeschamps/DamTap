@@ -8,6 +8,67 @@ Indexes cover available expiry/category/price, reservation customer quota aggreg
 
 V6 adds an index for owner-scoped, newest-first reservation history and a unique constraint on customer and idempotency key. Legacy rows keep null keys and expected prices. A confirmed price, when provided, must match the server's price snapshot. A losing concurrent insert rolls back stock changes before the application reads the winning reservation in a new transaction.
 
+## Local PostgreSQL
+
+Start Docker with Compose v2. From the repository root, copy `.env.example` to
+the ignored `.env` and set `DB_USER` and a unique `DB_PASSWORD`. Keep the same
+credentials for an existing volume. PostgreSQL uses these variables when it
+initializes the volume. Set `DB_PORT` in `.env` if loopback port `55432` is busy.
+
+```sh
+npm ci
+make dev
+# Optional, once the launcher prints both URLs
+make dev-seed
+```
+
+The launcher starts only the Compose `db` service and waits for an authenticated
+SQL health check. Spring applies the existing Flyway migrations, then Next.js
+starts once the API is ready. `make dev-seed` uses the local container's Unix
+socket. It adds two restaurants, offers and sample reservations that feed the
+partner analytics queries. Re-running it preserves fixture stock and dates. To
+view the partner dashboard with local OIDC, set `DAMTAP_DEMO_OWNER_SUBJECT` to
+the test owner's OIDC `sub` before the first seed. Without it the owner is
+`damtap-local-owner`. Configure OIDC as usual to sign in.
+
+Ctrl+C stops Spring and Next.js. The database keeps running until stopped.
+
+```sh
+docker compose stop db                # Stop the database, keep the container and data
+docker compose down                   # Remove local containers, keep the named volume
+docker compose up --wait db           # Start or recreate the database container
+```
+
+Keep `postgres-data` to retain the data. `make integration` uses its own
+Testcontainers database or an explicitly supplied disposable
+`damtap_refactor_test` database. Keep the local `.env` and its database for `make dev`.
+
+### Backup and restore
+
+With the database running, save a custom-format dump. Keep the dump private.
+
+```sh
+mkdir -p .cache/local-postgres
+(umask 077; docker compose exec -T db sh -ec \
+  'pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+  > .cache/local-postgres/damtap.dump)
+```
+
+Restore into a fresh database in the same local container. Choose an unused name
+if `damtap_restored` already exists. The dump includes Flyway history.
+
+```sh
+docker compose exec -T db sh -ec \
+  'createdb -U "$POSTGRES_USER" damtap_restored'
+docker compose exec -T db sh -ec \
+  'pg_restore --exit-on-error --single-transaction --no-owner \
+    -U "$POSTGRES_USER" -d damtap_restored' < .cache/local-postgres/damtap.dump
+```
+
+To use the restored database, stop the apps and run `DB_NAME=damtap_restored make dev`.
+To return to the original database, stop the apps and run `make dev` with the
+original `.env`.
+
 ## Fresh database
 
 Provide DB_URL (`jdbc:postgresql://host:5432/database`), DB_USER and DB_PASSWORD, then run with `--spring.profiles.active=postgres`. Use `prod` for deployment (includes postgres and requires trusted OIDC configuration). Flyway creates a fresh schema, then Hibernate validates it. Production does not seed demo data. Do not combine postgres with dev/test. Keep credentials out of committed files, commands shared with others, logs and tickets.

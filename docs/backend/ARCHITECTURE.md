@@ -9,6 +9,7 @@ DamTap is one Spring Boot 3.5 application and one relational database. Feature p
 | offer       | Catalogue SQL, offer creation, eligibility/inventory, demo seeding                        | pricing context, shared                       |
 | reservation | Owner-only receipts, quotas, stock transaction, confirmed price snapshot, outcome metrics | offer service/entity, pricing service, shared |
 | partner     | Verified-email onboarding applications and admin views                                    | shared                                        |
+| analytics   | Restaurant-scoped reporting over current reservation outcomes and confirmed prices        | restaurant service, shared                    |
 | pricing     | Server-owned context, strategy contract, static quote and price/eligibility guards        | shared                                        |
 | security    | OIDC validation, admin access, bounded admission/body guard                               | config, shared                                |
 | config      | Profile guards, typed request/CORS properties, OpenAPI                                    | framework only                                |
@@ -16,7 +17,11 @@ DamTap is one Spring Boot 3.5 application and one relational database. Feature p
 
 Repositories stay inside their owning feature in production code. ReservationService obtains the managed Offer through OfferService.lockForReservation, which requires an existing write transaction. The reservation-to-offer JPA relation is deliberate: both modules share one database and transaction. Returning a managed entity internally is acceptable at this explicit boundary; controllers never return or reference entities. There are no public generic entity setters. API DTOs are immutable records, separately named Input/View/Receipt.
 
-ArchUnit checks cycles, repository access, controller persistence/entity dependencies, pricing/shared direction and exclusions relevant to reviewed Spring advisories. No user/auth/analytics packages are created without implemented use cases. External OIDC owns identity; venue remains display text.
+Analytics checks membership through RestaurantService. Its read-only JDBC queries aggregate the shared offer, reservation and location tables without importing their entities or repositories. Each report keeps membership, metrics and page counts in one repeatable-read transaction. Reservation-status or ownership schema changes must preserve the reporting queries.
+
+On local PostgreSQL 17.10, `EXPLAIN (ANALYZE, BUFFERS)` covered summary, daily, offer and location queries with 100 restaurants, 400 locations, 12,000 offers and 720,000 synthetic reservations. Individual queries took 0.02–22.4 ms for a 31-day report, 0.02–74.0 ms for a 365-day report and 0.02–5.4 ms for a 365-day report filtered to one location. Short-range plans used the existing restaurant and reservation-history indexes. Broader unfiltered plans often chose a parallel reservation scan. These timings describe the local fixture. The analytics module uses the existing schema and indexes.
+
+ArchUnit checks cycles, repository access, controller persistence/entity dependencies, pricing/shared direction and exclusions relevant to reviewed Spring advisories. External OIDC owns identity; venue remains display text.
 
 ```mermaid
 flowchart LR

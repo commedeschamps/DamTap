@@ -9,9 +9,16 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.lang.Nullable;
 
 public interface OfferRepository extends JpaRepository<Offer, String> {
-  Page<Offer> findByRestaurantIdOrderByCreatedAtDescIdDesc(UUID restaurantId, Pageable pageable);
+  @Query(
+      """
+      select o from Offer o where o.restaurantId = :restaurant
+      and (cast(:locationId as uuid) is null or o.locationId = :locationId)
+      order by o.createdAt desc, o.id desc
+      """)
+  Page<Offer> pageRestaurant(UUID restaurant, @Nullable UUID locationId, Pageable pageable);
 
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select o from Offer o where o.restaurantId = :restaurant and o.id = :id")

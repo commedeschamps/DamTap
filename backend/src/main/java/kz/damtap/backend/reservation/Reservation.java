@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.UUID;
 import kz.damtap.backend.offer.Offer;
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.Nullable;
 
 @Entity
 @Table(
@@ -24,12 +25,15 @@ public class Reservation {
   private Offer offer;
 
   @Column(length = 200)
+  @Nullable
   private String customerId; // Null for legacy anonymous records; those are not publicly readable.
 
   @Column(length = 64, updatable = false)
+  @Nullable
   private String idempotencyKey;
 
   @Column(updatable = false)
+  @Nullable
   private Integer expectedUnitPrice;
 
   private int quantity;
@@ -43,11 +47,12 @@ public class Reservation {
   @Column(nullable = false, length = 20)
   private ReservationStatus status;
 
-  private Instant cancelledAt;
-  private Instant pickedUpAt;
-  private Instant noShowAt;
+  @Nullable private Instant cancelledAt;
+  @Nullable private Instant pickedUpAt;
+  @Nullable private Instant noShowAt;
 
   @Column(length = 64)
+  @Nullable
   private String pickupCodeHash;
 
   protected Reservation() {}
@@ -58,8 +63,8 @@ public class Reservation {
       int confirmedUnitPrice,
       Instant now,
       String customerId,
-      String idempotencyKey,
-      Integer expectedUnitPrice) {
+      @Nullable String idempotencyKey,
+      @Nullable Integer expectedUnitPrice) {
     if (quantity < 1 || quantity > 3 || confirmedUnitPrice < 1 || confirmedUnitPrice > 1_000_000)
       throw new IllegalArgumentException("Invalid confirmed quantity or price");
     id = UUID.randomUUID();
@@ -81,7 +86,7 @@ public class Reservation {
     return offer;
   }
 
-  public String customerId() {
+  public @Nullable String customerId() {
     return customerId;
   }
 
@@ -107,14 +112,15 @@ public class Reservation {
     return status;
   }
 
-  public Instant cancelledAt() {
+  public @Nullable Instant cancelledAt() {
     return cancelledAt;
   }
 
-  public Instant pickedUpAt() {
+  public @Nullable Instant pickedUpAt() {
     return pickedUpAt;
   }
 
+  @Nullable
   Instant noShowAt() {
     return noShowAt;
   }

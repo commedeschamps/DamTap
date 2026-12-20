@@ -12,6 +12,7 @@ import kz.damtap.backend.reservation.PickupCodeCleanup;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.lang.Nullable;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -86,6 +87,7 @@ class PostgresMarketplaceIT extends PartnerMarketplaceTest {
         .andExpect(jsonPath("$.quantityLeft").value(1));
   }
 
+  @Nullable
   private String digest(UUID id) {
     return jdbc.queryForObject(
         "select pickup_code_hash from reservations where id = ?", String.class, id);

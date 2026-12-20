@@ -7,7 +7,7 @@ Java 17 / Spring Boot modular marketplace API. Frontend integration remains sepa
 ./mvnw spring-boot:run
 ```
 
-Default local H2: 127.0.0.1:8080. Dev Swagger: /swagger-ui/index.html. Customer/admin writes fail closed until configured. PostgreSQL/Flyway: export DB_URL/DB_USER/DB_PASSWORD and select postgres; deployment selects prod and also requires trusted OIDC issuer/audience. Never use the dev profile in production.
+From the repository root, `make dev` uses [local PostgreSQL](../docs/backend/DATABASE.md#local-postgresql). Direct `./mvnw spring-boot:run` defaults to the H2 compatibility profile. Customer/admin writes require configuration. Deployment selects `prod` and requires trusted OIDC issuer and audience.
 
 ```sh
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres

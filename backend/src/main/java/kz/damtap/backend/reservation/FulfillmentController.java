@@ -1,10 +1,13 @@
 package kz.damtap.backend.reservation;
 
+import static kz.damtap.backend.security.CustomerSecurity.requireSubject;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.util.UUID;
 import kz.damtap.backend.reservation.ReservationModels.*;
 import kz.damtap.backend.shared.PageResponse;
+import org.springframework.lang.Nullable;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.validation.annotation.Validated;
@@ -24,24 +27,30 @@ class FulfillmentController {
   @GetMapping
   PageResponse<PartnerReservation> list(
       @PathVariable UUID restaurant,
-      @AuthenticationPrincipal Jwt jwt,
+      @AuthenticationPrincipal @Nullable Jwt jwt,
+      @RequestParam(required = false) @Nullable UUID locationId,
+      @RequestParam(required = false) @Nullable PartnerStatus status,
+      @RequestParam(defaultValue = "false") boolean pickupOrder,
       @RequestParam(defaultValue = "0") @Min(0) @Max(100000) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-    return service.list(restaurant, jwt.getSubject(), page, size);
+    return service.list(
+        restaurant, requireSubject(jwt), locationId, status, pickupOrder, page, size);
   }
 
   @PostMapping("/{id}/pickup")
   PartnerReservation pickup(
       @PathVariable UUID restaurant,
       @PathVariable UUID id,
-      @AuthenticationPrincipal Jwt jwt,
+      @AuthenticationPrincipal @Nullable Jwt jwt,
       @Valid @RequestBody PickupInput input) {
-    return service.pickup(restaurant, jwt.getSubject(), id, input.code());
+    return service.pickup(restaurant, requireSubject(jwt), id, input.code());
   }
 
   @PostMapping("/{id}/no-show")
   PartnerReservation noShow(
-      @PathVariable UUID restaurant, @PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
-    return service.noShow(restaurant, jwt.getSubject(), id);
+      @PathVariable UUID restaurant,
+      @PathVariable UUID id,
+      @AuthenticationPrincipal @Nullable Jwt jwt) {
+    return service.noShow(restaurant, requireSubject(jwt), id);
   }
 }

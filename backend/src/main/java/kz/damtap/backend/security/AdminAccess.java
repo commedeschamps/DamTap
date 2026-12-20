@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -27,13 +28,13 @@ public class AdminAccess {
             .collect(Collectors.toUnmodifiableSet());
   }
 
-  public void requireSubject(String subject) {
-    if (!oidcSubjects.contains(subject)) {
+  public void requireSubject(@Nullable String subject) {
+    if (subject == null || !oidcSubjects.contains(subject)) {
       throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Требуются права администратора.");
     }
   }
 
-  public void require(String supplied) {
+  public void require(@Nullable String supplied) {
     if (key.isBlank()) {
       throw new ResponseStatusException(
           HttpStatus.SERVICE_UNAVAILABLE, "Админ-API отключено: задайте ADMIN_API_KEY.");

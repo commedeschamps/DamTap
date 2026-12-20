@@ -26,6 +26,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.lang.Nullable;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -153,6 +154,7 @@ class ApiIntegrationTest {
             .andReturn()
             .getResponse()
             .getHeader("Location");
+    if (first == null) throw new AssertionError("Created reservation has no Location header");
 
     jdbc.update("update offers set price = ?, minimum_price = ? where id = ?", 500, 500, offer);
     reserve(offer, 2, 750, "receipt-one", "buyer")
@@ -680,7 +682,8 @@ class ApiIntegrationTest {
     return mapper.readTree(response).get("id").asText();
   }
 
-  ResultActions reserve(String offer, int quantity, Number price, String key, String customer)
+  ResultActions reserve(
+      String offer, int quantity, @Nullable Number price, String key, String customer)
       throws Exception {
     var body = mapper.createObjectNode().put("offerId", offer).put("quantity", quantity);
     if (price != null) body.set("expectedUnitPrice", mapper.valueToTree(price));

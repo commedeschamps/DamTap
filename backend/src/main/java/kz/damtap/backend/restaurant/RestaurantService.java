@@ -10,6 +10,7 @@ import kz.damtap.backend.shared.PageResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
 
@@ -98,7 +99,8 @@ public class RestaurantService {
   }
 
   @Transactional
-  public LocationView saveLocation(UUID restaurant, String subject, UUID id, LocationInput input) {
+  public LocationView saveLocation(
+      UUID restaurant, String subject, @Nullable UUID id, LocationInput input) {
     lockOwner(restaurant, subject);
     validateLocation(input);
     if (id == null) return locations.save(new RestaurantLocation(restaurant, input)).view();
@@ -116,9 +118,11 @@ public class RestaurantService {
   }
 
   private static void validateLocation(LocationInput input) {
-    if ((input.latitude() == null) != (input.longitude() == null)
-        || input.latitude() != null
-            && (!Double.isFinite(input.latitude()) || !Double.isFinite(input.longitude()))) {
+    var latitude = input.latitude();
+    var longitude = input.longitude();
+    if ((latitude == null) != (longitude == null)
+        || latitude != null && !Double.isFinite(latitude)
+        || longitude != null && !Double.isFinite(longitude)) {
       throw error(HttpStatus.BAD_REQUEST, "Укажите обе координаты.");
     }
     var days = new HashSet<Integer>();

@@ -16,7 +16,7 @@ const privateHeaders = {
   "Referrer-Policy": "no-referrer",
 };
 
-function cookieName(config: AuthConfig, kind: "flow" | "session") {
+export function cookieName(config: AuthConfig, kind: "flow" | "session") {
   return (config.secure ? "__Host-" : "") + "damtap-" + kind;
 }
 
@@ -123,7 +123,7 @@ async function callback(request: NextRequest, config: AuthConfig) {
   return response;
 }
 
-async function spring(
+export async function spring(
   config: AuthConfig,
   sessionId: string | undefined,
   path: string,
@@ -151,6 +151,11 @@ async function spring(
       signal: timeout,
     });
   } catch {
+    if (path.startsWith("partner/")) {
+      return timeout.aborted
+        ? problem(504, "Сервис партнёров не ответил вовремя")
+        : problem(502, "Не удалось связаться с сервисом партнёров");
+    }
     return timeout.aborted
       ? problem(504, "Сервис бронирования не ответил вовремя")
       : problem(502, "Не удалось связаться с сервисом бронирования");

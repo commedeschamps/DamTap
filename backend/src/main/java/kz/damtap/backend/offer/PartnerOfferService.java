@@ -16,7 +16,9 @@ import kz.damtap.backend.restaurant.RestaurantService;
 import kz.damtap.backend.shared.PageResponse;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -45,11 +47,12 @@ class PartnerOfferService {
     this.history = history;
   }
 
-  PageResponse<ManagedOffer> list(UUID restaurant, String subject, int page, int size) {
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+  PageResponse<ManagedOffer> list(
+      UUID restaurant, String subject, @Nullable UUID locationId, int page, int size) {
     restaurants.requireMember(restaurant, subject);
-    var result =
-        repository.findByRestaurantIdOrderByCreatedAtDescIdDesc(
-            restaurant, PageRequest.of(page, size));
+    if (locationId != null) restaurants.location(restaurant, locationId);
+    var result = repository.pageRestaurant(restaurant, locationId, PageRequest.of(page, size));
     return new PageResponse<>(
         result.map(this::view).getContent(), page, size, result.getTotalElements());
   }
@@ -123,15 +126,15 @@ class PartnerOfferService {
   ManagedOffer price(UUID restaurant, String subject, String id, ManagedPriceInput input) {
     var offer = lockOwned(restaurant, subject, id);
     offer.requireActivePublication(clock.instant());
-    if (input.pricingMode() != null) {
-      requireMode(input.pricingMode());
-      offer.changeMode(input.pricingMode());
+    var mode = input.pricingMode();
+    if (mode != null) {
+      requireMode(mode);
+      offer.changeMode(mode);
     }
-    return new ManagedOffer(
+    var updated =
         offers.updatePricing(
-            offer, new OfferPriceUpdate(input.price(), input.minimumPrice(), input.reason())),
-        offer.locationId(),
-        offer.lifecycle(clock.instant()));
+            offer, new OfferPriceUpdate(input.price(), input.minimumPrice(), input.reason()));
+    return view(offer, updated);
   }
 
   PageResponse<OfferPriceHistoryView> history(
@@ -156,15 +159,24 @@ class PartnerOfferService {
   }
 
   private ManagedOffer view(Offer offer) {
+    return view(offer, offers.toView(offer));
+  }
+
+  private ManagedOffer view(Offer offer, OfferModels.OfferView view) {
     return new ManagedOffer(
-        offers.toView(offer), offer.locationId(), offer.lifecycle(clock.instant()));
+        view,
+        offer.locationId(),
+        offer.lifecycle(clock.instant()),
+        offer.price(),
+        offer.effectiveMinimumPrice(),
+        offer.pricingContext().mode());
   }
 
   private OfferInput draftData(UUID restaurant, DraftInput input) {
     var location = restaurants.location(restaurant, input.locationId());
     requireWindow(location, input.pickupStartsAt(), input.endsAt());
-    if (input.oldPrice() < input.price()
-        || input.minimumPrice() != null && input.minimumPrice() > input.price())
+    var floor = input.minimumPrice();
+    if (input.oldPrice() < input.price() || floor != null && floor > input.price())
       throw error(HttpStatus.BAD_REQUEST, "Проверьте диапазон цены.");
     requireMode(input.pricingMode());
     return OfferModels.fromDraft(input, location);

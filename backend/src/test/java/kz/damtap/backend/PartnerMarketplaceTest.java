@@ -19,6 +19,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.lang.Nullable;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -178,6 +179,51 @@ class PartnerMarketplaceTest {
   }
 
   @Test
+  void invalidCollectionsReachBeanValidation() throws Exception {
+    var tenant = tenant("owner");
+    var draft = new java.util.HashMap<>(offerInput(tenant.location()));
+    draft.put("allergens", java.util.Collections.singletonList(null));
+    send(post(ROOT + tenant.id() + "/offers"), "owner", draft)
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors['allergens[0]']").exists());
+
+    send(
+            post(ROOT + tenant.id() + "/locations"),
+            "owner",
+            Map.of("name", "Location", "district", "Centre", "address", "Main Street"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors.hours").exists());
+  }
+
+  @Test
+  void stockAdjustmentRejectsUnknownInitialInventory() throws Exception {
+    var tenant = tenant("owner");
+    var offer = draft(tenant, "owner");
+    action(tenant, offer, "publish", "owner").andExpect(status().isOk());
+    jdbc.update("update offers set initial_quantity = null where id = ?", offer);
+    send(post(ROOT + tenant.id() + "/offers/" + offer + "/stock"), "owner", Map.of("adjustment", 1))
+        .andExpect(status().isConflict());
+    assertThat(
+            jdbc.queryForObject(
+                "select quantity_left from offers where id = ?", Integer.class, offer))
+        .isEqualTo(3);
+  }
+
+  @Test
+  void authenticatedRequestsWithoutJwtOrAdminSubjectFailClosed() throws Exception {
+    mvc.perform(
+            get("/api/reservations")
+                .with(
+                    org.springframework.security.test.web.servlet.request
+                        .SecurityMockMvcRequestPostProcessors.user("buyer")))
+        .andExpect(status().isUnauthorized());
+    mvc.perform(
+            get("/api/administration/partner-applications")
+                .with(jwt().jwt(token -> token.claims(claims -> claims.remove("sub")))))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
   void stockAndPricingRespectThePublishedOfferAndKeepTheOriginalReceipt() throws Exception {
     Tenant a = tenant("alice");
     String offer = draft(a, "alice");
@@ -252,6 +298,218 @@ class PartnerMarketplaceTest {
     mvc.perform(get("/api/v2/offers").param("includeUnavailable", "true").param("ids", id))
         .andExpect(jsonPath("$.totalElements").value(0));
     action(a, id, "publish", "alice").andExpect(jsonPath("$.offer.address").value("New Street"));
+  }
+
+  @Test
+  void analyticsUsesLocalBookingDatesAndConfirmedPricesForCurrentOutcomes() throws Exception {
+    String owner = "analytics-owner";
+    var tenant = tenant(owner);
+    var firstDay = Instant.parse("2026-12-31T19:00:00Z");
+    clock.current = firstDay.minusSeconds(1);
+    String ranked = draft(tenant, owner);
+    String missed = draft(tenant, owner);
+    String outside = draft(tenant, owner);
+    for (String offer : List.of(ranked, missed, outside)) {
+      action(tenant, offer, "publish", owner).andExpect(status().isOk());
+    }
+    book(outside, "before-range").andExpect(status().isCreated());
+    clock.current = firstDay;
+    String fulfilled =
+        json(send(
+                    post("/api/reservations"),
+                    "fulfilled",
+                    Map.of("offerId", ranked, "quantity", 2, "expectedUnitPrice", 700))
+                .andExpect(status().isCreated()))
+            .path("id")
+            .asText();
+    String cancelled =
+        json(book(ranked, "cancelled").andExpect(status().isCreated())).path("id").asText();
+    send(post("/api/reservations/" + cancelled + "/cancel"), "cancelled", null)
+        .andExpect(status().isOk());
+    clock.current = firstDay.plus(Duration.ofDays(1));
+    book(ranked, "expired").andExpect(status().isCreated());
+    String noShow =
+        json(book(missed, "no-show").andExpect(status().isCreated())).path("id").asText();
+    clock.current = firstDay.plus(Duration.ofDays(3));
+    book(outside, "at-exclusive-end").andExpect(status().isCreated());
+    send(
+            post(ROOT + tenant.id() + "/offers/" + ranked + "/pricing"),
+            owner,
+            Map.of("price", 650, "minimumPrice", 600, "reason", "New price"))
+        .andExpect(status().isOk());
+
+    clock.current = START;
+    String code =
+        json(issue(fulfilled, "fulfilled").andExpect(status().isOk())).path("code").asText();
+    pickup(tenant, fulfilled, owner, code).andExpect(status().isOk());
+    send(analytics(tenant, "/summary"), owner, null)
+        .andExpect(jsonPath("$.metrics.reservationsByStatus.active").value(2))
+        .andExpect(jsonPath("$.metrics.reservationsByStatus.expired").value(0))
+        .andExpect(jsonPath("$.metrics.rates.pickup").value(1));
+
+    clock.current = END;
+    send(post(ROOT + tenant.id() + "/reservations/" + noShow + "/no-show"), owner, null)
+        .andExpect(status().isOk());
+    send(analytics(tenant, "/summary"), owner, null)
+        .andExpect(status().isOk())
+        .andExpect(header().string("Cache-Control", "no-store"))
+        .andExpect(jsonPath("$.period.timeZone").value("Asia/Almaty"))
+        .andExpect(jsonPath("$.metrics.reservations").value(4))
+        .andExpect(jsonPath("$.metrics.reservationsByStatus.active").value(0))
+        .andExpect(jsonPath("$.metrics.reservationsByStatus.cancelled").value(1))
+        .andExpect(jsonPath("$.metrics.reservationsByStatus.pickedUp").value(1))
+        .andExpect(jsonPath("$.metrics.reservationsByStatus.expired").value(1))
+        .andExpect(jsonPath("$.metrics.reservationsByStatus.noShow").value(1))
+        .andExpect(jsonPath("$.metrics.reservedPortions").value(5))
+        .andExpect(jsonPath("$.metrics.fulfilledPortions").value(2))
+        .andExpect(jsonPath("$.metrics.fulfilledGrossValueKzt").value(1400))
+        .andExpect(jsonPath("$.metrics.rates.pickup").value(0.3333))
+        .andExpect(jsonPath("$.metrics.rates.cancellation").value(0.25))
+        .andExpect(jsonPath("$.metrics.rates.noShow").value(0.3333));
+    send(analytics(tenant, "/daily"), owner, null)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items.length()").value(3))
+        .andExpect(jsonPath("$.items[0].date").value("2027-01-01"))
+        .andExpect(jsonPath("$.items[0].metrics.fulfilledGrossValueKzt").value(1400))
+        .andExpect(jsonPath("$.items[1].metrics.reservations").value(2))
+        .andExpect(jsonPath("$.items[2].metrics.reservations").value(0))
+        .andExpect(jsonPath("$.items[2].metrics.rates.noShow").value(0));
+    send(analytics(tenant, "/offers").param("size", "1"), owner, null)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(2))
+        .andExpect(jsonPath("$.items.length()").value(1))
+        .andExpect(jsonPath("$.items[0].offerId").value(ranked));
+    send(analytics(tenant, "/offers").param("size", "1").param("page", "1"), owner, null)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items[0].offerId").value(missed))
+        .andExpect(jsonPath("$.items[0].metrics.fulfilledGrossValueKzt").value(0));
+    send(analytics(tenant, "/offers").param("page", "100000"), owner, null)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(2))
+        .andExpect(jsonPath("$.items").isEmpty());
+  }
+
+  @Test
+  void analyticsScopesAllReportsToMembershipAndLocation() throws Exception {
+    String owner = "report-owner";
+    var tenant = tenant(owner);
+    var other = tenant("other-owner");
+    member(tenant, owner, "report-staff").andExpect(status().isOk());
+    String empty =
+        json(send(
+                    post(ROOT + tenant.id() + "/locations"),
+                    owner,
+                    Map.of(
+                        "name",
+                        "A new location",
+                        "district",
+                        "Centre",
+                        "address",
+                        "Second Street",
+                        "hours",
+                        List.of(Map.of("dayOfWeek", 1, "opensAt", "10:00", "closesAt", "18:00"))))
+                .andExpect(status().isCreated()))
+            .path("id")
+            .asText();
+    clock.current = Instant.parse("2027-01-02T10:00:00Z");
+    publishAndBook(tenant, draft(tenant, owner), owner, "local-buyer");
+    publishAndBook(other, draft(other, "other-owner"), "other-owner", "other-buyer");
+
+    for (String route : List.of("/summary", "/daily", "/offers", "/locations")) {
+      mvc.perform(analytics(tenant, route)).andExpect(status().isServiceUnavailable());
+      send(analytics(tenant, route), "other-owner", null)
+          .andExpect(status().isNotFound())
+          .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+      send(analytics(tenant, route), "marketplace-admin", null).andExpect(status().isNotFound());
+      send(analytics(tenant, route).param("locationId", other.location()), "report-staff", null)
+          .andExpect(status().isNotFound());
+      send(analytics(tenant, route).param("locationId", empty), "report-staff", null)
+          .andExpect(status().isOk());
+    }
+    send(analytics(tenant, "/summary"), "report-staff", null)
+        .andExpect(jsonPath("$.metrics.reservations").value(1));
+    send(analytics(tenant, "/summary").param("locationId", empty), owner, null)
+        .andExpect(jsonPath("$.metrics.reservations").value(0))
+        .andExpect(jsonPath("$.metrics.rates.cancellation").value(0));
+    send(analytics(tenant, "/locations").param("size", "1"), owner, null)
+        .andExpect(jsonPath("$.totalElements").value(2))
+        .andExpect(jsonPath("$.items[0].locationId").value(empty))
+        .andExpect(jsonPath("$.items[0].metrics.reservations").value(0));
+    send(analytics(tenant, "/locations").param("locationId", tenant.location()), owner, null)
+        .andExpect(jsonPath("$.totalElements").value(1))
+        .andExpect(jsonPath("$.items[0].metrics.reservations").value(1));
+  }
+
+  @Test
+  void analyticsValidatesDateRangeLocationAndPagination() throws Exception {
+    var tenant = tenant("bounds-owner");
+    for (var request :
+        List.of(
+            get(ROOT + tenant.id() + "/analytics/summary"),
+            analytics(tenant, "/summary").param("locationId", "invalid"),
+            analytics(tenant, "/summary", "2027-02-30", "2027-03-01"),
+            analytics(tenant, "/summary", "2027-01-04", "2027-01-04"),
+            analytics(tenant, "/summary", "2027-01-05", "2027-01-04"),
+            analytics(tenant, "/daily", "2027-01-01", "2028-01-03"),
+            analytics(tenant, "/offers").param("size", "101"),
+            analytics(tenant, "/locations").param("page", "-1"))) {
+      send(request, "bounds-owner", null)
+          .andExpect(status().isBadRequest())
+          .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+    }
+    send(analytics(tenant, "/daily", "2027-01-01", "2028-01-02"), "bounds-owner", null)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items.length()").value(366));
+  }
+
+  @Test
+  void partnerListsFilterBeforePagingAndExposeEditablePricing() throws Exception {
+    String owner = "filter-owner";
+    var tenant = tenant(owner);
+    var other = tenant("filter-other");
+    String offer = draft(tenant, owner);
+    String booked = publishAndBook(tenant, offer, owner, "filter-buyer");
+    String reservations = ROOT + tenant.id() + "/reservations";
+    String offers = ROOT + tenant.id() + "/offers";
+
+    send(get(offers).param("locationId", tenant.location()), owner, null)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items[0].basePrice").value(700))
+        .andExpect(jsonPath("$.items[0].minimumPrice").value(600))
+        .andExpect(jsonPath("$.items[0].pricingMode").value("STATIC"));
+    send(get(offers).param("locationId", other.location()), owner, null)
+        .andExpect(status().isNotFound());
+    send(get(reservations).param("locationId", other.location()), owner, null)
+        .andExpect(status().isNotFound());
+    send(get(reservations).param("status", "invalid"), owner, null)
+        .andExpect(status().isBadRequest());
+    send(
+            get(reservations)
+                .param("status", "ACTIVE")
+                .param("locationId", tenant.location())
+                .param("pickupOrder", "true")
+                .param("size", "1"),
+            owner,
+            null)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(1))
+        .andExpect(jsonPath("$.items[0].id").value(booked))
+        .andExpect(jsonPath("$.items[0].locationId").value(tenant.location()));
+    clock.current = END;
+    send(get(reservations).param("status", "ACTIVE"), owner, null)
+        .andExpect(jsonPath("$.totalElements").value(0));
+    send(get(reservations).param("status", "EXPIRED"), owner, null)
+        .andExpect(jsonPath("$.items[0].id").value(booked))
+        .andExpect(jsonPath("$.items[0].status").value("EXPIRED"));
+  }
+
+  private static MockHttpServletRequestBuilder analytics(Tenant tenant, String route) {
+    return analytics(tenant, route, "2027-01-01", "2027-01-04");
+  }
+
+  private static MockHttpServletRequestBuilder analytics(
+      Tenant tenant, String route, String from, String to) {
+    return get(ROOT + tenant.id() + "/analytics" + route).param("from", from).param("to", to);
   }
 
   Tenant tenant(String subject) throws Exception {
@@ -352,7 +610,8 @@ class PartnerMarketplaceTest {
     return send(post(ROOT + a.id() + "/members"), owner, Map.of("subject", staff));
   }
 
-  private ResultActions send(MockHttpServletRequestBuilder request, String subject, Object data)
+  private ResultActions send(
+      MockHttpServletRequestBuilder request, String subject, @Nullable Object data)
       throws Exception {
     request.with(jwt().jwt(token -> token.subject(subject)));
     if (data != null)
