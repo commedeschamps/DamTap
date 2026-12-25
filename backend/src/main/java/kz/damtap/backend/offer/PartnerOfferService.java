@@ -69,6 +69,7 @@ class PartnerOfferService {
                 input.locationId(),
                 data,
                 input.pricingMode(),
+                input.pricingPriority(),
                 clock.instant())));
   }
 
@@ -77,7 +78,11 @@ class PartnerOfferService {
     var offer = lockOwned(restaurant, subject, id);
     int previous = offer.price();
     int floor = offer.effectiveMinimumPrice();
-    offer.editDraft(input.locationId(), draftData(restaurant, input), input.pricingMode());
+    offer.editDraft(
+        input.locationId(),
+        draftData(restaurant, input),
+        input.pricingMode(),
+        input.pricingPriority());
     if (previous != offer.price() || floor != offer.effectiveMinimumPrice()) {
       history.save(
           OfferPriceHistory.record(
@@ -131,6 +136,10 @@ class PartnerOfferService {
       requireMode(mode);
       offer.changeMode(mode);
     }
+    var priority = input.pricingPriority();
+    if (priority != null) {
+      offer.changePriority(priority);
+    }
     var updated =
         offers.updatePricing(
             offer, new OfferPriceUpdate(input.price(), input.minimumPrice(), input.reason()));
@@ -169,12 +178,19 @@ class PartnerOfferService {
         offer.lifecycle(clock.instant()),
         offer.price(),
         offer.effectiveMinimumPrice(),
-        offer.pricingContext().mode());
+        offer.pricingContext().mode(),
+        offer.pricingContext().effectivePriority());
   }
 
   private OfferInput draftData(UUID restaurant, DraftInput input) {
     var location = restaurants.location(restaurant, input.locationId());
     requireWindow(location, input.pickupStartsAt(), input.endsAt());
+    var safeUntil = input.safeUntil();
+    if (safeUntil != null && safeUntil.isBefore(input.endsAt())) {
+      throw error(
+          HttpStatus.BAD_REQUEST,
+          "Срок безопасного употребления не может быть раньше окончания выдачи.");
+    }
     var floor = input.minimumPrice();
     if (input.oldPrice() < input.price() || floor != null && floor > input.price())
       throw error(HttpStatus.BAD_REQUEST, "Проверьте диапазон цены.");

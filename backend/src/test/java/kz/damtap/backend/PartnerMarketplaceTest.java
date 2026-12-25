@@ -301,6 +301,61 @@ class PartnerMarketplaceTest {
   }
 
   @Test
+  void rejectsOfferWhosePickupExceedsDeclaredSafetyDeadlineAndExposesValidOne() throws Exception {
+    Tenant tenant = tenant("safety-owner");
+    var unsafe = new java.util.HashMap<>(offerInput(tenant.location()));
+    unsafe.put("safeUntil", END.minusSeconds(60).toString());
+    send(post(ROOT + tenant.id() + "/offers"), "safety-owner", unsafe)
+        .andExpect(status().isBadRequest());
+
+    var safe = new java.util.HashMap<>(offerInput(tenant.location()));
+    String deadline = END.plusSeconds(1800).toString();
+    safe.put("safeUntil", deadline);
+    String id =
+        json(send(post(ROOT + tenant.id() + "/offers"), "safety-owner", safe)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.offer.safeUntil").value(deadline)))
+            .path("offer")
+            .path("id")
+            .asText();
+    action(tenant, id, "publish", "safety-owner").andExpect(status().isOk());
+    mvc.perform(get("/api/offers/" + id))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.safeUntil").value(deadline));
+  }
+
+  @Test
+  void managesOfferPricingPriorityProfilesAcrossDraftAndPriceUpdates() throws Exception {
+    Tenant tenant = tenant("priority-owner");
+    var body = new java.util.HashMap<>(offerInput(tenant.location()));
+    body.put("pricingPriority", "WASTE_REDUCTION");
+    String id =
+        json(send(post(ROOT + tenant.id() + "/offers"), "priority-owner", body)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.pricingPriority").value("WASTE_REDUCTION")))
+            .path("offer")
+            .path("id")
+            .asText();
+    action(tenant, id, "publish", "priority-owner")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.pricingPriority").value("WASTE_REDUCTION"));
+    send(
+            post(ROOT + tenant.id() + "/offers/" + id + "/pricing"),
+            "priority-owner",
+            Map.of(
+                "price",
+                700,
+                "minimumPrice",
+                600,
+                "reason",
+                "Protect margin",
+                "pricingPriority",
+                "REVENUE_RECOVERY"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.pricingPriority").value("REVENUE_RECOVERY"));
+  }
+
+  @Test
   void analyticsUsesLocalBookingDatesAndConfirmedPricesForCurrentOutcomes() throws Exception {
     String owner = "analytics-owner";
     var tenant = tenant(owner);

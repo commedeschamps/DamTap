@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.UUID;
 import kz.damtap.backend.offer.OfferModels.OfferInput;
 import kz.damtap.backend.pricing.PricingMode;
+import kz.damtap.backend.pricing.PricingPriority;
 import kz.damtap.backend.shared.BusinessErrors;
 import org.springframework.http.HttpStatus;
 import org.springframework.lang.Nullable;
@@ -50,6 +51,11 @@ public class Offer {
   @Nullable
   private PricingMode pricingMode;
 
+  @Enumerated(EnumType.STRING)
+  @Column(length = 20)
+  @Nullable
+  private PricingPriority pricingPriority;
+
   enum PublicationState {
     DRAFT,
     PUBLISHED,
@@ -67,6 +73,8 @@ public class Offer {
 
   @Column(nullable = false)
   private Instant endsAt;
+
+  @Nullable private Instant safeUntil;
 
   @Column(nullable = false)
   private Instant pickupStartsAt;
@@ -111,6 +119,7 @@ public class Offer {
     minimumPrice = effectiveMinimum;
     initialQuantity = input.quantityLeft();
     endsAt = input.endsAt();
+    safeUntil = input.safeUntil();
     pickupStartsAt = input.pickupStartsAt();
     pickupInstructions = input.pickupInstructions().strip();
     quantityLeft = input.quantityLeft();
@@ -119,20 +128,29 @@ public class Offer {
   }
 
   static Offer draft(
-      String id, UUID restaurant, UUID location, OfferInput input, PricingMode mode, Instant now) {
+      String id,
+      UUID restaurant,
+      UUID location,
+      OfferInput input,
+      PricingMode mode,
+      @Nullable PricingPriority priority,
+      Instant now) {
     var offer = new Offer(id, input, now);
     offer.restaurantId = restaurant;
     offer.publicationState = PublicationState.DRAFT;
     offer.locationId = location;
     offer.pricingMode = mode;
+    offer.pricingPriority = priority;
     return offer;
   }
 
-  void editDraft(UUID location, OfferInput input, PricingMode mode) {
+  void editDraft(
+      UUID location, OfferInput input, PricingMode mode, @Nullable PricingPriority priority) {
     requireState(PublicationState.DRAFT);
     apply(input);
     locationId = location;
     pricingMode = mode;
+    pricingPriority = priority;
   }
 
   @Nullable
@@ -174,6 +192,10 @@ public class Offer {
 
   void changeMode(PricingMode mode) {
     pricingMode = mode;
+  }
+
+  void changePriority(PricingPriority priority) {
+    pricingPriority = priority;
   }
 
   void withdraw(Instant now) {
@@ -264,6 +286,11 @@ public class Offer {
     return endsAt;
   }
 
+  @Nullable
+  public Instant safeUntil() {
+    return safeUntil;
+  }
+
   public Instant pickupStartsAt() {
     return pickupStartsAt;
   }
@@ -337,6 +364,7 @@ public class Offer {
             ? java.util.OptionalInt.empty()
             : java.util.OptionalInt.of(initialStock),
         quantityLeft,
-        pricingMode);
+        pricingMode,
+        pricingPriority);
   }
 }
