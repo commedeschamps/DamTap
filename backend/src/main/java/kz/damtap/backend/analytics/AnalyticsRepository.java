@@ -62,15 +62,22 @@ class AnalyticsRepository {
   List<DayView> daily(Query query) {
     String sql =
         cohort(query)
-            + "select cast(created_at at time zone :zone as date) as booking_date, "
+            + "select extract(year from created_at at time zone :zone) as booking_year, "
+            + "extract(month from created_at at time zone :zone) as booking_month, "
+            + "extract(day from created_at at time zone :zone) as booking_day, "
             + AGGREGATES
-            + "from cohort group by booking_date";
+            + "from cohort group by booking_year, booking_month, booking_day";
     return jdbc.sql(sql)
         .params(params(query))
         .param("zone", query.period().timeZone())
         .query(
             (row, index) ->
-                new DayView(row.getObject("booking_date", LocalDate.class), metrics(row)))
+                new DayView(
+                    LocalDate.of(
+                        row.getInt("booking_year"),
+                        row.getInt("booking_month"),
+                        row.getInt("booking_day")),
+                    metrics(row)))
         .list();
   }
 
