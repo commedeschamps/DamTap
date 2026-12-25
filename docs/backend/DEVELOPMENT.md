@@ -48,4 +48,4 @@ Deployment uses `SPRING_PROFILES_ACTIVE=prod`, mandatory DB/OIDC settings and in
 
 `./mvnw spotless:apply` formats Java; verify checks formatting. Architecture checks run with normal tests. `.github/workflows/backend.yml` runs Java 17 tests, PostgreSQL via Testcontainers, formatting, runtime OSV audit, Compose validation and image build. It also runs weekly. The workflow has not been executed remotely in this session; no branch was pushed or merged.
 
-See [DATABASE.md](DATABASE.md) before importing existing data, [TESTING.md](TESTING.md) for verification, and [SECURITY.md](SECURITY.md) for reviewed dependency advisories.
+See [DATABASE.md](DATABASE.md) before importing existing data, [OIDC_AND_HOSTING.md](OIDC_AND_HOSTING.md) for local Keycloak OIDC and free cloud hosting options, [TESTING.md](TESTING.md) for verification, and [SECURITY.md](SECURITY.md) for reviewed dependency advisories.
