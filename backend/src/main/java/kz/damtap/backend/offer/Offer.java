@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.UUID;
 import kz.damtap.backend.offer.OfferModels.OfferInput;
 import kz.damtap.backend.pricing.PricingMode;
+import kz.damtap.backend.pricing.PricingPriority;
 import kz.damtap.backend.shared.BusinessErrors;
 import org.springframework.http.HttpStatus;
 import org.springframework.lang.Nullable;
@@ -49,6 +50,11 @@ public class Offer {
   @Column(length = 10)
   @Nullable
   private PricingMode pricingMode;
+
+  @Enumerated(EnumType.STRING)
+  @Column(length = 20)
+  @Nullable
+  private PricingPriority pricingPriority;
 
   enum PublicationState {
     DRAFT,
@@ -122,20 +128,29 @@ public class Offer {
   }
 
   static Offer draft(
-      String id, UUID restaurant, UUID location, OfferInput input, PricingMode mode, Instant now) {
+      String id,
+      UUID restaurant,
+      UUID location,
+      OfferInput input,
+      PricingMode mode,
+      @Nullable PricingPriority priority,
+      Instant now) {
     var offer = new Offer(id, input, now);
     offer.restaurantId = restaurant;
     offer.publicationState = PublicationState.DRAFT;
     offer.locationId = location;
     offer.pricingMode = mode;
+    offer.pricingPriority = priority;
     return offer;
   }
 
-  void editDraft(UUID location, OfferInput input, PricingMode mode) {
+  void editDraft(
+      UUID location, OfferInput input, PricingMode mode, @Nullable PricingPriority priority) {
     requireState(PublicationState.DRAFT);
     apply(input);
     locationId = location;
     pricingMode = mode;
+    pricingPriority = priority;
   }
 
   @Nullable
@@ -177,6 +192,10 @@ public class Offer {
 
   void changeMode(PricingMode mode) {
     pricingMode = mode;
+  }
+
+  void changePriority(PricingPriority priority) {
+    pricingPriority = priority;
   }
 
   void withdraw(Instant now) {
@@ -345,6 +364,7 @@ public class Offer {
             ? java.util.OptionalInt.empty()
             : java.util.OptionalInt.of(initialStock),
         quantityLeft,
-        pricingMode);
+        pricingMode,
+        pricingPriority);
   }
 }

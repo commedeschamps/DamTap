@@ -325,6 +325,37 @@ class PartnerMarketplaceTest {
   }
 
   @Test
+  void managesOfferPricingPriorityProfilesAcrossDraftAndPriceUpdates() throws Exception {
+    Tenant tenant = tenant("priority-owner");
+    var body = new java.util.HashMap<>(offerInput(tenant.location()));
+    body.put("pricingPriority", "WASTE_REDUCTION");
+    String id =
+        json(send(post(ROOT + tenant.id() + "/offers"), "priority-owner", body)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.pricingPriority").value("WASTE_REDUCTION")))
+            .path("offer")
+            .path("id")
+            .asText();
+    action(tenant, id, "publish", "priority-owner")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.pricingPriority").value("WASTE_REDUCTION"));
+    send(
+            post(ROOT + tenant.id() + "/offers/" + id + "/pricing"),
+            "priority-owner",
+            Map.of(
+                "price",
+                700,
+                "minimumPrice",
+                600,
+                "reason",
+                "Protect margin",
+                "pricingPriority",
+                "REVENUE_RECOVERY"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.pricingPriority").value("REVENUE_RECOVERY"));
+  }
+
+  @Test
   void analyticsUsesLocalBookingDatesAndConfirmedPricesForCurrentOutcomes() throws Exception {
     String owner = "analytics-owner";
     var tenant = tenant(owner);

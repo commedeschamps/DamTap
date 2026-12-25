@@ -93,4 +93,53 @@ class DynamicMarkdownPricingStrategyTest {
     assertThat(result.unitPrice()).isEqualTo(600);
     assertThat(result.evaluatedAt()).isEqualTo(evaluatedAt);
   }
+
+  @Test
+  void priorityProfilesAdjustMarkdownSlopeWithinBounds() {
+    Instant t79 = START.plusSeconds(190 * 60);
+    var waste =
+        new PricingContext(
+            2000,
+            OptionalInt.of(1000),
+            1000,
+            500,
+            START,
+            END,
+            OptionalInt.of(4),
+            1,
+            PricingMode.DYNAMIC,
+            PricingPriority.WASTE_REDUCTION);
+    var balanced =
+        new PricingContext(
+            2000,
+            OptionalInt.of(1000),
+            1000,
+            500,
+            START,
+            END,
+            OptionalInt.of(4),
+            1,
+            PricingMode.DYNAMIC,
+            PricingPriority.BALANCED);
+    var revenue =
+        new PricingContext(
+            2000,
+            OptionalInt.of(1000),
+            1000,
+            500,
+            START,
+            END,
+            OptionalInt.of(4),
+            1,
+            PricingMode.DYNAMIC,
+            PricingPriority.REVENUE_RECOVERY);
+
+    int wastePrice = strategy.unitPrice(waste, t79);
+    int balancedPrice = strategy.unitPrice(balanced, t79);
+    int revenuePrice = strategy.unitPrice(revenue, t79);
+
+    assertThat(wastePrice).isGreaterThanOrEqualTo(500).isLessThan(balancedPrice);
+    assertThat(balancedPrice).isLessThan(revenuePrice);
+    assertThat(revenuePrice).isLessThanOrEqualTo(1000);
+  }
 }

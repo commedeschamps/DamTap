@@ -2,6 +2,7 @@ package kz.damtap.backend.pricing;
 
 import java.time.Instant;
 import java.util.OptionalInt;
+import org.springframework.lang.Nullable;
 
 /** Server-owned inputs; absent historical values stay unknown for legacy records. Whole KZT. */
 public record PricingContext(
@@ -13,7 +14,31 @@ public record PricingContext(
     Instant endsAt,
     OptionalInt initialInventory,
     int remainingInventory,
-    PricingMode mode) {
+    @Nullable PricingMode mode,
+    @Nullable PricingPriority priority) {
+  public PricingContext(
+      int retailPrice,
+      OptionalInt initialMarketplacePrice,
+      int currentPrice,
+      int minimumPrice,
+      Instant pickupStartsAt,
+      Instant endsAt,
+      OptionalInt initialInventory,
+      int remainingInventory,
+      @Nullable PricingMode mode) {
+    this(
+        retailPrice,
+        initialMarketplacePrice,
+        currentPrice,
+        minimumPrice,
+        pickupStartsAt,
+        endsAt,
+        initialInventory,
+        remainingInventory,
+        mode,
+        null);
+  }
+
   public PricingContext(
       int retailPrice,
       OptionalInt initialMarketplacePrice,
@@ -32,7 +57,13 @@ public record PricingContext(
         endsAt,
         initialInventory,
         remainingInventory,
+        null,
         null);
+  }
+
+  public PricingPriority effectivePriority() {
+    var configured = priority;
+    return configured == null ? PricingPriority.BALANCED : configured;
   }
 
   public PricingContext {

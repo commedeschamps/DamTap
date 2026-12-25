@@ -86,6 +86,10 @@ final class DynamicMarkdownPricingStrategy implements PricingStrategy {
     }
     long remainingRatioBps =
         ((long) context.remainingInventory() * BPS_SCALE) / context.initialInventory().getAsInt();
-    return 5_000L + (remainingRatioBps / 2L);
+    return switch (context.effectivePriority()) {
+      case WASTE_REDUCTION -> 7_500L + (remainingRatioBps / 4L);
+      case REVENUE_RECOVERY -> 2_500L + ((remainingRatioBps * 3L) / 4L);
+      case BALANCED -> 5_000L + (remainingRatioBps / 2L);
+    };
   }
 }
