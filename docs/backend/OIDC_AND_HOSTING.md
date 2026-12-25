@@ -33,12 +33,12 @@ The imported realm in `infra/keycloak/damtap-realm.json` creates:
 
 ## 2. Recommended free cloud stack for student deployment
 
-| Layer | Free service | Why it fits DamTap |
-| --- | --- | --- |
-| **PostgreSQL 17** | [Neon](https://neon.tech) | Managed serverless PostgreSQL 17 with TLS (`sslmode=require`/`verify-full`), free tier, branching for test migrations |
-| **OIDC / Auth** | [Logto Cloud](https://logto.io) or [Auth0](https://auth0.com) | Free HTTPS discovery & JWKS, RS256 JWT access tokens with custom `aud`, PKCE `S256`, `client_secret_basic`, self-service registration |
-| **Spring Boot API** | [Render](https://render.com) or [Koyeb](https://www.koyeb.com) | Free container hosting directly from `backend/Dockerfile` with HTTPS ingress |
-| **Next.js Frontend** | [Vercel](https://vercel.com) (already connected) | Automatic preview/production deploys; requires `BACKEND_URL` and OIDC env vars in project settings |
+| Layer                | Free service                                                   | Why it fits DamTap                                                                                                                    |
+| -------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **PostgreSQL 17**    | [Neon](https://neon.tech)                                      | Managed serverless PostgreSQL 17 with TLS (`sslmode=require`/`verify-full`), free tier, branching for test migrations                 |
+| **OIDC / Auth**      | [Logto Cloud](https://logto.io) or [Auth0](https://auth0.com)  | Free HTTPS discovery & JWKS, RS256 JWT access tokens with custom `aud`, PKCE `S256`, `client_secret_basic`, self-service registration |
+| **Spring Boot API**  | [Render](https://render.com) or [Koyeb](https://www.koyeb.com) | Free container hosting directly from `backend/Dockerfile` with HTTPS ingress                                                          |
+| **Next.js Frontend** | [Vercel](https://vercel.com) (already connected)               | Automatic preview/production deploys; requires `BACKEND_URL` and OIDC env vars in project settings                                    |
 
 ### Environment variables checklist (cloud)
 
