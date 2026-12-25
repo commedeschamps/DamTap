@@ -301,6 +301,30 @@ class PartnerMarketplaceTest {
   }
 
   @Test
+  void rejectsOfferWhosePickupExceedsDeclaredSafetyDeadlineAndExposesValidOne() throws Exception {
+    Tenant tenant = tenant("safety-owner");
+    var unsafe = new java.util.HashMap<>(offerInput(tenant.location()));
+    unsafe.put("safeUntil", END.minusSeconds(60).toString());
+    send(post(ROOT + tenant.id() + "/offers"), "safety-owner", unsafe)
+        .andExpect(status().isBadRequest());
+
+    var safe = new java.util.HashMap<>(offerInput(tenant.location()));
+    String deadline = END.plusSeconds(1800).toString();
+    safe.put("safeUntil", deadline);
+    String id =
+        json(send(post(ROOT + tenant.id() + "/offers"), "safety-owner", safe)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.offer.safeUntil").value(deadline)))
+            .path("offer")
+            .path("id")
+            .asText();
+    action(tenant, id, "publish", "safety-owner").andExpect(status().isOk());
+    mvc.perform(get("/api/offers/" + id))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.safeUntil").value(deadline));
+  }
+
+  @Test
   void analyticsUsesLocalBookingDatesAndConfirmedPricesForCurrentOutcomes() throws Exception {
     String owner = "analytics-owner";
     var tenant = tenant(owner);

@@ -175,6 +175,12 @@ class PartnerOfferService {
   private OfferInput draftData(UUID restaurant, DraftInput input) {
     var location = restaurants.location(restaurant, input.locationId());
     requireWindow(location, input.pickupStartsAt(), input.endsAt());
+    var safeUntil = input.safeUntil();
+    if (safeUntil != null && safeUntil.isBefore(input.endsAt())) {
+      throw error(
+          HttpStatus.BAD_REQUEST,
+          "Срок безопасного употребления не может быть раньше окончания выдачи.");
+    }
     var floor = input.minimumPrice();
     if (input.oldPrice() < input.price() || floor != null && floor > input.price())
       throw error(HttpStatus.BAD_REQUEST, "Проверьте диапазон цены.");

@@ -286,4 +286,59 @@ class OfferModelsTest {
     assertThatThrownBy(() -> offer.restore(1)).isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> offer.restore(10000)).isInstanceOf(IllegalArgumentException.class);
   }
+
+  @Test
+  void offerValidatesDeclaredSafeConsumptionDeadline() {
+    var original = input(List.of());
+    Instant now = original.pickupStartsAt();
+
+    var withoutDeadline = new Offer("no-safety", original, now);
+    assertThat(withoutDeadline.safeUntil()).isNull();
+
+    var validInput =
+        new OfferModels.OfferInput(
+            original.title(),
+            original.venue(),
+            original.category(),
+            original.district(),
+            original.address(),
+            original.image(),
+            1.0,
+            750,
+            1500,
+            original.endsAt(),
+            now,
+            "Pickup",
+            3,
+            List.of(),
+            500,
+            null,
+            null,
+            original.endsAt().plusSeconds(1800));
+    var withDeadline = new Offer("with-safety", validInput, now);
+    assertThat(withDeadline.safeUntil()).isEqualTo(original.endsAt().plusSeconds(1800));
+
+    var unsafeInput =
+        new OfferModels.OfferInput(
+            original.title(),
+            original.venue(),
+            original.category(),
+            original.district(),
+            original.address(),
+            original.image(),
+            1.0,
+            750,
+            1500,
+            original.endsAt(),
+            now,
+            "Pickup",
+            3,
+            List.of(),
+            500,
+            null,
+            null,
+            original.endsAt().minusSeconds(60));
+    assertThatThrownBy(() -> new Offer("unsafe", unsafeInput, now))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
 }

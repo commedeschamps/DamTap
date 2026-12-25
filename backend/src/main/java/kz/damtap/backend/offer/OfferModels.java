@@ -38,7 +38,8 @@ public final class OfferModels {
         input.allergens(),
         input.minimumPrice(),
         location.latitude(),
-        location.longitude());
+        location.longitude(),
+        input.safeUntil());
   }
 
   public record OfferInput(
@@ -60,7 +61,8 @@ public final class OfferModels {
       @NotNull @Size(max = 20) List<@NotBlank @Size(max = 80) String> allergens,
       @Min(1) @Max(1_000_000) @Nullable Integer minimumPrice,
       @DecimalMin("-90") @DecimalMax("90") @Nullable Double latitude,
-      @DecimalMin("-180") @DecimalMax("180") @Nullable Double longitude) {
+      @DecimalMin("-180") @DecimalMax("180") @Nullable Double longitude,
+      @Nullable Instant safeUntil) {
     public OfferInput {
       // Preserve nulls for Bean Validation while preventing caller-owned list mutations.
       allergens =
@@ -69,13 +71,54 @@ public final class OfferModels {
               : java.util.Collections.unmodifiableList(new java.util.ArrayList<>(allergens));
     }
 
+    public OfferInput(
+        String title,
+        String venue,
+        String category,
+        String district,
+        String address,
+        String image,
+        Double distanceKm,
+        Integer price,
+        Integer oldPrice,
+        Instant endsAt,
+        Instant pickupStartsAt,
+        String pickupInstructions,
+        Integer quantityLeft,
+        List<String> allergens,
+        Integer minimumPrice,
+        Double latitude,
+        Double longitude) {
+      this(
+          title,
+          venue,
+          category,
+          district,
+          address,
+          image,
+          distanceKm,
+          price,
+          oldPrice,
+          endsAt,
+          pickupStartsAt,
+          pickupInstructions,
+          quantityLeft,
+          allergens,
+          minimumPrice,
+          latitude,
+          longitude,
+          null);
+    }
+
     int validatedMinimumPrice() {
       int effectiveMinimum = minimumPrice == null ? price : minimumPrice;
       requirePriceRange(price, effectiveMinimum, oldPrice);
+      var safetyDeadline = safeUntil;
       if (oldPrice > 1_000_000
           || quantityLeft < 0
           || quantityLeft > 10_000
-          || !pickupStartsAt.isBefore(endsAt)) {
+          || !pickupStartsAt.isBefore(endsAt)
+          || (safetyDeadline != null && safetyDeadline.isBefore(endsAt))) {
         throw new IllegalArgumentException("Invalid offer price, inventory or pickup window");
       }
       return effectiveMinimum;
@@ -196,9 +239,49 @@ public final class OfferModels {
       int quantityLeft,
       List<String> allergens,
       @Nullable Double userDistanceKm,
-      boolean dynamicPricing) {
+      boolean dynamicPricing,
+      @Nullable Instant safeUntil) {
     public OfferView {
       allergens = List.copyOf(allergens);
+    }
+
+    public OfferView(
+        String id,
+        String title,
+        String venue,
+        String category,
+        String district,
+        String address,
+        String image,
+        double distanceKm,
+        int price,
+        int oldPrice,
+        Instant endsAt,
+        Instant pickupStartsAt,
+        String pickupInstructions,
+        int quantityLeft,
+        List<String> allergens,
+        @Nullable Double userDistanceKm,
+        boolean dynamicPricing) {
+      this(
+          id,
+          title,
+          venue,
+          category,
+          district,
+          address,
+          image,
+          distanceKm,
+          price,
+          oldPrice,
+          endsAt,
+          pickupStartsAt,
+          pickupInstructions,
+          quantityLeft,
+          allergens,
+          userDistanceKm,
+          dynamicPricing,
+          null);
     }
 
     public OfferView(
@@ -264,7 +347,8 @@ public final class OfferModels {
           origin == null || latitude == null || longitude == null
               ? null
               : origin.distanceTo(latitude, longitude),
-          "dynamic-markdown-v1".equals(strategy) && offer.effectiveMinimumPrice() < offer.price());
+          "dynamic-markdown-v1".equals(strategy) && offer.effectiveMinimumPrice() < offer.price(),
+          offer.safeUntil());
     }
   }
 

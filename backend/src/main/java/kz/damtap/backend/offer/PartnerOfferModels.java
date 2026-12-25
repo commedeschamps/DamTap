@@ -27,11 +27,43 @@ public final class PartnerOfferModels {
       @NotNull Instant endsAt,
       @NotBlank @Size(max = 1000) String pickupInstructions,
       @NotNull @Size(max = 20) List<@NotBlank @Size(max = 80) String> allergens,
-      @NotNull PricingMode pricingMode) {
+      @NotNull PricingMode pricingMode,
+      @Nullable Instant safeUntil) {
     public DraftInput {
       // Leave invalid lists intact for Bean Validation.
       allergens =
           allergens == null ? null : Collections.unmodifiableList(new ArrayList<>(allergens));
+    }
+
+    public DraftInput(
+        UUID locationId,
+        String title,
+        String category,
+        String image,
+        Integer price,
+        Integer oldPrice,
+        Integer minimumPrice,
+        Integer quantity,
+        Instant pickupStartsAt,
+        Instant endsAt,
+        String pickupInstructions,
+        List<String> allergens,
+        PricingMode pricingMode) {
+      this(
+          locationId,
+          title,
+          category,
+          image,
+          price,
+          oldPrice,
+          minimumPrice,
+          quantity,
+          pickupStartsAt,
+          endsAt,
+          pickupInstructions,
+          allergens,
+          pricingMode,
+          null);
     }
   }
 

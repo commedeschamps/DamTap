@@ -68,6 +68,8 @@ public class Offer {
   @Column(nullable = false)
   private Instant endsAt;
 
+  @Nullable private Instant safeUntil;
+
   @Column(nullable = false)
   private Instant pickupStartsAt;
 
@@ -111,6 +113,7 @@ public class Offer {
     minimumPrice = effectiveMinimum;
     initialQuantity = input.quantityLeft();
     endsAt = input.endsAt();
+    safeUntil = input.safeUntil();
     pickupStartsAt = input.pickupStartsAt();
     pickupInstructions = input.pickupInstructions().strip();
     quantityLeft = input.quantityLeft();
@@ -262,6 +265,11 @@ public class Offer {
 
   public Instant endsAt() {
     return endsAt;
+  }
+
+  @Nullable
+  public Instant safeUntil() {
+    return safeUntil;
   }
 
   public Instant pickupStartsAt() {

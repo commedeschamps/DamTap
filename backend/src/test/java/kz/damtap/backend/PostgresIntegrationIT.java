@@ -57,6 +57,11 @@ class PostgresIntegrationIT extends ApiIntegrationTest {
     assertThatThrownBy(
             () ->
                 jdbc.update(
+                    "update offers set safe_until = ends_at - interval '1 minute' where id = 'pg-test'"))
+        .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+    assertThatThrownBy(
+            () ->
+                jdbc.update(
                     "insert into offer_allergens(offer_id,allergen_order,allergen) values ('missing',0,'test')"))
         .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
     assertThatThrownBy(
@@ -127,7 +132,7 @@ class PostgresIntegrationIT extends ApiIntegrationTest {
               .locations("classpath:db/migration/postgresql")
               .configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false"))
               .load();
-      assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(8);
+      assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(9);
       upgraded.validate();
       assertThat(
               jdbc.queryForObject(

@@ -141,6 +141,12 @@ public class OfferService {
         || !input.pickupStartsAt().isBefore(input.endsAt())) {
       throw error(HttpStatus.BAD_REQUEST, "Проверьте начало и окончание выдачи.");
     }
+    var safeUntil = input.safeUntil();
+    if (safeUntil != null && safeUntil.isBefore(input.endsAt())) {
+      throw error(
+          HttpStatus.BAD_REQUEST,
+          "Срок безопасного употребления не может быть раньше окончания выдачи.");
+    }
     return toView(offers.save(new Offer(UUID.randomUUID().toString(), input, clock.instant())));
   }
 
