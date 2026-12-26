@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.crypto.ECDSASigner;
@@ -48,10 +49,14 @@ class CustomerSecurityTest {
 
     var decoder = CustomerSecurity.buildJwkSetDecoder(ISSUER, AUDIENCE, JWKS_URI, rest);
 
-    String es384Token = signEc(ecKey, ISSUER, AUDIENCE, "logto-user");
+    String es384Token = signEc(ecKey, ISSUER, AUDIENCE, "logto-user", new JOSEObjectType("at+jwt"));
     var es384Jwt = decoder.decode(es384Token);
     assertThat(es384Jwt.getSubject()).isEqualTo("logto-user");
     assertThat(es384Jwt.getAudience()).containsExactly(AUDIENCE);
+
+    String logoutJwt =
+        signEc(ecKey, ISSUER, AUDIENCE, "logto-user", new JOSEObjectType("logout+jwt"));
+    assertThatThrownBy(() -> decoder.decode(logoutJwt)).isInstanceOf(JwtException.class);
 
     String rs256Token = signRsa(rsaKey, ISSUER, AUDIENCE, "keycloak-user");
     var rs256Jwt = decoder.decode(rs256Token);
@@ -61,10 +66,12 @@ class CustomerSecurityTest {
     String hs256Token = signHs256(ISSUER, AUDIENCE, "attacker");
     assertThatThrownBy(() -> decoder.decode(hs256Token)).isInstanceOf(JwtException.class);
 
-    String wrongAudience = signEc(ecKey, ISSUER, "https://other.invalid", "logto-user");
+    String wrongAudience =
+        signEc(ecKey, ISSUER, "https://other.invalid", "logto-user", new JOSEObjectType("at+jwt"));
     assertThatThrownBy(() -> decoder.decode(wrongAudience)).isInstanceOf(JwtException.class);
 
-    String wrongIssuer = signEc(ecKey, "https://wrong.invalid/oidc", AUDIENCE, "logto-user");
+    String wrongIssuer =
+        signEc(ecKey, "https://wrong.invalid/oidc", AUDIENCE, "logto-user", JOSEObjectType.JWT);
     assertThatThrownBy(() -> decoder.decode(wrongIssuer)).isInstanceOf(JwtException.class);
   }
 
@@ -79,9 +86,10 @@ class CustomerSecurityTest {
         .build();
   }
 
-  private static String signEc(ECKey key, String issuer, String audience, String subject)
+  private static String signEc(
+      ECKey key, String issuer, String audience, String subject, JOSEObjectType type)
       throws Exception {
-    var header = new JWSHeader.Builder(JWSAlgorithm.ES384).keyID(key.getKeyID()).build();
+    var header = new JWSHeader.Builder(JWSAlgorithm.ES384).keyID(key.getKeyID()).type(type).build();
     var jwt = new SignedJWT(header, claims(issuer, audience, subject));
     jwt.sign(new ECDSASigner(key));
     return jwt.serialize();
@@ -89,7 +97,11 @@ class CustomerSecurityTest {
 
   private static String signRsa(RSAKey key, String issuer, String audience, String subject)
       throws Exception {
-    var header = new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(key.getKeyID()).build();
+    var header =
+        new JWSHeader.Builder(JWSAlgorithm.RS256)
+            .keyID(key.getKeyID())
+            .type(JOSEObjectType.JWT)
+            .build();
     var jwt = new SignedJWT(header, claims(issuer, audience, subject));
     jwt.sign(new RSASSASigner(key));
     return jwt.serialize();

@@ -1,6 +1,8 @@
 package kz.damtap.backend.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nimbusds.jose.JOSEObjectType;
+import com.nimbusds.jose.proc.DefaultJOSEObjectTypeVerifier;
 import java.net.URI;
 import kz.damtap.backend.shared.ApiProblems;
 import kz.damtap.backend.shared.BusinessErrors;
@@ -103,13 +105,11 @@ public class CustomerSecurity {
               requestFactory.setConnectTimeout(2000);
               requestFactory.setReadTimeout(3000);
               var rest = new RestTemplate(requestFactory);
-              if (jwksUri.isBlank()) {
-                var trusted =
-                    NimbusJwtDecoder.withIssuerLocation(issuer).restOperations(rest).build();
-                trusted.setJwtValidator(validators(issuer, audience));
-                return trusted;
-              }
-              return buildJwkSetDecoder(issuer, audience, jwksUri, rest);
+              var builder =
+                  jwksUri.isBlank()
+                      ? NimbusJwtDecoder.withIssuerLocation(issuer)
+                      : NimbusJwtDecoder.withJwkSetUri(jwksUri);
+              return configureDecoder(builder, issuer, audience, rest);
             });
     return token -> {
       try {
@@ -125,14 +125,27 @@ public class CustomerSecurity {
 
   static NimbusJwtDecoder buildJwkSetDecoder(
       String issuer, String audience, String jwksUri, RestOperations rest) {
+    return configureDecoder(NimbusJwtDecoder.withJwkSetUri(jwksUri), issuer, audience, rest);
+  }
+
+  static NimbusJwtDecoder configureDecoder(
+      NimbusJwtDecoder.JwkSetUriJwtDecoderBuilder builder,
+      String issuer,
+      String audience,
+      RestOperations rest) {
     var trusted =
-        NimbusJwtDecoder.withJwkSetUri(jwksUri)
+        builder
             .jwsAlgorithms(
                 algorithms -> {
                   algorithms.add(SignatureAlgorithm.RS256);
                   algorithms.add(SignatureAlgorithm.ES256);
                   algorithms.add(SignatureAlgorithm.ES384);
                 })
+            .jwtProcessorCustomizer(
+                processor ->
+                    processor.setJWSTypeVerifier(
+                        new DefaultJOSEObjectTypeVerifier<>(
+                            JOSEObjectType.JWT, new JOSEObjectType("at+jwt"), null)))
             .restOperations(rest)
             .build();
     trusted.setJwtValidator(validators(issuer, audience));
