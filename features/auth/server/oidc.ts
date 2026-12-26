@@ -62,8 +62,14 @@ export async function startOidc(
     code_challenge_method: "S256",
     state: flow.state,
     nonce: flow.nonce,
-    prompt: mode === "register" ? "create" : "login",
+    prompt:
+      mode === "register" && config.audienceParameter !== "resource"
+        ? "create"
+        : "login",
   });
+  if (mode === "register" && config.audienceParameter === "resource") {
+    params.set("first_screen", "register");
+  }
   if (config.audienceParameter) {
     params.set(config.audienceParameter, config.audience);
   }
