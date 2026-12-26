@@ -24,14 +24,19 @@ async function discover(config: AuthConfig) {
   };
 }
 
-let discovery: ReturnType<typeof discover> | undefined;
+const discoveries = new Map<string, ReturnType<typeof discover>>();
 
 function getProvider(config: AuthConfig) {
-  discovery ??= discover(config).catch((error: unknown) => {
-    discovery = undefined;
-    throw error;
-  });
-  return discovery;
+  const key = `${config.issuer.href}|${config.clientId}`;
+  let pending = discoveries.get(key);
+  if (!pending) {
+    pending = discover(config).catch((error: unknown) => {
+      discoveries.delete(key);
+      throw error;
+    });
+    discoveries.set(key, pending);
+  }
+  return pending;
 }
 
 export async function startOidc(
@@ -76,12 +81,21 @@ export async function completeOidc(
   const { provider, keys } = await getProvider(config);
   const callback = new URL(config.callback);
   callback.search = callbackQuery;
-  const tokens = await oidc.authorizationCodeGrant(provider, callback, {
-    pkceCodeVerifier: flow.verifier,
-    expectedState: flow.state,
-    expectedNonce: flow.nonce,
-    idTokenExpected: true,
-  });
+  const tokenParams =
+    config.audienceParameter === "resource"
+      ? { resource: config.audience }
+      : undefined;
+  const tokens = await oidc.authorizationCodeGrant(
+    provider,
+    callback,
+    {
+      pkceCodeVerifier: flow.verifier,
+      expectedState: flow.state,
+      expectedNonce: flow.nonce,
+      idTokenExpected: true,
+    },
+    tokenParams,
+  );
   const identity = tokens.claims();
   if (
     !identity?.sub?.trim() ||
@@ -93,7 +107,7 @@ export async function completeOidc(
   const { payload } = await jwtVerify(tokens.access_token, keys, {
     issuer: provider.serverMetadata().issuer,
     audience: config.audience,
-    algorithms: ["RS256"],
+    algorithms: ["RS256", "ES256", "ES384"],
     requiredClaims: ["exp", "sub"],
     subject: identity.sub,
   });
