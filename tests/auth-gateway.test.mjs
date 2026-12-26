@@ -455,14 +455,19 @@ test("OIDC ES384 provider forwards RFC 8707 resource on authorize and token exch
     return handleAuth(request, path.split("?")[0]);
   }
 
-  async function runFlow() {
-    const startResponse = await call("login", {
+  async function runFlow(mode = "login") {
+    const startResponse = await call(mode, {
       body: { returnTo: "/account" },
     });
     assert.equal(startResponse.status, 200);
     const { authorizationUrl } = await startResponse.json();
     authorization = new URL(authorizationUrl);
     assert.equal(authorization.searchParams.get("resource"), audience);
+    assert.equal(authorization.searchParams.get("prompt"), "login");
+    assert.equal(
+      authorization.searchParams.get("first_screen"),
+      mode === "register" ? "register" : null,
+    );
     const flow = startResponse.cookies.get("__Host-damtap-flow");
     const state = authorization.searchParams.get("state");
     return call("callback?code=logto-code&state=" + state, {
@@ -470,9 +475,12 @@ test("OIDC ES384 provider forwards RFC 8707 resource on authorize and token exch
     });
   }
 
-  const success = await runFlow();
+  const registered = await runFlow("register");
+  assert.equal(registered.headers.get("Location"), origin + "/account");
+
+  const success = await runFlow("login");
   assert.equal(success.headers.get("Location"), origin + "/account");
-  assert.deepEqual(tokenResources, [audience]);
+  assert.deepEqual(tokenResources, [audience, audience]);
   const session = success.cookies.get("__Host-damtap-session");
   const profile = await (
     await call("session", { cookie: session.name + "=" + session.value })
