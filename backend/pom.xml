@@ -31,7 +31,7 @@
     <commons-lang3.version>3.18.0</commons-lang3.version>
     <log4j2.version>2.25.6</log4j2.version>
     <postgresql.version>42.7.15</postgresql.version>
-    <tomcat.version>10.1.60</tomcat.version>
+    <tomcat.version>10.1.63</tomcat.version>
     <jackson-bom.version>2.21.8</jackson-bom.version>
   </properties>
   <dependencies>

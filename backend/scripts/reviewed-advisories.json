@@ -19,5 +19,61 @@
     "expires": "2027-01-15",
     "reason": "No XsltView or implicit view rendering; MVC view APIs are prohibited by ArchitectureTest.",
     "followUp": "Migrate to a supported Spring Boot 4 stack or licensed patched 6.2 before expiry. See docs/backend/SECURITY.md."
+  },
+  {
+    "id": "GHSA-96vf-qc2m-7q49",
+    "coordinate": "org.springframework:spring-beans:6.2.19",
+    "expires": "2027-01-15",
+    "reason": "The only @ModelAttribute target is the flat immutable record AnalyticsModels.PeriodInput(LocalDate from, LocalDate to, UUID locationId) with no collection fields; write endpoints use JSON @RequestBody records with fail-on-unknown-properties=true and a 16 KiB body cap. Guarded by ArchitectureTest.modelAttributeParametersAreScalarRecords.",
+    "followUp": "Migrate to a supported Spring Boot 4 stack or licensed patched 6.2/6.5/3.5 before expiry. See docs/backend/SECURITY.md."
+  },
+  {
+    "id": "GHSA-53cv-4frm-9p27",
+    "coordinate": "org.springframework:spring-web:6.2.19",
+    "expires": "2027-01-15",
+    "reason": "Servlet/Tomcat application; WebFlux and Jetty reactive adapter are absent and org.springframework.web.reactive.. is prohibited by ArchitectureTest.",
+    "followUp": "Migrate to a supported Spring Boot 4 stack or licensed patched 6.2/6.5/3.5 before expiry. See docs/backend/SECURITY.md."
+  },
+  {
+    "id": "GHSA-cqhh-73qg-8434",
+    "coordinate": "org.springframework:spring-webmvc:6.2.19",
+    "expires": "2027-01-15",
+    "reason": "No RouterFunction or functional SSE endpoints; org.springframework.web.servlet.function.. is prohibited by ArchitectureTest.",
+    "followUp": "Migrate to a supported Spring Boot 4 stack or licensed patched 6.2/6.5/3.5 before expiry. See docs/backend/SECURITY.md."
+  },
+  {
+    "id": "GHSA-qrf8-rpgm-gx6r",
+    "coordinate": "org.springframework.boot:spring-boot-actuator-autoconfigure:3.5.16",
+    "expires": "2027-01-15",
+    "reason": "EndpointRequest and PathRequest matchers are unused and prohibited by ArchitectureTest; CustomerSecurity uses explicit /api/... matchers and exposes only /actuator/health without details.",
+    "followUp": "Migrate to a supported Spring Boot 4 stack or licensed patched 6.2/6.5/3.5 before expiry. See docs/backend/SECURITY.md."
+  },
+  {
+    "id": "GHSA-qrf8-rpgm-gx6r",
+    "coordinate": "org.springframework.boot:spring-boot-autoconfigure:3.5.16",
+    "expires": "2027-01-15",
+    "reason": "EndpointRequest and PathRequest matchers are unused and prohibited by ArchitectureTest; CustomerSecurity uses explicit /api/... matchers and exposes only /actuator/health without details.",
+    "followUp": "Migrate to a supported Spring Boot 4 stack or licensed patched 6.2/6.5/3.5 before expiry. See docs/backend/SECURITY.md."
+  },
+  {
+    "id": "GHSA-vj7f-9q44-g5xv",
+    "coordinate": "org.springframework.security:spring-security-core:6.5.11",
+    "expires": "2027-01-15",
+    "reason": "Authentication uses stateless Nimbus OAuth2 JWT signature verification and MessageDigest.isEqual in AdminAccess; HTTP Basic, form login, digest auth, and remember-me are not configured.",
+    "followUp": "Migrate to a supported Spring Boot 4 stack or licensed patched 6.2/6.5/3.5 before expiry. See docs/backend/SECURITY.md."
+  },
+  {
+    "id": "GHSA-vj7f-9q44-g5xv",
+    "coordinate": "org.springframework.security:spring-security-web:6.5.11",
+    "expires": "2027-01-15",
+    "reason": "Authentication uses stateless Nimbus OAuth2 JWT signature verification and MessageDigest.isEqual in AdminAccess; HTTP Basic, form login, digest auth, remember-me, and cookie CSRF are not configured.",
+    "followUp": "Migrate to a supported Spring Boot 4 stack or licensed patched 6.2/6.5/3.5 before expiry. See docs/backend/SECURITY.md."
+  },
+  {
+    "id": "GHSA-jvvm-h938-83p5",
+    "coordinate": "org.springframework.security:spring-security-web:6.5.11",
+    "expires": "2027-01-15",
+    "reason": "ELRequestMatcher is unused and prohibited by ArchitectureTest; the only @ModelAttribute target is the flat scalar record AnalyticsModels.PeriodInput(LocalDate, LocalDate, UUID), enforced by ArchitectureTest.modelAttributeParametersAreScalarRecords.",
+    "followUp": "Migrate to a supported Spring Boot 4 stack or licensed patched 6.2/6.5/3.5 before expiry. See docs/backend/SECURITY.md."
   }
 ]
