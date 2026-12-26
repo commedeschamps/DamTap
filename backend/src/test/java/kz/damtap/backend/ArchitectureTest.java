@@ -102,6 +102,74 @@ class ArchitectureTest {
           .haveFullyQualifiedName("org.springframework.web.bind.EscapedErrors");
 
   @ArchTest
+  static final ArchRule noReviewedSpringAdvisoryApis =
+      noClasses()
+          .should()
+          .dependOnClassesThat()
+          .resideInAnyPackage("org.springframework.web.reactive..")
+          .orShould()
+          .dependOnClassesThat()
+          .haveFullyQualifiedName("org.springframework.security.web.util.matcher.ELRequestMatcher")
+          .orShould()
+          .dependOnClassesThat()
+          .haveFullyQualifiedName(
+              "org.springframework.boot.actuate.autoconfigure.security.servlet.EndpointRequest")
+          .orShould()
+          .dependOnClassesThat()
+          .haveFullyQualifiedName(
+              "org.springframework.boot.autoconfigure.security.servlet.PathRequest");
+
+  @ArchTest
+  static final ArchRule modelAttributeParametersAreScalarRecords =
+      methods()
+          .should(
+              new com.tngtech.archunit.lang.ArchCondition<
+                  com.tngtech.archunit.core.domain.JavaMethod>(
+                  "bind @ModelAttribute only to flat scalar records") {
+                private final java.util.Set<String> allowed =
+                    java.util.Set.of("java.time.LocalDate", "java.util.UUID");
+
+                @Override
+                public void check(
+                    com.tngtech.archunit.core.domain.JavaMethod method,
+                    com.tngtech.archunit.lang.ConditionEvents events) {
+                  for (var parameter : method.getParameters()) {
+                    if (!parameter.isAnnotatedWith(
+                        org.springframework.web.bind.annotation.ModelAttribute.class)) {
+                      continue;
+                    }
+                    var type = parameter.getRawType();
+                    if (!type.isRecord()) {
+                      events.add(
+                          com.tngtech.archunit.lang.SimpleConditionEvent.violated(
+                              method,
+                              method.getFullName()
+                                  + " binds @ModelAttribute to non-record "
+                                  + type.getName()));
+                      continue;
+                    }
+                    for (var field : type.getFields()) {
+                      if (field
+                          .getModifiers()
+                          .contains(com.tngtech.archunit.core.domain.JavaModifier.STATIC)) {
+                        continue;
+                      }
+                      if (!allowed.contains(field.getRawType().getName())) {
+                        events.add(
+                            com.tngtech.archunit.lang.SimpleConditionEvent.violated(
+                                method,
+                                method.getFullName()
+                                    + " binds @ModelAttribute field "
+                                    + field.getName()
+                                    + " of type "
+                                    + field.getRawType().getName()));
+                      }
+                    }
+                  }
+                }
+              });
+
+  @ArchTest
   static final ArchRule controllersHaveNoPersistence =
       EngineeringArchitectureRules.CONTROLLERS_HAVE_NO_PERSISTENCE;
 
