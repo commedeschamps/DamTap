@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg width="500" height="363" preserveAspectRatio="xMinYMin meet" viewBox="0 0 500 363" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="500" height="363"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-363)" style="clip-path: url(#clip)">
+		<g transform="">
+			<text x="0" y="344" style="font-family: SF Pro Text; font-weight: bold; font-size: 15px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,688) scale(1,-1)">Weekly velocity</text>
+			<text x="0" y="327" style="font-family: SF Pro Text; font-size: 10px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,654) scale(1,-1)">Completed story points</text>
+			<text x="384.96000000000004" y="344" style="font-family: SF Pro Text; font-size: 10px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,688) scale(1,-1)">21 Dec* is a partial week</text>
+			<path d="M 34,211 L 496,211 Z" style="stroke: rgb(82%,82%,84%); stroke-linecap: butt; stroke-width: 0.65;"/>
+			<text x="20.718" y="208.0" style="font-family: SF Pro Text; font-size: 9.5px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,416) scale(1,-1)">0</text>
+			<path d="M 34,244 L 496,244 Z" style="stroke: rgb(82%,82%,84%); stroke-linecap: butt; stroke-width: 0.65;"/>
+			<text x="15.436" y="241.0" style="font-family: SF Pro Text; font-size: 9.5px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,482) scale(1,-1)">20</text>
+			<path d="M 34,277 L 496,277 Z" style="stroke: rgb(82%,82%,84%); stroke-linecap: butt; stroke-width: 0.65;"/>
+			<text x="15.436" y="274.0" style="font-family: SF Pro Text; font-size: 9.5px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,548) scale(1,-1)">40</text>
+			<path d="M 34,310 L 496,310 Z" style="stroke: rgb(82%,82%,84%); stroke-linecap: butt; stroke-width: 0.65;"/>
+			<text x="15.436" y="307.0" style="font-family: SF Pro Text; font-size: 9.5px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,614) scale(1,-1)">60</text>
+			<rect x="52" y="211" width="24" height="39.599999999999994" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,43%,45%); fill-rule: evenodd;"/>
+			<text x="58.162" y="256.6" style="font-family: SF Pro Text; font-weight: bold; font-size: 10.5px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,513) scale(1,-1)">24</text>
+			<text x="50.0065" y="194" style="font-family: SF Pro Text; font-size: 9.5px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,388) scale(1,-1)">19 Oct</text>
+			<text x="107.081" y="217.0" style="font-family: SF Pro Text; font-weight: bold; font-size: 10.5px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,434) scale(1,-1)">0</text>
+			<text x="96.0065" y="194" style="font-family: SF Pro Text; font-size: 9.5px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,388) scale(1,-1)">26 Oct</text>
+			<rect x="144" y="211" width="24" height="13.199999999999989" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,43%,45%); fill-rule: evenodd;"/>
+			<text x="153.081" y="230.2" style="font-family: SF Pro Text; font-weight: bold; font-size: 10.5px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,460) scale(1,-1)">8</text>
+			<text x="143.593" y="194" style="font-family: SF Pro Text; font-size: 9.5px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,388) scale(1,-1)">2 Nov</text>
+			<text x="199.081" y="217.0" style="font-family: SF Pro Text; font-weight: bold; font-size: 10.5px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,434) scale(1,-1)">0</text>
+			<text x="189.593" y="194" style="font-family: SF Pro Text; font-size: 9.5px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,388) scale(1,-1)">9 Nov</text>
+			<text x="245.081" y="217.0" style="font-family: SF Pro Text; font-weight: bold; font-size: 10.5px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,434) scale(1,-1)">0</text>
+			<text x="232.952" y="194" style="font-family: SF Pro Text; font-size: 9.5px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,388) scale(1,-1)">16 Nov</text>
+			<text x="291.081" y="217.0" style="font-family: SF Pro Text; font-weight: bold; font-size: 10.5px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,434) scale(1,-1)">0</text>
+			<text x="278.952" y="194" style="font-family: SF Pro Text; font-size: 9.5px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,388) scale(1,-1)">23 Nov</text>
+			<text x="337.081" y="217.0" style="font-family: SF Pro Text; font-weight: bold; font-size: 10.5px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,434) scale(1,-1)">0</text>
+			<text x="324.952" y="194" style="font-family: SF Pro Text; font-size: 9.5px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,388) scale(1,-1)">30 Nov</text>
+			<rect x="374" y="211" width="24" height="64.35000000000002" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,43%,45%); fill-rule: evenodd;"/>
+			<text x="380.162" y="281.35" style="font-family: SF Pro Text; font-weight: bold; font-size: 10.5px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,562) scale(1,-1)">39</text>
+			<text x="373.593" y="194" style="font-family: SF Pro Text; font-size: 9.5px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,388) scale(1,-1)">7 Dec</text>
+			<rect x="420" y="211" width="24" height="95.69999999999999" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,43%,45%); fill-rule: evenodd;"/>
+			<text x="426.162" y="312.7" style="font-family: SF Pro Text; font-weight: bold; font-size: 10.5px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,625) scale(1,-1)">58</text>
+			<text x="416.952" y="194" style="font-family: SF Pro Text; font-size: 9.5px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,388) scale(1,-1)">14 Dec</text>
+			<rect x="466" y="211" width="24" height="56.10000000000002" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(27%,43%,43%); fill-rule: evenodd;"/>
+			<text x="472.162" y="273.1" style="font-family: SF Pro Text; font-weight: bold; font-size: 10.5px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,546) scale(1,-1)">34</text>
+			<text x="461.10425" y="194" style="font-family: SF Pro Text; font-size: 9.5px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,388) scale(1,-1)">21 Dec*</text>
+			<text x="0" y="166" style="font-family: SF Pro Text; font-weight: bold; font-size: 15px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,332) scale(1,-1)">Product backlog burndown</text>
+			<text x="0" y="149" style="font-family: SF Pro Text; font-size: 10px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,298) scale(1,-1)">Remaining story points</text>
+			<path d="M 34,34 L 496,34 Z" style="stroke: rgb(82%,82%,84%); stroke-linecap: butt; stroke-width: 0.65;"/>
+			<text x="20.718" y="31.0" style="font-family: SF Pro Text; font-size: 9.5px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,62) scale(1,-1)">0</text>
+			<path d="M 34,58.5 L 496,58.5 Z" style="stroke: rgb(82%,82%,84%); stroke-linecap: butt; stroke-width: 0.65;"/>
+			<text x="15.436" y="55.5" style="font-family: SF Pro Text; font-size: 9.5px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,111) scale(1,-1)">50</text>
+			<path d="M 34,83 L 496,83 Z" style="stroke: rgb(82%,82%,84%); stroke-linecap: butt; stroke-width: 0.65;"/>
+			<text x="10.154" y="80.0" style="font-family: SF Pro Text; font-size: 9.5px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,160) scale(1,-1)">100</text>
+			<path d="M 34,107.5 L 496,107.5 Z" style="stroke: rgb(82%,82%,84%); stroke-linecap: butt; stroke-width: 0.65;"/>
+			<text x="10.154" y="104.5" style="font-family: SF Pro Text; font-size: 9.5px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,209) scale(1,-1)">150</text>
+			<path d="M 34,132 L 496,132 Z" style="stroke: rgb(82%,82%,84%); stroke-linecap: butt; stroke-width: 0.65;"/>
+			<text x="10.154" y="129.0" style="font-family: SF Pro Text; font-size: 9.5px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,258) scale(1,-1)">200</text>
+			<circle cx="35" cy="134.45" r="2.5" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,43%,45%); fill-rule: evenodd;"/>
+			<text x="39" y="138.45" style="font-family: SF Pro Text; font-weight: bold; font-size: 10px;fill: rgb(0%,43%,45%); stroke:none;" transform="translate(0,276) scale(1,-1)">205</text>
+			<path d="M 35,134.45 L 64,134.45 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<path d="M 64,134.45 L 64,122.69 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="64" cy="122.69" r="2.65" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,43%,45%); fill-rule: evenodd;"/>
+			<path d="M 64,122.69 L 110,122.69 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<path d="M 110,122.69 L 110,122.69 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="110" cy="122.69" r="2.65" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,43%,45%); fill-rule: evenodd;"/>
+			<path d="M 110,122.69 L 156,122.69 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<path d="M 156,122.69 L 156,118.77 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="156" cy="118.77" r="2.65" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,43%,45%); fill-rule: evenodd;"/>
+			<path d="M 156,118.77 L 202,118.77 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<path d="M 202,118.77 L 202,118.77 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="202" cy="118.77" r="2.65" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,43%,45%); fill-rule: evenodd;"/>
+			<path d="M 202,118.77 L 248,118.77 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<path d="M 248,118.77 L 248,118.77 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="248" cy="118.77" r="2.65" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,43%,45%); fill-rule: evenodd;"/>
+			<path d="M 248,118.77 L 294,118.77 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<path d="M 294,118.77 L 294,118.77 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="294" cy="118.77" r="2.65" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,43%,45%); fill-rule: evenodd;"/>
+			<path d="M 294,118.77 L 340,118.77 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<path d="M 340,118.77 L 340,118.77 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="340" cy="118.77" r="2.65" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,43%,45%); fill-rule: evenodd;"/>
+			<path d="M 340,118.77 L 386,118.77 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<path d="M 386,118.77 L 386,99.66 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="386" cy="99.66" r="2.65" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,43%,45%); fill-rule: evenodd;"/>
+			<path d="M 386,99.66 L 432,99.66 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<path d="M 432,99.66 L 432,71.24 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="432" cy="71.24000000000001" r="2.65" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,43%,45%); fill-rule: evenodd;"/>
+			<path d="M 432,71.24 L 478,71.24 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<path d="M 478,71.24 L 478,54.58 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<path d="M 478,54.58 L 494,54.58 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<path d="M 494,54.58 L 494,57.52 Z" style="stroke: rgb(11%,11%,12%); stroke-linecap: butt; stroke-width: 1.9;"/>
+			<circle cx="494" cy="57.519999999999996" r="3.2" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,43%,45%); fill-rule: evenodd;"/>
+			<text x="486.212" y="68.52" style="font-family: SF Pro Text; font-weight: bold; font-size: 11.5px;fill: rgb(0%,43%,45%); stroke:none;" transform="translate(0,137) scale(1,-1)">48</text>
+			<text x="397.869" y="87.52" style="font-family: SF Pro Text; font-weight: bold; font-size: 9.5px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,175) scale(1,-1)">+6 at review</text>
+			<path d="M 457,86.52 L 491,61.52 Z" style="stroke: rgb(43%,43%,45%); stroke-linecap: butt; stroke-width: 0.7;"/>
+			<text x="34" y="17" style="font-family: SF Pro Text; font-size: 9.5px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,34) scale(1,-1)">Opening</text>
+			<text x="97.593" y="17" style="font-family: SF Pro Text; font-size: 9.5px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,34) scale(1,-1)">1 Nov</text>
+			<text x="186.952" y="17" style="font-family: SF Pro Text; font-size: 9.5px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,34) scale(1,-1)">15 Nov</text>
+			<text x="278.952" y="17" style="font-family: SF Pro Text; font-size: 9.5px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,34) scale(1,-1)">29 Nov</text>
+			<text x="370.952" y="17" style="font-family: SF Pro Text; font-size: 9.5px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,34) scale(1,-1)">13 Dec</text>
+			<text x="435.8175" y="17" style="font-family: SF Pro Text; font-size: 9.5px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,34) scale(1,-1)">26 Dec review</text>
+			<text x="195.03725" y="1" style="font-family: SF Pro Text; font-size: 9.5px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,2) scale(1,-1)">Week-ending dates · Astana time</text>
+		</g>
+	</g>
+</svg>

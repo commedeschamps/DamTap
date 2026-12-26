@@ -1,0 +1,253 @@
+--- a/tests/partner.browser.mjs
++++ b/tests/pa2-final-capture.mjs
+@@ -17,7 +17,7 @@
+ import { chromium } from "playwright";
+ 
+ const root = resolve(import.meta.dirname, "..");
+-const artifacts = resolve(root, "output/playwright/partner");
++const artifacts = resolve(root, "output/playwright/pa2-final");
+ const host = "127.0.0.1";
+ const clientId = "partner-browser";
+ const audience = "partner-spring";
+@@ -240,7 +240,8 @@
+       DB_URL: "jdbc:h2:mem:partner-browser;DB_CLOSE_DELAY=-1",
+       DB_USER: "sa",
+       DB_PASSWORD: "",
+-      SEED_DEMO: "false",
++      SEED_DEMO: "true",
++      DEMO_MINIMUM_DURATION_HOURS: "6",
+       ADMIN_API_KEY: adminKey,
+       CUSTOMER_JWT_ISSUER: idp.issuer,
+       CUSTOMER_JWT_AUDIENCE: audience,
+@@ -317,6 +318,7 @@
+   idp.actor(actor);
+   const context = await browser.newContext({
+     viewport,
++    deviceScaleFactor: 2,
+     ignoreHTTPSErrors: true,
+     reducedMotion: "reduce",
+     locale: "ru-KZ",
+@@ -400,7 +402,7 @@
+ }
+ 
+ test(
+-  "partner workflows use real Spring data through OIDC on desktop and mobile",
++  "capture PA2 product flows on a common desktop viewport",
+   { timeout: 180_000 },
+   async (t) => {
+     const { api, idp, web, restaurant } = await services(t);
+@@ -428,6 +430,52 @@
+     );
+     const browser = await chromium.launch();
+     t.after(() => browser.close());
++    async function capture(page, name) {
++      await page.evaluate(() => document.fonts.ready);
++      await page.screenshot({path: resolve(artifacts, name + ".png"), animations: "disabled"});
++    }
++    const guest = await browser.newContext({
++      viewport: {width: 1440, height: 960}, deviceScaleFactor: 2,
++      ignoreHTTPSErrors: true, reducedMotion: "reduce"
++    });
++    const discovery = await guest.newPage();
++    await discovery.goto(web);
++    await discovery.getByRole("heading", {level: 1}).waitFor();
++    await discovery.locator("img").first().evaluate(img => img.decode().catch(() => {}));
++    await discovery.locator(".hero [aria-roledescription=Карусель]").waitFor();
++    await discovery.waitForTimeout(450);
++    await capture(discovery, "01-home");
++    await discovery.goto(web + "/offers?q=круассан");
++    await discovery.getByText("Круассаны к выдаче", {exact: true}).first().waitFor();
++    await discovery.waitForTimeout(350);
++    await capture(discovery, "02-catalogue");
++    const buyerContext = await browser.newContext({
++      viewport: {width:1440,height:960}, deviceScaleFactor: 2,
++      ignoreHTTPSErrors: true, reducedMotion: "reduce"
++    });
++    const buyer = await buyerContext.newPage();
++    const offer = web + "/offers/" + picked.offerId;
++    await buyer.goto(offer);
++    await buyer.getByRole("heading", {name:"Круассаны к выдаче"}).waitFor();
++    await buyer.waitForTimeout(350);
++    await buyer.evaluate(() => window.scrollTo({top: 35, behavior: "instant"}));
++    await capture(buyer,"03-detail");
++    idp.actor("pa2-browser-buyer");
++    await buyer.goto(web + "/auth/login?next=" + encodeURIComponent("/offers/" + picked.offerId));
++    const signIn = buyer.getByRole("button", {name:"Войти",exact:true});
++    await signIn.waitFor();
++    await capture(buyer,"04-auth");
++    await signIn.click();
++    await buyer.waitForURL(offer);
++    await buyer.getByRole("button", {name:"Забронировать",exact:true}).first().click();
++    await buyer.getByRole("button", {name:"Подтвердить бронирование"}).click();
++    await buyer.getByRole("heading", {name:"Бронирование",exact:true}).waitFor();
++    await capture(buyer,"05-reservation");
++    const owned = await api("/v2/reservations", {actor:"pa2-browser-buyer"});
++    assert.equal(owned.items[0].offerId, picked.offerId);
++    await api("/reservations/" + owned.items[0].id + "/cancel", {actor:"pa2-browser-buyer", method:"POST"});
++    await guest.close();
++    await buyerContext.close();
+     const { page, context } = await login(browser, web, idp, "owner");
+     await page
+       .getByRole("heading", { name: "Обзор", exact: true })
+@@ -461,6 +509,7 @@
+       fullPage: true,
+     });
+ 
++    await capture(page, "06-partner");
+     await tab(page, "Предложения");
+     await page.getByRole("link", { name: "Создать", exact: true }).click();
+     const tomorrow = dayFormat.format(Date.now() + 86_400_000);
+@@ -479,6 +528,7 @@
+       .fill("Спросите у сотрудника за стойкой");
+     await page.getByRole("button", { name: "Создать черновик" }).click();
+     await saved(page);
++    await capture(page, "07-offer-management");
+     await page
+       .getByRole("link", { name: "Редактировать: Хлеб на завтра" })
+       .click();
+@@ -532,144 +582,7 @@
+       picked.id,
+     );
+ 
+-    await tab(page, "Настройки");
+-    await page.getByRole("link", { name: "Добавить точку" }).click();
+-    await page.getByLabel("Название точки").fill("Вторая точка");
+-    await page.getByLabel("Район", { exact: true }).fill("Алматы");
+-    await page.getByLabel("Адрес", { exact: true }).fill("Абая, 2");
+-    await page.getByLabel("Понедельник, открытие").fill("10:00");
+-    await page.getByLabel("Понедельник, закрытие").fill("18:00");
+-    await page.getByRole("button", { name: "Сохранить точку" }).click();
+-    await saved(page);
+-    await page.getByText("Вторая точка", { exact: true }).waitFor();
+-    await page
+-      .getByRole("row", { name: /Центр/ })
+-      .getByRole("link", { name: "Редактировать" })
+-      .click();
+-    assert.equal(
+-      await page.getByLabel("Понедельник, закрытие").inputValue(),
+-      "23:59:59",
+-    );
+-    await page.getByLabel("Адрес", { exact: true }).fill("Мәңгілік Ел, 7");
+-    await page.getByRole("button", { name: "Сохранить точку" }).click();
+-    await saved(page);
+-    await page.getByRole("row", { name: /Мәңгілік Ел, 7/ }).waitFor();
+-    const updated = (await api(tenant + "/locations")).items.find(
+-      ({ id }) => id === main.id,
+-    );
+-    assert.equal(updated.address, "Мәңгілік Ел, 7");
+-    assert.equal(updated.hours[0].closesAt, "23:59:59");
+-    await page
+-      .getByLabel("Идентификатор сотрудника (OIDC subject)")
+-      .fill("staff");
+-    await page.getByRole("button", { name: "Выдать доступ" }).click();
+-    await saved(page);
+-    await page.getByRole("row", { name: /staff/ }).waitFor();
+-
+-    const staff = await login(browser, web, idp, "staff", {
+-      width: 390,
+-      height: 844,
+-    });
+-    await staff.page
+-      .getByText("Сотрудник", { exact: true })
+-      .filter({ visible: true })
+-      .waitFor();
+-    await staff.page.keyboard.press("Tab");
+-    assert.equal(
+-      await staff.page.locator(":focus").textContent(),
+-      "К содержимому",
+-    );
+-    await tab(staff.page, "Настройки");
+-    assert.equal(await staff.page.getByText("Добавить точку").count(), 0);
+-    assert.equal(
+-      await staff.page.getByRole("heading", { name: "Сотрудники" }).count(),
+-      0,
+-    );
+-    await tab(staff.page, "Аналитика");
+-    await staff.page
+-      .getByRole("heading", { name: "Лучшие предложения" })
+-      .waitFor();
+-    await noOverflow(staff.page);
+-    await staff.page.screenshot({
+-      path: resolve(artifacts, "analytics-mobile.png"),
+-      fullPage: true,
+-    });
+-    for (const width of [320, 820, 1023, 1024]) {
+-      await staff.page.setViewportSize({ width, height: 1024 });
+-      await noOverflow(staff.page);
+-    }
+-    await staff.context.close();
+-
+-    await page
+-      .getByRole("row", { name: /staff/ })
+-      .getByText("Отозвать")
+-      .click();
+-    await page.getByRole("button", { name: "Подтвердить отзыв" }).click();
+-    await page.getByRole("row", { name: /staff/ }).waitFor({ state: "hidden" });
+-    assert.equal(
+-      (await api(tenant + "/members")).items.some(
+-        ({ subject }) => subject === "staff",
+-      ),
+-      false,
+-    );
+-
+-    if (expiry > Date.now()) await delay(expiry - Date.now() + 250);
+-    await tab(page, "Бронирования");
+-    await page.getByLabel("Статус", { exact: true }).selectOption("EXPIRED");
+-    await page.getByRole("button", { name: "Найти" }).click();
+-    await page
+-      .getByRole("row", { name: /Пирог на самовывоз/ })
+-      .getByRole("link", { name: "Неявка" })
+-      .click();
+-    await page.getByRole("button", { name: "Отметить неявку" }).click();
+-    await saved(page);
+-    assert.equal(
+-      (await api(tenant + "/reservations?status=NO_SHOW")).items[0].id,
+-      missed.id,
+-    );
+-
+-    await tab(page, "Аналитика");
+-    await page.getByRole("heading", { name: "Исходы бронирований" }).waitFor();
+-    await page.getByLabel("С даты").fill(dayFormat.format(Date.now()));
+-    await page
+-      .getByLabel("По дату включительно")
+-      .fill(dayFormat.format(Date.now()));
+-    await page.getByRole("button", { name: "Показать", exact: true }).click();
+-    await page.waitForURL((url) => url.searchParams.has("through"));
+-    await page.getByRole("heading", { name: "Лучшие предложения" }).waitFor();
+-    const points = (await api(tenant + "/locations")).items;
+-    await page
+-      .getByRole("combobox", { name: "Точка", exact: true })
+-      .first()
+-      .selectOption(points.find(({ name }) => name === "Вторая точка").id);
+-    await page.getByRole("button", { name: "Применить", exact: true }).click();
+-    await page.getByText("В отчёте пока нет записей.").waitFor();
+-    await page
+-      .getByLabel("Заведение", { exact: true })
+-      .selectOption(alternate.id);
+-    await page.getByRole("button", { name: "Открыть", exact: true }).click();
+-    await page
+-      .getByText("Сотрудник", { exact: true })
+-      .filter({ visible: true })
+-      .waitFor();
+-    await noOverflow(page);
+-    assert.deepEqual(
+-      await page.evaluate(() =>
+-        [localStorage, sessionStorage].flatMap((store) =>
+-          Object.keys(store).filter((key) => /token|bearer/i.test(key)),
+-        ),
+-      ),
+-      [],
+-    );
+-    const cookie = (await context.cookies(web)).find(
+-      ({ name }) => name === "damtap-session",
+-    );
+-    assert.ok(cookie?.httpOnly);
++    await capture(page, "08-pickup");
+     await context.close();
+-    const outsider = await login(browser, web, idp, "outsider");
+-    await outsider.page
+-      .getByRole("heading", { name: "У аккаунта нет доступа к заведению" })
+-      .waitFor();
+-    await outsider.context.close();
+   },
+ );

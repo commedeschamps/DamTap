@@ -1,0 +1,22 @@
+record_type,period_start_or_date,period_end_or_date,reference,observed_value,evidence
+merged_prs,2026-12-07,2026-12-13,#2 #3 #4 #5 #6 #7 #8,7,GitHub merged PRs and first-parent main history (Astana dates)
+merged_prs,2026-12-14,2026-12-20,#9 #10 #11 #12 #13,5,GitHub merged PRs and first-parent main history (Astana dates)
+merged_prs,2026-12-21,2026-12-26,#14 #15 #16 #17 #18 #19,6,GitHub merged PRs and first-parent main history (Astana dates)
+youtrack_state_comparison,2026-10-24,2026-10-24,DAM-1,In Progress -> Fixed,Pre-sync API backup and later board PDF
+youtrack_state_comparison,2026-10-24,2026-10-24,DAM-3,In Progress -> In Progress,Pre-sync API backup and later board PDF
+youtrack_state_comparison,2026-10-24,2026-10-24,DAM-4,Submitted -> Fixed,Pre-sync API backup and later board PDF
+youtrack_state_comparison,2026-10-24,2026-10-24,DAM-5,In Progress -> Fixed,Pre-sync API backup and later board PDF
+youtrack_state_comparison,2026-10-24,2026-10-24,DAM-6,In Progress -> In Progress,Pre-sync API backup and later board PDF
+youtrack_state_comparison,2026-10-24,2026-10-24,DAM-7,In Progress -> In Progress,Pre-sync API backup and later board PDF
+youtrack_state_comparison,2026-10-24,2026-10-24,DAM-8,Submitted -> Fixed,Pre-sync API backup and later board PDF
+youtrack_state_comparison,2026-10-24,2026-10-24,DAM-9,Submitted -> Fixed,Pre-sync API backup and later board PDF
+youtrack_state_comparison,2026-10-24,2026-10-24,DAM-10,In Progress -> Fixed,Pre-sync API backup and later board PDF
+youtrack_state_comparison,2026-10-24,2026-10-24,DAM-11,Submitted -> Fixed,Pre-sync API backup and later board PDF
+youtrack_state_comparison,2026-10-24,2026-10-24,DAM-21,Submitted -> Registered,Pre-sync API backup and later board PDF
+youtrack_state_comparison,2026-10-24,2026-10-24,DAM-22,In Progress -> In Progress,Pre-sync API backup and later board PDF
+youtrack_state_comparison,2026-10-24,2026-10-24,DAM-23,Submitted -> Registered,Pre-sync API backup and later board PDF
+youtrack_state_comparison,2026-10-24,2026-10-24,DAM-25,Submitted -> In Progress,Pre-sync API backup and later board PDF
+youtrack_state_comparison,2026-10-24,2026-10-24,DAM-29,To be discussed -> Fixed,Pre-sync API backup and later board PDF
+youtrack_state_comparison,2026-10-24,2026-10-24,DAM-30,In Progress -> Fixed,Pre-sync API backup and later board PDF
+youtrack_state_comparison,2026-10-24,2026-10-24,DAM-36,Submitted -> Registered,Pre-sync API backup and later board PDF
+youtrack_state_comparison,2026-10-24,2026-10-24,DAM-45,Submitted -> Fixed,Pre-sync API backup and later board PDF

@@ -1,0 +1,412 @@
+--- tests/partner.browser.mjs
++++ tests/mtr-journey.browser.mjs
+@@ -17,7 +17,7 @@
+ import { chromium } from "playwright";
+ 
+ const root = resolve(import.meta.dirname, "..");
+-const artifacts = resolve(root, "output/playwright/partner");
++const artifacts = resolve(root, "output/playwright/mtr");
+ const host = "127.0.0.1";
+ const clientId = "partner-browser";
+ const audience = "partner-spring";
+@@ -241,6 +241,7 @@
+       DB_USER: "sa",
+       DB_PASSWORD: "",
+       SEED_DEMO: "false",
++      PRICING_STRATEGY: "dynamic",
+       ADMIN_API_KEY: adminKey,
+       CUSTOMER_JWT_ISSUER: idp.issuer,
+       CUSTOMER_JWT_AUDIENCE: audience,
+@@ -351,325 +352,76 @@
+   );
+ }
+ 
+-async function currentOrders(api, tenant, locationId) {
++
++test("MTR candidate: one buyer reservation from catalogue to collection", {
++  timeout: 180_000,
++}, async (t) => {
++  const { api, idp, web, restaurant } = await services(t);
++  const primary = await restaurant("Пекарня «Тесто»", "owner");
++  const tenant = "/partner/restaurants/" + primary.id;
++  const location = await api(tenant + "/locations", {
++    method: "POST",
++    body: { name: "Центр", district: "Есиль", address: "Мәңгілік Ел, 5", hours },
++  });
+   const now = Date.now();
+-  const today = dayFormat.format(now);
+-  const midnight = Date.parse(today + "T00:00:00+05:00");
+-  const starts = Math.max(midnight, now - 10_000);
+-  const endOfDay = midnight + 86_399_000;
+-  const create = async (title, expiry, actor) => {
+-    const managed = await api(tenant + "/offers", {
+-      method: "POST",
+-      body: {
+-        locationId,
+-        title,
+-        category: "bakery",
+-        image: "/images/food/chocolate-croissant.webp",
+-        quantity: 4,
+-        price: 750,
+-        oldPrice: 1200,
+-        minimumPrice: 600,
+-        pickupStartsAt: new Date(starts).toISOString(),
+-        endsAt: new Date(expiry).toISOString(),
+-        pickupInstructions: "У стойки",
+-        allergens: [],
+-        pricingMode: "STATIC",
+-      },
+-    });
+-    await api(tenant + "/offers/" + managed.offer.id + "/publish", {
+-      method: "POST",
+-    });
+-    return api("/reservations", {
+-      actor,
+-      method: "POST",
+-      body: { offerId: managed.offer.id, quantity: 2 },
+-    });
+-  };
+-  const expiry = Math.min(now + 20_000, endOfDay);
+-  const missed = await create("Пирог на самовывоз", expiry, "missed-buyer");
+-  const picked = await create(
+-    "Круассаны к выдаче",
+-    Math.min(now + 2 * 3600_000, endOfDay),
+-    "buyer",
+-  );
+-  const code = await api("/reservations/" + picked.id + "/pickup-code", {
+-    actor: "buyer",
++  const title = "Круассаны к выдаче";
++  const created = await api(tenant + "/offers", {
+     method: "POST",
++    body: {
++      locationId: location.id, title, category: "bakery",
++      image: "/images/food/chocolate-croissant.webp",
++      quantity: 4, price: 1000, oldPrice: 1500, minimumPrice: 600,
++      pickupStartsAt: new Date(now - 3_660_000).toISOString(),
++      endsAt: new Date(now + 3_600_000).toISOString(),
++      pickupInstructions: "У стойки", allergens: [], pricingMode: "DYNAMIC",
++    },
+   });
+-  return { picked, missed, expiry, code: code.code };
+-}
++  const offerId = created.offer.id;
++  await api(tenant + "/offers/" + offerId + "/publish", { method: "POST" });
++  const quoted = await api("/offers/" + offerId);
++  assert.equal(quoted.price, 780);
+ 
+-test(
+-  "partner workflows use real Spring data through OIDC on desktop and mobile",
+-  { timeout: 180_000 },
+-  async (t) => {
+-    const { api, idp, web, restaurant } = await services(t);
+-    const primary = await restaurant("Пекарня «Тесто»", "owner");
+-    const alternate = await restaurant("Кафе «Север»", "another");
+-    const tenant = "/partner/restaurants/" + primary.id;
+-    await api("/partner/restaurants/" + alternate.id + "/members", {
+-      actor: "another",
+-      method: "POST",
+-      body: { subject: "owner" },
+-    });
+-    const main = await api(tenant + "/locations", {
+-      method: "POST",
+-      body: {
+-        name: "Центр",
+-        district: "Есиль",
+-        address: "Мәңгілік Ел, 5",
+-        hours,
+-      },
+-    });
+-    const { picked, missed, expiry, code } = await currentOrders(
+-      api,
+-      tenant,
+-      main.id,
+-    );
+-    const browser = await chromium.launch();
+-    t.after(() => browser.close());
+-    const { page, context } = await login(browser, web, idp, "owner");
+-    await page
+-      .getByRole("heading", { name: "Обзор", exact: true })
+-      .or(page.locator("main").getByRole("alert"))
+-      .first()
+-      .waitFor();
+-    assert.equal(
+-      await page.getByRole("heading", { level: 1 }).innerText(),
+-      "Обзор",
+-      await page.locator("main").innerText(),
+-    );
+-    // The dashboard sorts memberships by the server's order and supports changing that selection.
+-    await page
+-      .getByLabel("Заведение", { exact: true })
+-      .selectOption(primary.id);
+-    await page.getByRole("button", { name: "Открыть", exact: true }).click();
+-    await page.waitForURL(
+-      (url) => url.searchParams.get("restaurant") === primary.id,
+-    );
+-    await page
+-      .getByRole("heading", { name: "Ближайшие выдачи" })
+-      .first()
+-      .waitFor();
+-    await page
+-      .getByText("Круассаны к выдаче", { exact: true })
+-      .first()
+-      .waitFor();
+-    await noOverflow(page);
+-    await page.screenshot({
+-      path: resolve(artifacts, "overview-desktop.png"),
+-      fullPage: true,
+-    });
+-
+-    await tab(page, "Предложения");
+-    await page.getByRole("link", { name: "Создать", exact: true }).click();
+-    const tomorrow = dayFormat.format(Date.now() + 86_400_000);
+-    await page.getByLabel("Название", { exact: true }).fill("Хлеб на завтра");
+-    await page
+-      .getByLabel("Путь к изображению")
+-      .fill("/images/food/chocolate-croissant.webp");
+-    await page.getByLabel("Базовая цена, ₸").fill("790");
+-    await page.getByLabel("Обычная цена, ₸").fill("1200");
+-    await page.getByLabel("Минимальная цена, ₸").fill("650");
+-    await page.getByLabel("Количество порций").fill("4");
+-    await page.getByLabel("Начало", { exact: true }).fill(tomorrow + "T11:00");
+-    await page.getByLabel("Конец", { exact: true }).fill(tomorrow + "T13:00");
+-    await page
+-      .getByLabel("Инструкция по выдаче")
+-      .fill("Спросите у сотрудника за стойкой");
+-    await page.getByRole("button", { name: "Создать черновик" }).click();
+-    await saved(page);
+-    await page
+-      .getByRole("link", { name: "Редактировать: Хлеб на завтра" })
+-      .click();
+-    assert.equal(
+-      await page.getByLabel("Минимальная цена, ₸").inputValue(),
+-      "650",
+-    );
+-    await page.getByLabel("Название", { exact: true }).fill("Хлеб и булочки");
+-    await page.getByRole("button", { name: "Сохранить изменения" }).click();
+-    await saved(page);
+-    await page
+-      .getByRole("link", { name: "Опубликовать: Хлеб и булочки" })
+-      .click();
+-    await page
+-      .getByRole("button", { name: "Опубликовать", exact: true })
+-      .click();
+-    await saved(page);
+-    await page.getByRole("link", { name: "Остаток: Хлеб и булочки" }).click();
+-    await page.getByLabel("Добавить или убрать порции").fill("2");
+-    await page.getByRole("button", { name: "Сохранить изменения" }).click();
+-    await saved(page);
+-    await page.getByRole("link", { name: "Цена: Хлеб и булочки" }).click();
+-    await page.getByLabel("Базовая цена, ₸").fill("725");
+-    await page.getByLabel("Причина изменения").fill("Цена к закрытию");
+-    await page.getByRole("button", { name: "Сохранить изменения" }).click();
+-    await saved(page);
+-    const changed = (await api(tenant + "/offers")).items.find(
+-      ({ offer }) => offer.title === "Хлеб и булочки",
+-    );
+-    assert.equal(changed.offer.quantityLeft, 6);
+-    assert.equal(changed.basePrice, 725);
+-    await page.getByRole("link", { name: "Снять: Хлеб и булочки" }).click();
+-    await page.getByRole("button", { name: "Подтвердить снятие" }).click();
+-    await saved(page);
+-    await page.getByText("Снято", { exact: true }).waitFor();
++  const browser = await chromium.launch();
++  t.after(() => browser.close());
++  const buyerContext = await browser.newContext({
++    viewport: { width: 1440, height: 960 },
++    ignoreHTTPSErrors: true, reducedMotion: "reduce",
++  });
++  const buyer = await buyerContext.newPage();
++  await buyer.goto(web + "/offers?q=круассаны");
++  const offerPath = "/offers/" + offerId;
++  await buyer.getByRole("link", { name: title, exact: true }).click();
++  await buyer.waitForURL((url) => url.pathname === offerPath);
++  idp.actor("mtr-buyer");
++  await buyer.goto(web + "/auth/login?next=" + encodeURIComponent(offerPath));
++  await buyer.getByRole("button", { name: "Войти", exact: true }).click();
++  await buyer.waitForURL(web + offerPath);
++  await buyer.getByRole("button", { name: "Забронировать", exact: true }).first().click();
++  await buyer.getByRole("button", { name: "Подтвердить бронирование" }).click();
++  await buyer.getByText("Бронь создана.", { exact: true }).waitFor();
++  const { items: [reservation] } = await api("/v2/reservations", { actor: "mtr-buyer" });
++  assert.equal(reservation.offerId, offerId);
++  assert.equal(reservation.unitPrice, 780);
++  assert.equal((await api("/offers/" + offerId)).price, 800);
++  console.log("Catalogue quote 780 KZT; confirmed 780 KZT; next quote 800 KZT.");
+ 
+-    await tab(page, "Бронирования");
+-    await page
+-      .getByRole("row", { name: /Круассаны к выдаче/ })
+-      .getByRole("link", { name: "Выдать по коду" })
+-      .click();
+-    await page.getByLabel("Код покупателя").fill(code);
+-    await page.getByRole("button", { name: "Подтвердить выдачу" }).click();
+-    await saved(page);
+-    await page
+-      .getByRole("row", { name: /Круассаны к выдаче/ })
+-      .getByText("Выдано", { exact: true })
+-      .waitFor();
+-    assert.equal(
+-      (await api(tenant + "/reservations?status=PICKED_UP")).items[0].id,
+-      picked.id,
+-    );
++  await buyer.goto(web + "/account/reservations");
++  await buyer.getByRole("button", { name: "Получить код выдачи" }).click();
++  const codeMessage = buyer.getByText("Покажите код сотруднику при получении.");
++  const code = await codeMessage.locator("strong").innerText();
++  assert.ok(code.trim());
+ 
+-    await tab(page, "Настройки");
+-    await page.getByRole("link", { name: "Добавить точку" }).click();
+-    await page.getByLabel("Название точки").fill("Вторая точка");
+-    await page.getByLabel("Район", { exact: true }).fill("Алматы");
+-    await page.getByLabel("Адрес", { exact: true }).fill("Абая, 2");
+-    await page.getByLabel("Понедельник, открытие").fill("10:00");
+-    await page.getByLabel("Понедельник, закрытие").fill("18:00");
+-    await page.getByRole("button", { name: "Сохранить точку" }).click();
+-    await saved(page);
+-    await page.getByText("Вторая точка", { exact: true }).waitFor();
+-    await page
+-      .getByRole("row", { name: /Центр/ })
+-      .getByRole("link", { name: "Редактировать" })
+-      .click();
+-    assert.equal(
+-      await page.getByLabel("Понедельник, закрытие").inputValue(),
+-      "23:59:59",
+-    );
+-    await page.getByLabel("Адрес", { exact: true }).fill("Мәңгілік Ел, 7");
+-    await page.getByRole("button", { name: "Сохранить точку" }).click();
+-    await saved(page);
+-    await page.getByRole("row", { name: /Мәңгілік Ел, 7/ }).waitFor();
+-    const updated = (await api(tenant + "/locations")).items.find(
+-      ({ id }) => id === main.id,
+-    );
+-    assert.equal(updated.address, "Мәңгілік Ел, 7");
+-    assert.equal(updated.hours[0].closesAt, "23:59:59");
+-    await page
+-      .getByLabel("Идентификатор сотрудника (OIDC subject)")
+-      .fill("staff");
+-    await page.getByRole("button", { name: "Выдать доступ" }).click();
+-    await saved(page);
+-    await page.getByRole("row", { name: /staff/ }).waitFor();
+-
+-    const staff = await login(browser, web, idp, "staff", {
+-      width: 390,
+-      height: 844,
+-    });
+-    await staff.page
+-      .getByText("Сотрудник", { exact: true })
+-      .filter({ visible: true })
+-      .waitFor();
+-    await staff.page.keyboard.press("Tab");
+-    assert.equal(
+-      await staff.page.locator(":focus").textContent(),
+-      "К содержимому",
+-    );
+-    await tab(staff.page, "Настройки");
+-    assert.equal(await staff.page.getByText("Добавить точку").count(), 0);
+-    assert.equal(
+-      await staff.page.getByRole("heading", { name: "Сотрудники" }).count(),
+-      0,
+-    );
+-    await tab(staff.page, "Аналитика");
+-    await staff.page
+-      .getByRole("heading", { name: "Лучшие предложения" })
+-      .waitFor();
+-    await noOverflow(staff.page);
+-    await staff.page.screenshot({
+-      path: resolve(artifacts, "analytics-mobile.png"),
+-      fullPage: true,
+-    });
+-    for (const width of [320, 820, 1023, 1024]) {
+-      await staff.page.setViewportSize({ width, height: 1024 });
+-      await noOverflow(staff.page);
+-    }
+-    await staff.context.close();
+-
+-    await page
+-      .getByRole("row", { name: /staff/ })
+-      .getByText("Отозвать")
+-      .click();
+-    await page.getByRole("button", { name: "Подтвердить отзыв" }).click();
+-    await page.getByRole("row", { name: /staff/ }).waitFor({ state: "hidden" });
+-    assert.equal(
+-      (await api(tenant + "/members")).items.some(
+-        ({ subject }) => subject === "staff",
+-      ),
+-      false,
+-    );
+-
+-    if (expiry > Date.now()) await delay(expiry - Date.now() + 250);
+-    await tab(page, "Бронирования");
+-    await page.getByLabel("Статус", { exact: true }).selectOption("EXPIRED");
+-    await page.getByRole("button", { name: "Найти" }).click();
+-    await page
+-      .getByRole("row", { name: /Пирог на самовывоз/ })
+-      .getByRole("link", { name: "Неявка" })
+-      .click();
+-    await page.getByRole("button", { name: "Отметить неявку" }).click();
+-    await saved(page);
+-    assert.equal(
+-      (await api(tenant + "/reservations?status=NO_SHOW")).items[0].id,
+-      missed.id,
+-    );
+-
+-    await tab(page, "Аналитика");
+-    await page.getByRole("heading", { name: "Исходы бронирований" }).waitFor();
+-    await page.getByLabel("С даты").fill(dayFormat.format(Date.now()));
+-    await page
+-      .getByLabel("По дату включительно")
+-      .fill(dayFormat.format(Date.now()));
+-    await page.getByRole("button", { name: "Показать", exact: true }).click();
+-    await page.waitForURL((url) => url.searchParams.has("through"));
+-    await page.getByRole("heading", { name: "Лучшие предложения" }).waitFor();
+-    const points = (await api(tenant + "/locations")).items;
+-    await page
+-      .getByRole("combobox", { name: "Точка", exact: true })
+-      .first()
+-      .selectOption(points.find(({ name }) => name === "Вторая точка").id);
+-    await page.getByRole("button", { name: "Применить", exact: true }).click();
+-    await page.getByText("В отчёте пока нет записей.").waitFor();
+-    await page
+-      .getByLabel("Заведение", { exact: true })
+-      .selectOption(alternate.id);
+-    await page.getByRole("button", { name: "Открыть", exact: true }).click();
+-    await page
+-      .getByText("Сотрудник", { exact: true })
+-      .filter({ visible: true })
+-      .waitFor();
+-    await noOverflow(page);
+-    assert.deepEqual(
+-      await page.evaluate(() =>
+-        [localStorage, sessionStorage].flatMap((store) =>
+-          Object.keys(store).filter((key) => /token|bearer/i.test(key)),
+-        ),
+-      ),
+-      [],
+-    );
+-    const cookie = (await context.cookies(web)).find(
+-      ({ name }) => name === "damtap-session",
+-    );
+-    assert.ok(cookie?.httpOnly);
+-    await context.close();
+-    const outsider = await login(browser, web, idp, "outsider");
+-    await outsider.page
+-      .getByRole("heading", { name: "У аккаунта нет доступа к заведению" })
+-      .waitFor();
+-    await outsider.context.close();
+-  },
+-);
++  const { page: owner } = await login(browser, web, idp, "owner");
++  await tab(owner, "Бронирования");
++  const row = owner.getByRole("row", { name: /Круассаны к выдаче/ });
++  await row.getByRole("link", { name: "Выдать по коду" }).click();
++  await owner.getByLabel("Код покупателя").fill(code);
++  await owner.getByRole("button", { name: "Подтвердить выдачу" }).click();
++  await row.getByText("Выдано", { exact: true }).waitFor();
++  const collected = await api(tenant + "/reservations?status=PICKED_UP");
++  assert.equal(collected.items[0].id, reservation.id);
++  assert.equal(collected.items[0].unitPrice, 780);
++  await owner.evaluate(() => document.fonts.ready);
++  await owner.screenshot({ path: resolve(artifacts, "pickup.png"), animations: "disabled" });
++  console.log("Buyer and partner records matched; PICKED_UP; confirmed price 780 KZT.");
++});

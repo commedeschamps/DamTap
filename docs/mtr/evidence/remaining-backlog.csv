@@ -1,0 +1,9 @@
+scope_reference,work_item,proposed_owner,priority,story_points,scope_treatment,acceptance
+W5 / MTR-01 / MTR-04,Live review and individual questions,All three,P0,3,PA2 baseline,"Show one live booking through pickup and each student explains their contribution."
+W6 / AUTH-01 / PART-01,Verify staging sign-in and roles,Rakhat Shomanov,P1,8,PA2 baseline,"Buyer and operator sign in with the intended issuer and observe only authorised records."
+W7,Run pilot rehearsal and verification,Alizhan Kenesbay,P1,8,PA2 baseline,"Record results for cutoff, handover, privacy and keyboard access. Confirm applicable procedures with the supervisor and pilot partner."
+W8,Evaluate pricing and catalogue performance,Rakhat Shomanov,P2,13,PA2 baseline,"Compare paired static and dynamic runs and check the PA2 catalogue latency target."
+W9,Prepare the draft final release,Rakhman Seidigali,P2,5,PA2 baseline,"Repeat a clean deployment and document the setup and open issues."
+W10,Review end-term readiness,Alizhan Kenesbay,P2,5,PA2 baseline,"Rehearse and verify the evidence and contribution record."
+MTR-03 / PA2-03,Reconcile board and sign off the remaining scope,Rakhman Seidigali,P0,3,Scope made explicit at MTR,"Agree residual issue acceptance and link the PA2 architecture evidence to DAM-3."
+MTR-04,Publish the exact MTR package and confirm access,Rakhman Seidigali,P0,3,Scope made explicit at MTR,"Verify the public candidate links, confirm assessor access and submit the Word package at the exact immutable tag."

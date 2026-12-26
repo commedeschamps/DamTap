@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg width="500" height="195" preserveAspectRatio="xMinYMin meet" viewBox="0 0 500 195" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="500" height="195"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-195)" style="clip-path: url(#clip)">
+		<g transform="">
+			<text x="0" y="181" style="font-family: SF Pro Text; font-weight: bold; font-size: 10.5px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,362) scale(1,-1)">Remaining effort (person-hours)</text>
+			<text x="349.932" y="181" style="font-family: SF Pro Text; font-size: 9px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,362) scale(1,-1)">Plan only  /  actual series unavailable</text>
+			<path d="M 26,34 L 497,34 Z" style="stroke: rgb(82%,82%,84%); stroke-linecap: butt; stroke-width: 0.65;"/>
+			<text x="12.995999999999999" y="31.0" style="font-family: SF Pro Text; font-size: 9px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,62) scale(1,-1)">0</text>
+			<path d="M 26,68.8 L 497,68.8 Z" style="stroke: rgb(82%,82%,84%); stroke-linecap: butt; stroke-width: 0.65;"/>
+			<text x="7.991999999999999" y="65.8" style="font-family: SF Pro Text; font-size: 9px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,131) scale(1,-1)">20</text>
+			<path d="M 26,103.6 L 497,103.6 Z" style="stroke: rgb(82%,82%,84%); stroke-linecap: butt; stroke-width: 0.65;"/>
+			<text x="7.991999999999999" y="100.6" style="font-family: SF Pro Text; font-size: 9px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,201) scale(1,-1)">40</text>
+			<path d="M 26,138.4 L 497,138.4 Z" style="stroke: rgb(82%,82%,84%); stroke-linecap: butt; stroke-width: 0.65;"/>
+			<text x="7.991999999999999" y="135.4" style="font-family: SF Pro Text; font-size: 9px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,270) scale(1,-1)">60</text>
+			<circle cx="45" cy="152.32" r="3.35" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,43%,45%); fill-rule: evenodd;"/>
+			<text x="39.162" y="161.32" style="font-family: SF Pro Text; font-weight: bold; font-size: 10.5px;fill: rgb(0%,43%,45%); stroke:none;" transform="translate(0,322) scale(1,-1)">68</text>
+			<text x="38.25" y="15" style="font-family: SF Pro Text; font-size: 9px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,30) scale(1,-1)">W4</text>
+			<path d="M 45,152.32 L 116,138.4 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.75;"/>
+			<circle cx="116" cy="138.4" r="3.35" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,43%,45%); fill-rule: evenodd;"/>
+			<text x="110.162" y="147.4" style="font-family: SF Pro Text; font-weight: bold; font-size: 10.5px;fill: rgb(0%,43%,45%); stroke:none;" transform="translate(0,294) scale(1,-1)">60</text>
+			<text x="109.25" y="15" style="font-family: SF Pro Text; font-size: 9px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,30) scale(1,-1)">W5</text>
+			<path d="M 116,138.4 L 187,117.52 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.75;"/>
+			<circle cx="187" cy="117.52" r="3.35" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,43%,45%); fill-rule: evenodd;"/>
+			<text x="181.162" y="126.52" style="font-family: SF Pro Text; font-weight: bold; font-size: 10.5px;fill: rgb(0%,43%,45%); stroke:none;" transform="translate(0,253) scale(1,-1)">48</text>
+			<text x="180.25" y="15" style="font-family: SF Pro Text; font-size: 9px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,30) scale(1,-1)">W6</text>
+			<path d="M 187,117.52 L 258,96.64 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.75;"/>
+			<circle cx="258" cy="96.64" r="3.35" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,43%,45%); fill-rule: evenodd;"/>
+			<text x="252.162" y="105.64" style="font-family: SF Pro Text; font-weight: bold; font-size: 10.5px;fill: rgb(0%,43%,45%); stroke:none;" transform="translate(0,211) scale(1,-1)">36</text>
+			<text x="251.25" y="15" style="font-family: SF Pro Text; font-size: 9px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,30) scale(1,-1)">W7</text>
+			<path d="M 258,96.64 L 329,72.28 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.75;"/>
+			<circle cx="329" cy="72.28" r="3.35" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,43%,45%); fill-rule: evenodd;"/>
+			<text x="323.162" y="81.28" style="font-family: SF Pro Text; font-weight: bold; font-size: 10.5px;fill: rgb(0%,43%,45%); stroke:none;" transform="translate(0,162) scale(1,-1)">22</text>
+			<text x="322.25" y="15" style="font-family: SF Pro Text; font-size: 9px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,30) scale(1,-1)">W8</text>
+			<path d="M 329,72.28 L 400,51.4 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.75;"/>
+			<circle cx="400" cy="51.4" r="3.35" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,43%,45%); fill-rule: evenodd;"/>
+			<text x="394.162" y="60.4" style="font-family: SF Pro Text; font-weight: bold; font-size: 10.5px;fill: rgb(0%,43%,45%); stroke:none;" transform="translate(0,120) scale(1,-1)">10</text>
+			<text x="393.25" y="15" style="font-family: SF Pro Text; font-size: 9px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,30) scale(1,-1)">W9</text>
+			<path d="M 400,51.4 L 471,34 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 1.75;"/>
+			<circle cx="471" cy="34.0" r="3.35" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,43%,45%); fill-rule: evenodd;"/>
+			<text x="468.081" y="43.0" style="font-family: SF Pro Text; font-weight: bold; font-size: 10.5px;fill: rgb(0%,43%,45%); stroke:none;" transform="translate(0,86) scale(1,-1)">0</text>
+			<text x="461.748" y="15" style="font-family: SF Pro Text; font-size: 9px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,30) scale(1,-1)">W10</text>
+		</g>
+	</g>
+</svg>

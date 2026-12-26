@@ -1,0 +1,11 @@
+week_start_astana,period_end_astana,week_status,completed_points,cumulative_completed_points,scope_added_points,product_scope_points,product_remaining_points
+2026-10-19,2026-10-25,Complete,24,24,0,205,181
+2026-10-26,2026-11-01,Complete,0,24,0,205,181
+2026-11-02,2026-11-08,Complete,8,32,0,205,173
+2026-11-09,2026-11-15,Complete,0,32,0,205,173
+2026-11-16,2026-11-22,Complete,0,32,0,205,173
+2026-11-23,2026-11-29,Complete,0,32,0,205,173
+2026-11-30,2026-12-06,Complete,0,32,0,205,173
+2026-12-07,2026-12-13,Complete,39,71,0,205,134
+2026-12-14,2026-12-20,Complete,58,129,0,205,76
+2026-12-21,2026-12-26,Partial,34,163,6,211,48

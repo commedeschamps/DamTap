@@ -1,0 +1,11 @@
+Catalogue quote 780 KZT; confirmed 780 KZT; next quote 800 KZT.
+Buyer and partner records matched; PICKED_UP; confirmed price 780 KZT.
+✔ MTR candidate: one buyer reservation from catalogue to collection (8344.873291ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8560.202916
