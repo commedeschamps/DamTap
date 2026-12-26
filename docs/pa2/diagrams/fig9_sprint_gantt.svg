@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="196" viewBox="0 0 900 196">
+  <defs>
+    <style>
+      text { font-family: 'Segoe UI', 'Liberation Sans', Arial, sans-serif; fill: #111111; }
+      .mono { font-family: 'Consolas', 'Courier New', monospace; }
+      .title { font-weight: 700; font-size: 12.5px; fill: #111111; }
+      .sub { font-weight: 400; font-size: 10.5px; fill: #4A4A4A; }
+      .lbl { font-weight: 700; font-size: 10.5px; fill: #262626; }
+      .badge { font-weight: 700; font-size: 9.5px; letter-spacing: 0.6px; fill: #4A4A4A; }
+      .small { font-weight: 400; font-size: 10px; fill: #4A4A4A; }
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#262626" />
+    </marker>
+    <marker id="arr-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#6E6E6E" />
+    </marker>
+    
+  </defs>
+  <rect width="900" height="196" fill="#FFFFFF"/>
+  
+  
+  <rect x="215" y="12" width="217" height="20" rx="2" fill="#1F1F1F"/>
+  <text x="324" y="25" text-anchor="middle" style="font-size:9.8px; font-weight:700; fill:#FFFFFF;">SPRINT 1 · INTEGRATION &amp; PA3</text>
+  <rect x="435" y="12" width="217" height="20" rx="2" fill="#4A4A4A"/>
+  <text x="544" y="25" text-anchor="middle" style="font-size:9.8px; font-weight:700; fill:#FFFFFF;">SPRINT 2 · TESTING, PILOT &amp; PA4</text>
+  <rect x="655" y="12" width="220" height="20" rx="2" fill="#737373"/>
+  <text x="765" y="25" text-anchor="middle" style="font-size:9.8px; font-weight:700; fill:#FFFFFF;">SPRINT 3 · HARDENING &amp; ETR</text>
+
+  <rect x="215" y="35" width="110" height="150" fill="#F5F5F5" stroke="#D8D8D8" stroke-width="0.8"/><text x="270.0" y="50" text-anchor="middle" class="lbl" style="font-size:10.3px;">W5 · MTR</text><rect x="325" y="35" width="110" height="150" fill="#FFFFFF" stroke="#D8D8D8" stroke-width="0.8"/><text x="380.0" y="50" text-anchor="middle" class="lbl" style="font-size:10.3px;">W6 · PA3</text><rect x="435" y="35" width="110" height="150" fill="#F5F5F5" stroke="#D8D8D8" stroke-width="0.8"/><text x="490.0" y="50" text-anchor="middle" class="lbl" style="font-size:10.3px;">W7 · Pilot</text><rect x="545" y="35" width="110" height="150" fill="#FFFFFF" stroke="#D8D8D8" stroke-width="0.8"/><text x="600.0" y="50" text-anchor="middle" class="lbl" style="font-size:10.3px;">W8 · PA4</text><rect x="655" y="35" width="110" height="150" fill="#F5F5F5" stroke="#D8D8D8" stroke-width="0.8"/><text x="710.0" y="50" text-anchor="middle" class="lbl" style="font-size:10.3px;">W9 · Draft</text><rect x="765" y="35" width="110" height="150" fill="#FFFFFF" stroke="#D8D8D8" stroke-width="0.8"/><text x="820.0" y="50" text-anchor="middle" class="lbl" style="font-size:10.3px;">W10 · ETR</text>
+  <text x="14" y="50" class="badge" style="fill:#111111;">WORKSTREAM / LEAD</text>
+  <text x="14" y="73" class="small" style="font-weight:700; fill:#111111;">B1 · MTR Prototype</text><text x="206" y="73" text-anchor="end" class="small" style="font-size:9.5px;">Rakhman</text><line x1="12" y1="79" x2="875" y2="79" stroke="#D8D8D8" stroke-width="0.6"/><text x="14" y="94" class="small" style="font-weight:700; fill:#111111;">B2 · PA3 Auth & CI</text><text x="206" y="94" text-anchor="end" class="small" style="font-size:9.5px;">Rakhat</text><line x1="12" y1="100" x2="875" y2="100" stroke="#D8D8D8" stroke-width="0.6"/><text x="14" y="115" class="small" style="font-weight:700; fill:#111111;">B3 · Test & Pilot Rehearsal</text><text x="206" y="115" text-anchor="end" class="small" style="font-size:9.5px;">Alizhan</text><line x1="12" y1="121" x2="875" y2="121" stroke="#D8D8D8" stroke-width="0.6"/><text x="14" y="136" class="small" style="font-weight:700; fill:#111111;">B4 · PA4 Benchmarks</text><text x="206" y="136" text-anchor="end" class="small" style="font-size:9.5px;">Rakhat</text><line x1="12" y1="142" x2="875" y2="142" stroke="#D8D8D8" stroke-width="0.6"/><text x="14" y="157" class="small" style="font-weight:700; fill:#111111;">B5 · Clean Deploy & Docs</text><text x="206" y="157" text-anchor="end" class="small" style="font-size:9.5px;">Rakhman</text><line x1="12" y1="163" x2="875" y2="163" stroke="#D8D8D8" stroke-width="0.6"/><text x="14" y="178" class="small" style="font-weight:700; fill:#111111;">B6 · ETR Defence Ready</text><text x="206" y="178" text-anchor="end" class="small" style="font-size:9.5px;">Alizhan</text><line x1="12" y1="184" x2="875" y2="184" stroke="#D8D8D8" stroke-width="0.6"/>
+  <rect x="220" y="62" width="100.0" height="16" rx="2" fill="#1F1F1F"/><text x="227" y="73.5" style="font-size:9.3px; font-weight:600; fill:#FFFFFF;">MTR demo · 12h</text><polygon points="321.0,64.5 326.5,70 321.0,75.5 315.5,70" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+  <rect x="297.0" y="83" width="133.0" height="16" rx="2" fill="#1F1F1F"/><text x="304.0" y="94.5" style="font-size:9.3px; font-weight:600; fill:#FFFFFF;">OIDC, roles & CI · 18h</text><polygon points="431.0,85.5 436.5,91 431.0,96.5 425.5,91" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+  <rect x="412.5" y="104" width="127.5" height="16" rx="2" fill="#4A4A4A"/><text x="419.5" y="115.5" style="font-size:9.3px; font-weight:600; fill:#FFFFFF;">QA, a11y, pilot · 18h</text>
+  <rect x="522.5" y="125" width="127.5" height="16" rx="2" fill="#4A4A4A"/><text x="529.5" y="136.5" style="font-size:9.3px; font-weight:600; fill:#FFFFFF;">Eval & p95 · 20h</text><polygon points="651.0,127.5 656.5,133 651.0,138.5 645.5,133" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+  <rect x="632.5" y="146" width="127.5" height="16" rx="2" fill="#737373"/><text x="639.5" y="157.5" style="font-size:9.3px; font-weight:600; fill:#FFFFFF;">Clean deploy · 18h</text>
+  <rect x="742.5" y="167" width="127.5" height="16" rx="2" fill="#737373"/><text x="749.5" y="178.5" style="font-size:9.3px; font-weight:600; fill:#FFFFFF;">ETR defence · 16h</text><polygon points="871.0,169.5 876.5,175 871.0,180.5 865.5,175" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+
+</svg>

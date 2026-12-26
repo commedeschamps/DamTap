@@ -1,0 +1,42 @@
+DamTap PA2 PoC — Verbatim Maven Failsafe Summary (PostgreSQL 17 Testcontainers)
+Source: GitHub Actions run 51899799107 (PR #17, baseline commit 0c76286 / tree 0c762861b04f8dbfa64325e0c58d0f9961442ceb)
+Command: cd backend && ./mvnw -B -ntp -Ppostgres-it clean verify
+Note: Filtered strictly to Maven Failsafe / PostgreSQL integration test lines; no results modified.
+
+[INFO] --- failsafe:3.5.6:integration-test (default) @ damtap-backend ---
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running kz.damtap.backend.PostgresMarketplaceIT
+2026-12-26T04:59:09.783Z  INFO 2643 --- [damtap-backend] [           main] tc.postgres:17-alpine                    : Container postgres:17-alpine is starting: 8abf83c406e946efab0a5d643a029eebf81a6a19f333811224f6c6628c3e6d11
+2026-12-26T04:59:11.072Z  INFO 2643 --- [damtap-backend] [           main] tc.postgres:17-alpine                    : Container postgres:17-alpine started in PT2.998467365S
+2026-12-26T04:59:11.130Z  INFO 2643 --- [damtap-backend] [           main] k.damtap.backend.PostgresMarketplaceIT   : Starting PostgresMarketplaceIT using Java 17.0.21.1 with PID 2643 (started by runner in /home/runner/work/DamTap/DamTap/backend)
+2026-12-26T04:59:13.319Z  INFO 2643 --- [damtap-backend] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://localhost:32769/test?loggerLevel=OFF (PostgreSQL 17.12)
+2026-12-26T04:59:13.423Z  INFO 2643 --- [damtap-backend] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": << Empty Schema >>
+2026-12-26T04:59:13.601Z  INFO 2643 --- [damtap-backend] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 11 migrations to schema "public", now at version v11 (execution time 00:00.080s)
+2026-12-26T04:59:18.354Z  INFO 2643 --- [damtap-backend] [           main] k.damtap.backend.PostgresMarketplaceIT   : Started PostgresMarketplaceIT in 17.187 seconds (process running for 18.862)
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 21.63 s -- in kz.damtap.backend.PostgresMarketplaceIT
+[INFO] Running kz.damtap.backend.PostgresIntegrationIT
+2026-12-26T04:59:22.341Z  INFO 2643 --- [damtap-backend] [           main] k.damtap.backend.PostgresIntegrationIT   : Starting PostgresIntegrationIT using Java 17.0.21.1 with PID 2643 (started by runner in /home/runner/work/DamTap/DamTap/backend)
+2026-12-26T04:59:22.703Z  INFO 2643 --- [damtap-backend] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://localhost:32769/test?loggerLevel=OFF (PostgreSQL 17.12)
+2026-12-26T04:59:22.725Z  INFO 2643 --- [damtap-backend] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": 11
+2026-12-26T04:59:23.300Z  INFO 2643 --- [damtap-backend] [           main] k.damtap.backend.PostgresIntegrationIT   : Started PostgresIntegrationIT in 0.98 seconds (process running for 23.808)
+2026-12-26T04:59:25.253Z  INFO 2643 --- [damtap-backend] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": 11
+2026-12-26T04:59:25.456Z  INFO 2643 --- [damtap-backend] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://localhost:32769/test?loggerLevel=OFF (PostgreSQL 17.12)
+2026-12-26T04:59:25.479Z  INFO 2643 --- [damtap-backend] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "migration_2685e6839059489099919de756052524": << Empty Schema >>
+2026-12-26T04:59:25.504Z  INFO 2643 --- [damtap-backend] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 1 migration to schema "migration_2685e6839059489099919de756052524", now at version v1 (execution time 00:00.017s)
+2026-12-26T04:59:25.518Z  INFO 2643 --- [damtap-backend] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://localhost:32769/test?loggerLevel=OFF (PostgreSQL 17.12)
+2026-12-26T04:59:25.530Z  INFO 2643 --- [damtap-backend] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "migration_2685e6839059489099919de756052524": 1
+2026-12-26T04:59:25.618Z  INFO 2643 --- [damtap-backend] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 10 migrations to schema "migration_2685e6839059489099919de756052524", now at version v11 (execution time 00:00.047s)
+[INFO] Tests run: 34, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.390 s -- in kz.damtap.backend.PostgresIntegrationIT
+[INFO] Running kz.damtap.backend.PostgresSecurityIT
+2026-12-26T04:59:25.804Z  INFO 2643 --- [damtap-backend] [           main] kz.damtap.backend.PostgresSecurityIT     : Starting PostgresSecurityIT using Java 17.0.21.1 with PID 2643 (started by runner in /home/runner/work/DamTap/DamTap/backend)
+2026-12-26T04:59:26.458Z  INFO 2643 --- [damtap-backend] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://localhost:32769/test?loggerLevel=OFF (PostgreSQL 17.12)
+2026-12-26T04:59:26.471Z  INFO 2643 --- [damtap-backend] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": 11
+2026-12-26T04:59:26.935Z  INFO 2643 --- [damtap-backend] [           main] kz.damtap.backend.PostgresSecurityIT     : Started PostgresSecurityIT in 1.153 seconds (process running for 27.444)
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.996 s -- in kz.damtap.backend.PostgresSecurityIT
+[INFO] Results:
+[INFO] Tests run: 58, Failures: 0, Errors: 0, Skipped: 0
+[INFO] --- failsafe:3.5.6:verify (default) @ damtap-backend ---
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
