@@ -17,8 +17,10 @@ import org.springframework.lang.Nullable;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.client.RestOperations;
 import org.springframework.web.client.RestTemplate;
 
 @Configuration
@@ -100,13 +102,14 @@ public class CustomerSecurity {
               var requestFactory = new SimpleClientHttpRequestFactory();
               requestFactory.setConnectTimeout(2000);
               requestFactory.setReadTimeout(3000);
-              var builder =
-                  jwksUri.isBlank()
-                      ? NimbusJwtDecoder.withIssuerLocation(issuer)
-                      : NimbusJwtDecoder.withJwkSetUri(jwksUri);
-              var trusted = builder.restOperations(new RestTemplate(requestFactory)).build();
-              trusted.setJwtValidator(validators(issuer, audience));
-              return trusted;
+              var rest = new RestTemplate(requestFactory);
+              if (jwksUri.isBlank()) {
+                var trusted =
+                    NimbusJwtDecoder.withIssuerLocation(issuer).restOperations(rest).build();
+                trusted.setJwtValidator(validators(issuer, audience));
+                return trusted;
+              }
+              return buildJwkSetDecoder(issuer, audience, jwksUri, rest);
             });
     return token -> {
       try {
@@ -118,6 +121,22 @@ public class CustomerSecurity {
         throw new IdentityUnavailable(unavailable);
       }
     };
+  }
+
+  static NimbusJwtDecoder buildJwkSetDecoder(
+      String issuer, String audience, String jwksUri, RestOperations rest) {
+    var trusted =
+        NimbusJwtDecoder.withJwkSetUri(jwksUri)
+            .jwsAlgorithms(
+                algorithms -> {
+                  algorithms.add(SignatureAlgorithm.RS256);
+                  algorithms.add(SignatureAlgorithm.ES256);
+                  algorithms.add(SignatureAlgorithm.ES384);
+                })
+            .restOperations(rest)
+            .build();
+    trusted.setJwtValidator(validators(issuer, audience));
+    return trusted;
   }
 
   private static void requireHttps(String value, String setting) {

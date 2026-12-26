@@ -345,3 +345,144 @@ test("OIDC callback, private Spring proxy, expiry and logout", async (t) => {
     { customer: null },
   );
 });
+
+test("OIDC ES384 provider forwards RFC 8707 resource on authorize and token exchange", async (t) => {
+  const issuer = "https://logto.example/oidc";
+  const origin = "https://logto-app.example";
+  const backend = "http://127.0.0.1:18080";
+  const audience = "https://api.damtap.kz";
+  const clientId = "damtap-logto-web";
+  const customer = { id: "logto-user-1", firstName: "Рахат" };
+  const vars = {
+    AUTH_ORIGIN: origin,
+    CUSTOMER_JWT_ISSUER: issuer,
+    CUSTOMER_JWT_AUDIENCE: audience,
+    AUTH_OIDC_CLIENT_ID: clientId,
+    AUTH_OIDC_CLIENT_SECRET: "logto-fixture-secret",
+    AUTH_OIDC_AUDIENCE_PARAMETER: "resource",
+    NEXT_PUBLIC_AUTH_ENABLED: "true",
+    BACKEND_URL: backend,
+  };
+  for (const [name, value] of Object.entries(vars)) {
+    const previous = process.env[name];
+    process.env[name] = value;
+    t.after(() => {
+      if (previous === undefined) delete process.env[name];
+      else process.env[name] = previous;
+    });
+  }
+
+  const { publicKey, privateKey } = await generateKeyPair("ES384");
+  const jwk = {
+    ...(await exportJWK(publicKey)),
+    kid: "logto-es384",
+    alg: "ES384",
+    use: "sig",
+  };
+  let authorization;
+  let accessTokenAlg = "ES384";
+  let wrongAudience = false;
+  let tokenResources = [];
+  t.mock.method(globalThis, "fetch", async (request, init) => {
+    const url = String(request instanceof Request ? request.url : request);
+    if (url === issuer + "/.well-known/openid-configuration") {
+      return Response.json({
+        issuer,
+        authorization_endpoint: issuer + "/auth",
+        token_endpoint: issuer + "/token",
+        jwks_uri: issuer + "/jwks",
+        response_types_supported: ["code"],
+        subject_types_supported: ["public"],
+        id_token_signing_alg_values_supported: ["ES384"],
+        token_endpoint_auth_methods_supported: ["client_secret_basic"],
+        code_challenge_methods_supported: ["S256"],
+      });
+    }
+    if (url === issuer + "/jwks") return Response.json({ keys: [jwk] });
+    if (url === issuer + "/token") {
+      const form = new URLSearchParams(init.body);
+      tokenResources.push(form.get("resource"));
+      const idToken = await new SignJWT({
+        nonce: authorization.searchParams.get("nonce"),
+        given_name: customer.firstName,
+      })
+        .setProtectedHeader({ alg: "ES384", kid: jwk.kid })
+        .setSubject(customer.id)
+        .setIssuer(issuer)
+        .setAudience(clientId)
+        .setIssuedAt()
+        .setExpirationTime("3m")
+        .sign(privateKey);
+      const accessTokenBuilder = new SignJWT({})
+        .setSubject(customer.id)
+        .setIssuer(issuer)
+        .setAudience(wrongAudience ? "https://other.invalid" : audience)
+        .setIssuedAt()
+        .setExpirationTime("3m");
+      const accessToken =
+        accessTokenAlg === "HS256"
+          ? await accessTokenBuilder
+              .setProtectedHeader({ alg: "HS256" })
+              .sign(
+                new TextEncoder().encode("hs256-secret-not-accepted-012345"),
+              )
+          : await accessTokenBuilder
+              .setProtectedHeader({ alg: "ES384", kid: jwk.kid })
+              .sign(privateKey);
+      return Response.json({
+        id_token: idToken,
+        access_token: accessToken,
+        token_type: "Bearer",
+        expires_in: 60,
+      });
+    }
+    throw new Error("Unexpected fetch URL: " + url);
+  });
+
+  function call(path, { body, cookie } = {}) {
+    const headers = new Headers();
+    if (cookie) headers.set("Cookie", cookie);
+    if (body) {
+      headers.set("Origin", origin);
+      headers.set("X-DamTap-Request", "auth");
+      headers.set("Content-Type", "application/json");
+    }
+    const request = new NextRequest(origin + "/api/auth/" + path, {
+      body: body && JSON.stringify(body),
+      method: body ? "POST" : "GET",
+      headers,
+    });
+    return handleAuth(request, path.split("?")[0]);
+  }
+
+  async function runFlow() {
+    const startResponse = await call("login", {
+      body: { returnTo: "/account" },
+    });
+    assert.equal(startResponse.status, 200);
+    const { authorizationUrl } = await startResponse.json();
+    authorization = new URL(authorizationUrl);
+    assert.equal(authorization.searchParams.get("resource"), audience);
+    const flow = startResponse.cookies.get("__Host-damtap-flow");
+    const state = authorization.searchParams.get("state");
+    return call("callback?code=logto-code&state=" + state, {
+      cookie: flow.name + "=" + flow.value,
+    });
+  }
+
+  const success = await runFlow();
+  assert.equal(success.headers.get("Location"), origin + "/account");
+  assert.deepEqual(tokenResources, [audience]);
+  const session = success.cookies.get("__Host-damtap-session");
+  const profile = await (
+    await call("session", { cookie: session.name + "=" + session.value })
+  ).json();
+  assert.deepEqual(profile.customer, customer);
+
+  wrongAudience = true;
+  assert.match((await runFlow()).headers.get("Location"), /error=provider/);
+  wrongAudience = false;
+
+  accessTokenAlg = "HS256";
+  assert.match((await runFlow()).headers.get("Location"), /error=provider/);
+});

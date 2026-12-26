@@ -33,17 +33,19 @@ The imported realm in `infra/keycloak/damtap-realm.json` creates:
 
 ## 2. Recommended free cloud stack for student deployment
 
-| Layer                | Free service                                                   | Why it fits DamTap                                                                                                                    |
-| -------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| **PostgreSQL 17**    | [Neon](https://neon.tech)                                      | Managed serverless PostgreSQL 17 with TLS (`sslmode=require`/`verify-full`), free tier, branching for test migrations                 |
-| **OIDC / Auth**      | [Logto Cloud](https://logto.io) or [Auth0](https://auth0.com)  | Free HTTPS discovery & JWKS, RS256 JWT access tokens with custom `aud`, PKCE `S256`, `client_secret_basic`, self-service registration |
-| **Spring Boot API**  | [Render](https://render.com) or [Koyeb](https://www.koyeb.com) | Free container hosting directly from `backend/Dockerfile` with HTTPS ingress                                                          |
-| **Next.js Frontend** | [Vercel](https://vercel.com) (already connected)               | Automatic preview/production deploys; requires `BACKEND_URL` and OIDC env vars in project settings                                    |
+| Layer                | Free service                                                   | Why it fits DamTap                                                                                                                                      |
+| -------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **PostgreSQL 17**    | [Neon](https://neon.tech)                                      | Managed serverless PostgreSQL 17 with TLS (`sslmode=require`/`verify-full`), free tier, branching for test migrations                                   |
+| **OIDC / Auth**      | [Logto Cloud](https://logto.io) or [Auth0](https://auth0.com)  | Free HTTPS discovery & JWKS, `RS256`/`ES256`/`ES384` JWT access tokens with custom `aud`, PKCE `S256`, `client_secret_basic`, self-service registration |
+| **Spring Boot API**  | [Render](https://render.com) or [Koyeb](https://www.koyeb.com) | Free container hosting directly from `backend/Dockerfile` with HTTPS ingress                                                                            |
+| **Next.js Frontend** | [Vercel](https://vercel.com) (already connected)               | Automatic preview/production deploys; requires `BACKEND_URL` and OIDC env vars in project settings                                                      |
 
 ### Environment variables checklist (cloud)
 
-- **Backend (Render / Koyeb):** `SPRING_PROFILES_ACTIVE=prod`, `DB_URL` (Neon JDBC URL with TLS), `DB_USER`, `DB_PASSWORD`, `CUSTOMER_JWT_ISSUER` (`https://...`), `CUSTOMER_JWT_AUDIENCE=damtap-api`, `ADMIN_OIDC_SUBJECTS`, `PRICING_STRATEGY=dynamic`.
-- **Frontend (Vercel):** `BACKEND_URL` (`https://<backend-host>`), `NEXT_PUBLIC_AUTH_ENABLED=true`, `AUTH_ORIGIN` (`https://<vercel-domain>`), `CUSTOMER_JWT_ISSUER`, `CUSTOMER_JWT_AUDIENCE=damtap-api`, `AUTH_OIDC_CLIENT_ID`, `AUTH_OIDC_CLIENT_SECRET`.
+- **Backend (Render / Koyeb):** `SPRING_PROFILES_ACTIVE=prod`, `DB_URL` (Neon JDBC URL: `jdbc:postgresql://<host>/neondb?sslmode=require&channel_binding=require`), `DB_USER`, `DB_PASSWORD`, `CUSTOMER_JWT_ISSUER` (`https://...`), `CUSTOMER_JWT_AUDIENCE` (e.g. `https://api.damtap.kz` or `damtap-api`), `ADMIN_OIDC_SUBJECTS`, `PRICING_STRATEGY=dynamic`.
+- **Frontend (Vercel):** `BACKEND_URL` (`https://<backend-host>`), `NEXT_PUBLIC_AUTH_ENABLED=true`, `AUTH_ORIGIN` (`https://<vercel-domain>`), `CUSTOMER_JWT_ISSUER`, `CUSTOMER_JWT_AUDIENCE`, `AUTH_OIDC_AUDIENCE_PARAMETER` (`resource` for Logto / RFC 8707, `audience` for Auth0), `AUTH_OIDC_CLIENT_ID`, `AUTH_OIDC_CLIENT_SECRET`.
 - **OIDC Provider callback URL:** `https://<vercel-domain>/api/auth/callback`.
+
+> **Logto compatibility:** Default Logto Cloud tenants sign tokens with `ES384` (ECDSA P-384) and use RFC 8707 `resource` indicators on both `/auth` and `/token`. Both the Next.js OIDC gateway (`features/auth/server/oidc.ts`) and Spring Security (`CustomerSecurity.buildJwkSetDecoder`) accept `RS256`, `ES256`, and `ES384` asymmetric tokens, and the gateway forwards `resource` on token exchange when `AUTH_OIDC_AUDIENCE_PARAMETER=resource`.
 
 See [docs/frontend/AUTH.md](../frontend/AUTH.md) for the exact Next.js gateway contract.
