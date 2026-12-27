@@ -60,7 +60,7 @@ export default function BusinessBanner() {
             </a>
           </div>
           <small className="mt-2 block text-meta">
-            Приём заявок пока закрыт.
+            Подайте заявку — подключение бесплатно.
           </small>
           <ul
             className={[

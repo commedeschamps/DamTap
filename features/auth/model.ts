@@ -36,6 +36,7 @@ export function returnPath(value: unknown): string {
   if (
     value === "/account/reservations" ||
     value === "/partner" ||
+    value === "/#business" ||
     (typeof value === "string" && /^\/offers\/[\w-]{1,36}$/.test(value))
   ) {
     return value;

@@ -529,3 +529,136 @@ test("readConfig validates optional AUTH_UPSTREAM_TIMEOUT_MS bounds", (t) => {
     assert.throws(() => readConfig(), /Invalid AUTH_UPSTREAM_TIMEOUT_MS/);
   }
 });
+
+test("POST /api/auth/partner-applications validates input and forwards Bearer JWT", async (t) => {
+  const issuer = "https://partner-idp.example/realm";
+  const origin = "https://damtap.example";
+  const backend = "http://127.0.0.1:18080";
+  const audience = "damtap-api";
+  const clientId = "damtap-web";
+  const vars = {
+    AUTH_ORIGIN: origin,
+    CUSTOMER_JWT_ISSUER: issuer,
+    CUSTOMER_JWT_AUDIENCE: audience,
+    AUTH_OIDC_CLIENT_ID: clientId,
+    AUTH_OIDC_CLIENT_SECRET: "fixture-secret",
+    NEXT_PUBLIC_AUTH_ENABLED: "true",
+    BACKEND_URL: backend,
+  };
+  for (const [name, value] of Object.entries(vars)) {
+    const previous = process.env[name];
+    process.env[name] = value;
+    t.after(() => {
+      if (previous === undefined) delete process.env[name];
+      else process.env[name] = previous;
+    });
+  }
+
+  const { publicKey, privateKey } = await generateKeyPair("RS256");
+  const jwk = { ...(await exportJWK(publicKey)), kid: "app-kid", alg: "RS256" };
+  let authorization;
+  let accessToken;
+  const forwarded = [];
+  t.mock.method(globalThis, "fetch", async (request, init) => {
+    const url = String(request instanceof Request ? request.url : request);
+    if (url === issuer + "/.well-known/openid-configuration") {
+      return Response.json({
+        issuer,
+        authorization_endpoint: issuer + "/authorize",
+        token_endpoint: issuer + "/token",
+        jwks_uri: issuer + "/keys",
+        response_types_supported: ["code"],
+        subject_types_supported: ["public"],
+        id_token_signing_alg_values_supported: ["RS256"],
+        token_endpoint_auth_methods_supported: ["client_secret_basic"],
+        code_challenge_methods_supported: ["S256"],
+      });
+    }
+    if (url === issuer + "/keys") return Response.json({ keys: [jwk] });
+    if (url === issuer + "/token") {
+      const params = authorization.searchParams;
+      const idToken = await new SignJWT({
+        nonce: params.get("nonce"),
+        given_name: "Алия",
+      })
+        .setProtectedHeader({ alg: "RS256", kid: jwk.kid })
+        .setSubject("applicant-1")
+        .setIssuer(issuer)
+        .setAudience(clientId)
+        .setIssuedAt()
+        .setExpirationTime("3m")
+        .sign(privateKey);
+      accessToken = await new SignJWT({})
+        .setProtectedHeader({ alg: "RS256", kid: jwk.kid })
+        .setSubject("applicant-1")
+        .setIssuer(issuer)
+        .setAudience(audience)
+        .setIssuedAt()
+        .setExpirationTime("3m")
+        .sign(privateKey);
+      return Response.json({
+        id_token: idToken,
+        access_token: accessToken,
+        token_type: "Bearer",
+        expires_in: 60,
+      });
+    }
+    assert.equal(url, backend + "/api/partner-applications");
+    const headers = new Headers(init.headers);
+    assert.equal(headers.get("Authorization"), "Bearer " + accessToken);
+    forwarded.push(JSON.parse(init.body));
+    return Response.json(
+      { id: "app-123", createdAt: "2026-12-27T12:00:00Z" },
+      { status: 201 },
+    );
+  });
+
+  function call(path, { body, cookie } = {}) {
+    const headers = new Headers();
+    if (cookie) headers.set("Cookie", cookie);
+    if (body) {
+      headers.set("Origin", origin);
+      headers.set("X-DamTap-Request", "auth");
+      headers.set("Content-Type", "application/json");
+    }
+    return handleAuth(
+      new NextRequest(origin + "/api/auth/" + path, {
+        method: body ? "POST" : "GET",
+        body: body && JSON.stringify(body),
+        headers,
+      }),
+      path.split("?")[0],
+    );
+  }
+
+  const unauth = await call("partner-applications", {
+    body: { venue: "Кафе", email: "cafe@example.kz" },
+  });
+  assert.equal(unauth.status, 401);
+
+  const started = await call("login", { body: { returnTo: "/#business" } });
+  authorization = new URL((await started.json()).authorizationUrl);
+  const flowCookie = started.cookies.get("__Host-damtap-flow");
+  const cb = await call(
+    "callback?code=c1&state=" + authorization.searchParams.get("state"),
+    { cookie: flowCookie.name + "=" + flowCookie.value },
+  );
+  assert.equal(cb.headers.get("Location"), origin + "/#business");
+  const sessionCookie = cb.cookies.get("__Host-damtap-session");
+  const cookieHeader = sessionCookie.name + "=" + sessionCookie.value;
+
+  const bad = await call("partner-applications", {
+    cookie: cookieHeader,
+    body: { venue: "   ", email: "not-an-email" },
+  });
+  assert.equal(bad.status, 400);
+
+  const ok = await call("partner-applications", {
+    cookie: cookieHeader,
+    body: { venue: "  Кофейня «Рассвет»  ", email: "  owner@example.kz  " },
+  });
+  assert.equal(ok.status, 201);
+  assert.deepEqual(forwarded, [
+    { venue: "Кофейня «Рассвет»", email: "owner@example.kz" },
+  ]);
+});

@@ -71,6 +71,25 @@ export function endSession() {
   );
 }
 
+export function applyPartner(input: { venue: string; email: string }) {
+  return requestApi(
+    "/api/auth/partner-applications",
+    (data) => {
+      if (
+        !record(data) ||
+        typeof data.id !== "string" ||
+        !data.id.trim() ||
+        typeof data.createdAt !== "string" ||
+        !Number.isFinite(Date.parse(data.createdAt))
+      ) {
+        throw new Error();
+      }
+      return { id: data.id, createdAt: data.createdAt };
+    },
+    privatePost(input),
+  );
+}
+
 export function failure(error: unknown) {
   if (error instanceof ApiError) {
     if (
