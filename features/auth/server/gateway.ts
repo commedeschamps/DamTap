@@ -151,6 +151,11 @@ export async function spring(
       signal: timeout,
     });
   } catch {
+    if (path.startsWith("administration/")) {
+      return timeout.aborted
+        ? problem(504, "Сервис администрирования не ответил вовремя")
+        : problem(502, "Не удалось связаться с сервисом администрирования");
+    }
     if (path === "partner-applications") {
       return timeout.aborted
         ? problem(504, "Сервис заявок не ответил вовремя")

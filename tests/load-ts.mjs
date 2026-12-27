@@ -36,6 +36,7 @@ for (const name of [
   "features/catalogue/api/query",
   "features/partner/model",
   "features/partner/contract",
+  "features/admin/contract",
 ]) {
   const target = join(output, `${name}.js`);
   mkdirSync(dirname(target), { recursive: true });

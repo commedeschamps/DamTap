@@ -242,6 +242,7 @@ async function services(t) {
       DB_PASSWORD: "",
       SEED_DEMO: "false",
       ADMIN_API_KEY: adminKey,
+      ADMIN_OIDC_SUBJECTS: "admin-user",
       CUSTOMER_JWT_ISSUER: idp.issuer,
       CUSTOMER_JWT_AUDIENCE: audience,
       CUSTOMER_JWT_JWKS_URI: idp.issuer + "/keys",
@@ -690,6 +691,63 @@ test(
     await outsider.page
       .getByRole("heading", { name: "У аккаунта нет доступа к заведению" })
       .waitFor();
+    await outsider.page.goto(web + "/admin");
+    await outsider.page
+      .getByRole("heading", { name: "У аккаунта нет прав администратора" })
+      .waitFor();
     await outsider.context.close();
+
+    idp.actor("applicant");
+    const applicantCtx = await browser.newContext({
+      viewport: { width: 1440, height: 960 },
+      ignoreHTTPSErrors: true,
+      reducedMotion: "reduce",
+      locale: "ru-KZ",
+    });
+    const applicantPage = await applicantCtx.newPage();
+    applicantPage.setDefaultTimeout(12_000);
+    await applicantPage.goto(web + "/auth/login?next=%2F%23business");
+    await applicantPage
+      .getByRole("button", { name: "Войти", exact: true })
+      .click();
+    await applicantPage.waitForURL((url) => url.pathname === "/");
+    await applicantPage
+      .locator("#business")
+      .getByRole("button", { name: "Условия подключения" })
+      .click();
+    const dialog = applicantPage.getByRole("dialog");
+    await dialog.getByLabel("Название заведения").fill("Кофейня «Рассвет»");
+    await dialog
+      .getByLabel("Контактная почта")
+      .fill("applicant@example.invalid");
+    await dialog.getByRole("button", { name: "Отправить заявку" }).click();
+    await dialog.getByText(/Заявка отправлена/).waitFor();
+    await applicantCtx.close();
+
+    idp.actor("admin-user");
+    const adminCtx = await browser.newContext({
+      viewport: { width: 1440, height: 960 },
+      ignoreHTTPSErrors: true,
+      reducedMotion: "reduce",
+      locale: "ru-KZ",
+    });
+    const adminPage = await adminCtx.newPage();
+    adminPage.setDefaultTimeout(12_000);
+    await adminPage.goto(web + "/admin");
+    await adminPage
+      .locator("#main")
+      .getByRole("link", { name: "Войти", exact: true })
+      .click();
+    await adminPage.getByRole("button", { name: "Войти", exact: true }).click();
+    await adminPage.waitForURL(web + "/admin");
+    const row = adminPage.getByRole("row", { name: /Кофейня «Рассвет»/ });
+    await row.waitFor();
+    await noOverflow(adminPage);
+    await adminPage.setViewportSize({ width: 390, height: 844 });
+    await noOverflow(adminPage);
+    await adminPage.setViewportSize({ width: 1440, height: 960 });
+    await row.getByRole("button", { name: "Одобрить" }).click();
+    await row.getByText("Одобрено: Кофейня «Рассвет»").waitFor();
+    await adminCtx.close();
   },
 );
