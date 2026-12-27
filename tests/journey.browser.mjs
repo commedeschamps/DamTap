@@ -94,7 +94,7 @@ test("journey cycles independently, pauses, accepts swipe and keyboard, keeps it
     await banner.getByRole("button", { name: "Условия подключения" }).click();
     await page
       .getByRole("dialog")
-      .getByText(/не принимаем заявки/)
+      .getByText(/после включения входа/)
       .waitFor();
     await page.keyboard.press("Escape");
     await banner.getByRole("link").click();

@@ -140,7 +140,7 @@ export async function spring(
   requestHeaders.set("Accept", "application/json");
   requestHeaders.set("Authorization", "Bearer " + session.accessToken);
   const url = new URL("/api/" + path, backendUrl());
-  const timeout = AbortSignal.timeout(5000);
+  const timeout = AbortSignal.timeout(config.upstreamTimeoutMs);
   let upstream: Response;
   try {
     upstream = await fetch(url, {
@@ -151,6 +151,16 @@ export async function spring(
       signal: timeout,
     });
   } catch {
+    if (path.startsWith("administration/")) {
+      return timeout.aborted
+        ? problem(504, "Сервис администрирования не ответил вовремя")
+        : problem(502, "Не удалось связаться с сервисом администрирования");
+    }
+    if (path === "partner-applications") {
+      return timeout.aborted
+        ? problem(504, "Сервис заявок не ответил вовремя")
+        : problem(502, "Не удалось связаться с сервисом заявок");
+    }
     if (path.startsWith("partner/")) {
       return timeout.aborted
         ? problem(504, "Сервис партнёров не ответил вовремя")
@@ -184,6 +194,25 @@ export async function spring(
 const reservationActionPath =
   /^reservations\/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\/(?:cancel|pickup-code)$/i;
 
+function isPartnerApplicationInput(
+  body: unknown,
+): body is { venue: string; email: string } {
+  if (!record(body)) return false;
+  const keys = Object.keys(body);
+  if (keys.length !== 2 || !keys.includes("venue") || !keys.includes("email")) {
+    return false;
+  }
+  const venue = typeof body.venue === "string" ? body.venue.trim() : "";
+  const email = typeof body.email === "string" ? body.email.trim() : "";
+  return (
+    venue.length >= 1 &&
+    venue.length <= 100 &&
+    email.length >= 3 &&
+    email.length <= 254 &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+  );
+}
+
 function historyPath(params: URLSearchParams) {
   const page = params.get("page") ?? "0";
   const size = params.get("size") ?? "20";
@@ -206,9 +235,11 @@ export async function handleAuth(request: NextRequest, path: string) {
   const isStart = !isRead && (path === "login" || path === "register");
   const isReservationAction = !isRead && reservationActionPath.test(path);
   const isReservation = request.method === "POST" && path === "reservations";
+  const isPartnerApplication =
+    request.method === "POST" && path === "partner-applications";
   const routes = isRead
     ? ["session", "callback", "reservations", "v2/reservations"]
-    : ["login", "register", "logout", "reservations"];
+    : ["login", "register", "logout", "reservations", "partner-applications"];
   if (!routes.includes(path) && !isReservationAction) {
     return problem(404, "Маршрут не найден");
   }
@@ -266,6 +297,19 @@ export async function handleAuth(request: NextRequest, path: string) {
         method: "POST",
         headers: { "Content-Type": "application/json", "Idempotency-Key": key },
         body: JSON.stringify(body),
+      });
+    }
+    if (isPartnerApplication) {
+      if (!isPartnerApplicationInput(body)) {
+        return problem(400, "Проверьте название заведения и контактную почту");
+      }
+      return await spring(config, sessionId, path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          venue: body.venue.trim(),
+          email: body.email.trim(),
+        }),
       });
     }
     if (!body || Object.keys(body).length !== (isStart ? 1 : 0)) {

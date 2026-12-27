@@ -42,7 +42,21 @@ export function readConfig() {
     clientId: required("AUTH_OIDC_CLIENT_ID"),
     clientSecret: required("AUTH_OIDC_CLIENT_SECRET"),
     callback: new URL("/api/auth/callback", origin).href,
+    upstreamTimeoutMs: readUpstreamTimeoutMs(),
   };
+}
+
+function readUpstreamTimeoutMs() {
+  const raw = process.env.AUTH_UPSTREAM_TIMEOUT_MS?.trim();
+  if (!raw) return 5000;
+  if (!/^\d+$/.test(raw)) {
+    throw new Error("Invalid AUTH_UPSTREAM_TIMEOUT_MS");
+  }
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value < 1000 || value > 30000) {
+    throw new Error("Invalid AUTH_UPSTREAM_TIMEOUT_MS");
+  }
+  return value;
 }
 
 function required(name: string) {
