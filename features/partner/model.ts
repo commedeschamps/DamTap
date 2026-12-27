@@ -1,4 +1,4 @@
-import { queryString } from "@/shared/api/client";
+import { queryString } from "../../shared/api/client";
 
 export const zone = "Asia/Almaty";
 export const tabs = {
@@ -23,6 +23,12 @@ export const offerStatuses = {
   EXPIRED: "Истекло",
   WITHDRAWN: "Снято",
 } as const;
+export const pricingPriorities = {
+  BALANCED: "Сбалансированный",
+  WASTE_REDUCTION: "Меньше списаний",
+  REVENUE_RECOVERY: "Максимум выручки",
+} as const;
+export type PricingPriority = keyof typeof pricingPriorities;
 export const roles = { OWNER: "Владелец", STAFF: "Сотрудник" } as const;
 
 export const pageSize = 15;

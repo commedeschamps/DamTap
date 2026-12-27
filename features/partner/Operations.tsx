@@ -30,6 +30,7 @@ import {
   money,
   offerStatuses,
   pickupDate,
+  pricingPriorities,
   roles,
   statuses,
   toLocalInput,
@@ -97,6 +98,26 @@ function Mode({ value }: { value?: Offer["pricingMode"] }) {
       >
         <option value="STATIC">Фиксированная</option>
         <option value="DYNAMIC">Динамическая</option>
+      </Select>
+    </label>
+  );
+}
+function Priority({ value }: { value?: Offer["pricingPriority"] }) {
+  return (
+    <label className={label}>
+      Приоритет уценки
+      <Select
+        name="priority"
+        defaultValue={value ?? "BALANCED"}
+      >
+        {Object.entries(pricingPriorities).map(([key, caption]) => (
+          <option
+            key={key}
+            value={key}
+          >
+            {caption}
+          </option>
+        ))}
       </Select>
     </label>
   );
@@ -218,6 +239,7 @@ function Draft({
                 required={false}
               />
               <Mode value={offer?.pricingMode} />
+              <Priority value={offer?.pricingPriority} />
               <Input
                 caption="Количество порций"
                 name="quantity"
@@ -249,6 +271,15 @@ function Draft({
                   step={1}
                   defaultValue={offer && toLocalInput(offer.endsAt)}
                   required
+                />
+                <Input
+                  caption="Безопасно до (необязательно)"
+                  name="safeUntil"
+                  type="datetime-local"
+                  step={1}
+                  defaultValue={
+                    offer?.safeUntil ? toLocalInput(offer.safeUntil) : undefined
+                  }
                 />
               </div>
             </fieldset>
@@ -352,6 +383,7 @@ function OfferChange({ scope, offer }: { scope: Scope; offer: Offer }) {
                 value={offer.minimumPrice}
               />
               <Mode value={offer.pricingMode} />
+              <Priority value={offer.pricingPriority} />
               <Input
                 caption="Причина изменения"
                 name="reason"
@@ -462,6 +494,14 @@ export function Offers({
                       <p className="text-meta text-muted-readable">
                         {locationNames.get(offer.locationId)}
                       </p>
+                      {offer.safeUntil && (
+                        <p className="text-meta text-muted-readable">
+                          Безопасно до{" "}
+                          <time dateTime={offer.safeUntil}>
+                            {pickupDate(offer.safeUntil)}
+                          </time>
+                        </p>
+                      )}
                     </div>
                   </div>
                 </td>
@@ -471,7 +511,14 @@ export function Offers({
                     tone={offer.status === "PUBLISHED" ? "success" : "neutral"}
                   />
                 </td>
-                <td className="whitespace-nowrap">{money(offer.price)}</td>
+                <td className="whitespace-nowrap">
+                  <span>{money(offer.price)}</span>
+                  {offer.pricingMode === "DYNAMIC" && (
+                    <p className="text-meta text-muted-readable">
+                      {pricingPriorities[offer.pricingPriority]}
+                    </p>
+                  )}
+                </td>
                 <td>{offer.quantity}</td>
                 <td>
                   <div className="flex flex-wrap gap-x-3">
