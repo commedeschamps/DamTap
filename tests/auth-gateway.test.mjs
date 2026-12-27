@@ -7,6 +7,7 @@ import { loadTs } from "./load-ts.mjs";
 
 const { NextRequest } = next;
 const { handleAuth } = await loadTs("features/auth/server/gateway");
+const { readConfig } = await loadTs("features/auth/server/config");
 
 test("OIDC callback, private Spring proxy, expiry and logout", async (t) => {
   const issuer = "https://idp.example/realm";
@@ -493,4 +494,38 @@ test("OIDC ES384 provider forwards RFC 8707 resource on authorize and token exch
 
   accessTokenAlg = "HS256";
   assert.match((await runFlow()).headers.get("Location"), /error=provider/);
+});
+
+test("readConfig validates optional AUTH_UPSTREAM_TIMEOUT_MS bounds", (t) => {
+  const vars = {
+    AUTH_ORIGIN: "https://damtap.example",
+    CUSTOMER_JWT_ISSUER: "https://idp.example/realm",
+    CUSTOMER_JWT_AUDIENCE: "damtap-api",
+    AUTH_OIDC_CLIENT_ID: "damtap-web",
+    AUTH_OIDC_CLIENT_SECRET: "fixture-secret",
+  };
+  for (const [name, value] of Object.entries(vars)) {
+    const previous = process.env[name];
+    process.env[name] = value;
+    t.after(() => {
+      if (previous === undefined) delete process.env[name];
+      else process.env[name] = previous;
+    });
+  }
+  const prevTimeout = process.env.AUTH_UPSTREAM_TIMEOUT_MS;
+  t.after(() => {
+    if (prevTimeout === undefined) delete process.env.AUTH_UPSTREAM_TIMEOUT_MS;
+    else process.env.AUTH_UPSTREAM_TIMEOUT_MS = prevTimeout;
+  });
+
+  delete process.env.AUTH_UPSTREAM_TIMEOUT_MS;
+  assert.equal(readConfig().upstreamTimeoutMs, 5000);
+
+  process.env.AUTH_UPSTREAM_TIMEOUT_MS = "15000";
+  assert.equal(readConfig().upstreamTimeoutMs, 15000);
+
+  for (const bad of ["500", "60000", "abc", "5000.5"]) {
+    process.env.AUTH_UPSTREAM_TIMEOUT_MS = bad;
+    assert.throws(() => readConfig(), /Invalid AUTH_UPSTREAM_TIMEOUT_MS/);
+  }
 });

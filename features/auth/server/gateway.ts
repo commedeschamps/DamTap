@@ -140,7 +140,7 @@ export async function spring(
   requestHeaders.set("Accept", "application/json");
   requestHeaders.set("Authorization", "Bearer " + session.accessToken);
   const url = new URL("/api/" + path, backendUrl());
-  const timeout = AbortSignal.timeout(5000);
+  const timeout = AbortSignal.timeout(config.upstreamTimeoutMs);
   let upstream: Response;
   try {
     upstream = await fetch(url, {
