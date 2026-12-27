@@ -471,20 +471,37 @@ test(
     await page.getByLabel("Базовая цена, ₸").fill("790");
     await page.getByLabel("Обычная цена, ₸").fill("1200");
     await page.getByLabel("Минимальная цена, ₸").fill("650");
+    await page.getByLabel("Приоритет уценки").selectOption("WASTE_REDUCTION");
     await page.getByLabel("Количество порций").fill("4");
     await page.getByLabel("Начало", { exact: true }).fill(tomorrow + "T11:00");
     await page.getByLabel("Конец", { exact: true }).fill(tomorrow + "T13:00");
+    await page
+      .getByLabel("Безопасно до (необязательно)")
+      .fill(tomorrow + "T15:00");
     await page
       .getByLabel("Инструкция по выдаче")
       .fill("Спросите у сотрудника за стойкой");
     await page.getByRole("button", { name: "Создать черновик" }).click();
     await saved(page);
     await page
+      .getByRole("row", { name: /Хлеб на завтра/ })
+      .getByText(/Безопасно до/)
+      .waitFor();
+    await page
       .getByRole("link", { name: "Редактировать: Хлеб на завтра" })
       .click();
     assert.equal(
       await page.getByLabel("Минимальная цена, ₸").inputValue(),
       "650",
+    );
+    assert.equal(
+      await page.getByLabel("Приоритет уценки").inputValue(),
+      "WASTE_REDUCTION",
+    );
+    assert.ok(
+      (
+        await page.getByLabel("Безопасно до (необязательно)").inputValue()
+      ).startsWith(tomorrow + "T15:00"),
     );
     await page.getByLabel("Название", { exact: true }).fill("Хлеб и булочки");
     await page.getByRole("button", { name: "Сохранить изменения" }).click();
@@ -502,6 +519,7 @@ test(
     await saved(page);
     await page.getByRole("link", { name: "Цена: Хлеб и булочки" }).click();
     await page.getByLabel("Базовая цена, ₸").fill("725");
+    await page.getByLabel("Приоритет уценки").selectOption("REVENUE_RECOVERY");
     await page.getByLabel("Причина изменения").fill("Цена к закрытию");
     await page.getByRole("button", { name: "Сохранить изменения" }).click();
     await saved(page);
@@ -510,6 +528,8 @@ test(
     );
     assert.equal(changed.offer.quantityLeft, 6);
     assert.equal(changed.basePrice, 725);
+    assert.equal(changed.pricingPriority, "REVENUE_RECOVERY");
+    assert.ok(changed.offer.safeUntil);
     await page.getByRole("link", { name: "Снять: Хлеб и булочки" }).click();
     await page.getByRole("button", { name: "Подтвердить снятие" }).click();
     await saved(page);

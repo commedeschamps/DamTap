@@ -5,7 +5,14 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { readConfig } from "@/features/auth/server/config";
 import { ApiError } from "@/shared/api/client";
-import { href, readScope, toLocalInput, uuid, type Scope } from "./model";
+import {
+  href,
+  pricingPriorities,
+  readScope,
+  toLocalInput,
+  uuid,
+  type Scope,
+} from "./model";
 import { partnerRequest, type PartnerInit } from "./server";
 
 type Operation =
@@ -81,6 +88,8 @@ function almatyInput(value: string) {
   return instant;
 }
 
+const priorityOptions = Object.keys(pricingPriorities);
+
 function draft(input: Values) {
   const locationId = input.text("locationId", 36);
   const image = input.text("image", 255);
@@ -103,12 +112,20 @@ function draft(input: Values) {
   const endsAt = almatyInput(input.text("end", 19));
   if (pickupStartsAt >= endsAt)
     throw new InvalidForm("Конец выдачи должен быть позже начала.");
+  const rawSafeUntil = input.text("safeUntil", 19, true);
+  const safeUntil = rawSafeUntil ? almatyInput(rawSafeUntil) : null;
+  if (safeUntil && safeUntil < endsAt) {
+    throw new InvalidForm(
+      "Срок безопасного употребления не может быть раньше окончания выдачи.",
+    );
+  }
   return {
     locationId,
     image,
     allergens,
     pickupStartsAt,
     endsAt,
+    safeUntil,
     title: input.text("title", 160),
     category: input.option("category", [
       "ready",
@@ -125,6 +142,7 @@ function draft(input: Values) {
     quantity: input.integer("quantity", 0, 10_000),
     pickupInstructions: input.text("instructions", 1000),
     pricingMode: input.option("mode", ["STATIC", "DYNAMIC"]),
+    pricingPriority: input.option("priority", priorityOptions),
   };
 }
 
@@ -198,6 +216,7 @@ function plan(op: Operation, id: string, input: Values): [string, PartnerInit] {
         minimumPrice: input.integer("minimumPrice", 1, 1_000_000, true),
         reason: input.text("reason", 200),
         pricingMode: input.option("mode", ["STATIC", "DYNAMIC"]),
+        pricingPriority: input.option("priority", priorityOptions),
       });
     case "pickup": {
       const code = input.text("code", 22);

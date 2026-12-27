@@ -1,5 +1,12 @@
-import { record } from "@/shared/api/client";
-import { offerStatuses, ownKey, roles, statuses, uuid } from "./model";
+import { record } from "../../shared/api/client";
+import {
+  offerStatuses,
+  ownKey,
+  pricingPriorities,
+  roles,
+  statuses,
+  uuid,
+} from "./model";
 
 function invalid(): never {
   throw new Error("Invalid partner response");
@@ -100,8 +107,16 @@ export function offer(data: unknown) {
     basePrice: count(managed.basePrice),
     minimumPrice: count(managed.minimumPrice),
     pricingMode: oneOf(managed.pricingMode, { STATIC: true, DYNAMIC: true }),
+    pricingPriority:
+      managed.pricingPriority === undefined || managed.pricingPriority === null
+        ? ("BALANCED" as const)
+        : oneOf(managed.pricingPriority, pricingPriorities),
     startsAt: dateTime(value.pickupStartsAt),
     endsAt: dateTime(value.endsAt),
+    safeUntil:
+      value.safeUntil === undefined || value.safeUntil === null
+        ? null
+        : dateTime(value.safeUntil),
     instructions: str(value.pickupInstructions),
     allergens: array(value.allergens, str, 20),
   };
