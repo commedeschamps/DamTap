@@ -4,9 +4,11 @@ GitHub provides source hosting, pull requests, CI runners (including temporary P
 containers inside GitHub Actions), and container registry (GHCR), but it does **not** host
 managed PostgreSQL databases or an external RS256 OIDC identity provider.
 
-## 1. Local turnkey stack (PostgreSQL 17 + Keycloak OIDC)
+## 1. Local OIDC options
 
-For local development with real OIDC login, start `compose.yaml` together with
+For the three-role integration run, use the [disposable HTTPS fixture and PostgreSQL 17](../frontend/TESTING.md#marketplace-on-postgresql).
+
+To inspect the sample Keycloak realm locally, start `compose.yaml` together with
 `compose.auth.yaml`. Put temporary local values in `.env` (never commit `.env`):
 
 ```sh
@@ -29,7 +31,10 @@ The imported realm in `infra/keycloak/damtap-realm.json` creates:
 - Redirect URI: `http://127.0.0.1:3000/api/auth/callback`
 - Access-token audience mapper: `damtap-api`
 
-> **Production note:** Spring Security (`ProductionConfiguration` and `CustomerSecurity`) intentionally requires an `https://` issuer in staging/production. Use the local Keycloak overlay only for local development.
+Next and Spring both require an HTTPS issuer when OIDC is enabled. The HTTP-only
+Keycloak overlay exposes the realm for inspection. For application login against
+Keycloak, configure an HTTPS hostname for the realm and trust its certificate in
+both runtimes. Use that same issuer in discovery, token claims and both app configurations.
 
 ## 2. Recommended free cloud stack for student deployment
 
