@@ -1,3 +1,6 @@
+import Combobox from "@/components/ui/Combobox";
+import { DateTimePicker, TimePicker } from "@/components/ui/DateTimePicker";
+import Select from "@/components/ui/Select";
 import Image from "next/image";
 import Form from "next/form";
 import Link from "next/link";
@@ -11,7 +14,6 @@ import {
   label,
   Pager,
   Panel,
-  Select,
   Status,
   Table,
 } from "./Dashboard";
@@ -90,24 +92,28 @@ function Price({
 }
 function Mode({ value }: { value?: Offer["pricingMode"] }) {
   return (
-    <label className={label}>
+    <div className={label}>
       Режим цены
       <Select
         name="mode"
         defaultValue={value ?? "STATIC"}
-      >
-        <option value="STATIC">Фиксированная</option>
-        <option value="DYNAMIC">Динамическая</option>
-      </Select>
-    </label>
+        label="Режим цены"
+        className="w-full"
+        options={[
+          { value: "STATIC", label: "Фиксированная" },
+          { value: "DYNAMIC", label: "Динамическая" },
+        ]}
+      />
+    </div>
   );
 }
 function Priority({ value }: { value?: Offer["pricingPriority"] }) {
   return (
     <label className={label}>
       Приоритет уценки
-      <Select
+      <select
         name="priority"
+        className={fieldClass}
         defaultValue={value ?? "BALANCED"}
       >
         {Object.entries(pricingPriorities).map(([key, caption]) => (
@@ -118,7 +124,7 @@ function Priority({ value }: { value?: Offer["pricingPriority"] }) {
             {caption}
           </option>
         ))}
-      </Select>
+      </select>
     </label>
   );
 }
@@ -172,56 +178,45 @@ function Draft({
                 defaultValue={offer?.title}
                 required
               />
-              <label className={label}>
+              <div className={label}>
                 Точка выдачи
                 <Select
                   name="locationId"
                   defaultValue={id}
                   required
-                >
-                  {locations.map((item) => (
-                    <option
-                      value={item.id}
-                      key={item.id}
-                    >
-                      {item.name}
-                    </option>
-                  ))}
-                </Select>
-              </label>
-              <label className={label}>
+                  label="Точка выдачи"
+                  className="w-full"
+                  options={locations.map(({ id, name }) => ({
+                    value: id,
+                    label: name,
+                  }))}
+                />
+              </div>
+              <div className={label}>
                 Категория
                 <Select
                   name="category"
                   defaultValue={offer?.category ?? "ready"}
                   required
-                >
-                  {Object.entries(categories).map(([key, caption]) => (
-                    <option
-                      value={key}
-                      key={key}
-                    >
-                      {caption}
-                    </option>
-                  ))}
-                </Select>
-              </label>
-              <Input
-                caption="Путь к изображению"
-                name="image"
-                defaultValue={offer?.image}
-                list="offer-images"
-                maxLength={255}
-                required
-              />
-              <datalist id="offer-images">
-                {imagePaths.map((path) => (
-                  <option
-                    key={path}
-                    value={path}
-                  />
-                ))}
-              </datalist>
+                  label="Категория"
+                  className="w-full"
+                  options={Object.entries(categories).map(([value, label]) => ({
+                    value,
+                    label,
+                  }))}
+                />
+              </div>
+              <div className={label}>
+                Путь к изображению
+                <Combobox
+                  label="Путь к изображению"
+                  name="image"
+                  defaultValue={offer?.image}
+                  maxLength={255}
+                  required
+                  options={imagePaths.map((value) => ({ value, label: value }))}
+                />
+              </div>
               <Price
                 name="price"
                 caption="Базовая цена, ₸"
@@ -256,22 +251,24 @@ function Draft({
                 Окно выдачи по времени Астаны
               </legend>
               <div className={formGrid}>
-                <Input
-                  caption="Начало"
-                  name="start"
-                  type="datetime-local"
-                  step={1}
-                  defaultValue={offer && toLocalInput(offer.startsAt)}
-                  required
-                />
-                <Input
-                  caption="Конец"
-                  name="end"
-                  type="datetime-local"
-                  step={1}
-                  defaultValue={offer && toLocalInput(offer.endsAt)}
-                  required
-                />
+                <div className={label}>
+                  <span>Начало</span>
+                  <DateTimePicker
+                    label="Начало"
+                    name="start"
+                    defaultValue={offer && toLocalInput(offer.startsAt)}
+                    required
+                  />
+                </div>
+                <div className={label}>
+                  <span>Конец</span>
+                  <DateTimePicker
+                    label="Конец"
+                    name="end"
+                    defaultValue={offer && toLocalInput(offer.endsAt)}
+                    required
+                  />
+                </div>
                 <Input
                   caption="Безопасно до (необязательно)"
                   name="safeUntil"
@@ -653,24 +650,23 @@ export function Reservations({
             scope={scope}
             omit={["status"]}
           />
-          <label className={label + " min-w-42 flex-1 sm:flex-none"}>
+          <div className={label + " min-w-42 flex-1 sm:flex-none"}>
             Статус
             <Select
               name="status"
-              aria-label="Статус"
-              defaultValue={scope.status}
-            >
-              <option value="">Все статусы</option>
-              {Object.entries(statuses).map(([key, value]) => (
-                <option
-                  key={key}
-                  value={key}
-                >
-                  {value}
-                </option>
-              ))}
-            </Select>
-          </label>
+              key={scope.status}
+              defaultValue={scope.status ?? ""}
+              label="Статус"
+              className="w-full"
+              options={[
+                { value: "", label: "Все статусы" },
+                ...Object.entries(statuses).map(([value, label]) => ({
+                  value,
+                  label,
+                })),
+              ]}
+            />
+          </div>
           <button
             type="submit"
             className={buttonClass("outline", "px-4")}
@@ -839,22 +835,22 @@ function LocationEditor({
                   <p className="col-span-2 py-1 text-label font-bold sm:col-span-1 sm:self-center">
                     {day}
                   </p>
-                  <Input
-                    caption="Открытие"
-                    aria-label={day + ", открытие"}
-                    name={"opens" + number}
-                    type="time"
-                    step={1}
-                    defaultValue={slot?.opensAt}
-                  />
-                  <Input
-                    caption="Закрытие"
-                    aria-label={day + ", закрытие"}
-                    name={"closes" + number}
-                    type="time"
-                    step={1}
-                    defaultValue={slot?.closesAt}
-                  />
+                  <div className={label}>
+                    <span>Открытие</span>
+                    <TimePicker
+                      label={day + ", открытие"}
+                      name={"opens" + number}
+                      defaultValue={slot?.opensAt}
+                    />
+                  </div>
+                  <div className={label}>
+                    <span>Закрытие</span>
+                    <TimePicker
+                      label={day + ", закрытие"}
+                      name={"closes" + number}
+                      defaultValue={slot?.closesAt}
+                    />
+                  </div>
                 </div>
               );
             })}

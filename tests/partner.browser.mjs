@@ -1,3 +1,4 @@
+import { chooseOption } from "./select-option.mjs";
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { execFileSync, spawn } from "node:child_process";
@@ -141,7 +142,7 @@ async function identity(t, cert, key) {
             access_token: await sign(flow.actor, audience),
             id_token: await sign(flow.actor, clientId, {
               nonce: flow.params.get("nonce"),
-              given_name: "Партнёр",
+              given_name: "Алексей",
             }),
             expires_in: 600,
             token_type: "Bearer",
@@ -441,9 +442,11 @@ test(
       await page.locator("main").innerText(),
     );
     // The dashboard sorts memberships by the server's order and supports changing that selection.
-    await page
-      .getByLabel("Заведение", { exact: true })
-      .selectOption(primary.id);
+    await chooseOption(
+      page,
+      page.getByRole("combobox", { name: "Заведение", exact: true }),
+      "Пекарня «Тесто»",
+    );
     await page.getByRole("button", { name: "Открыть", exact: true }).click();
     await page.waitForURL(
       (url) => url.searchParams.get("restaurant") === primary.id,
@@ -467,15 +470,48 @@ test(
     const tomorrow = dayFormat.format(Date.now() + 86_400_000);
     await page.getByLabel("Название", { exact: true }).fill("Хлеб на завтра");
     await page
-      .getByLabel("Путь к изображению")
-      .fill("/images/food/chocolate-croissant.webp");
+      .getByRole("button", { name: "Выбрать из списка: Путь к изображению" })
+      .click();
+    const assets = page.getByRole("dialog", { name: "Путь к изображению" });
+    await assets.getByRole("combobox").fill("no-matching-image");
+    await assets.getByText("Совпадений нет").waitFor();
+    await assets.getByRole("combobox").fill("chocolate-croissant");
+    await assets
+      .getByRole("option", {
+        name: "/images/food/chocolate-croissant.webp",
+        exact: true,
+      })
+      .click();
     await page.getByLabel("Базовая цена, ₸").fill("790");
     await page.getByLabel("Обычная цена, ₸").fill("1200");
     await page.getByLabel("Минимальная цена, ₸").fill("650");
     await page.getByLabel("Приоритет уценки").selectOption("WASTE_REDUCTION");
     await page.getByLabel("Количество порций").fill("4");
-    await page.getByLabel("Начало", { exact: true }).fill(tomorrow + "T11:00");
-    await page.getByLabel("Конец", { exact: true }).fill(tomorrow + "T13:00");
+    await page.getByLabel("Начало, дата", { exact: true }).fill(tomorrow);
+    const calendar = page.getByRole("button", {
+      name: "Открыть календарь: Начало, дата",
+    });
+    await calendar.click();
+    const datePanel = page.getByRole("dialog", { name: "Начало, дата" });
+    const selectedDay = datePanel.getByRole("button", { pressed: true });
+    await selectedDay.waitFor();
+    await selectedDay.press("ArrowRight");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Enter");
+    await datePanel.waitFor({ state: "hidden" });
+    assert.equal(
+      await page.getByLabel("Начало, дата", { exact: true }).inputValue(),
+      tomorrow,
+    );
+    await page
+      .getByRole("button", { name: "Выбрать время: Начало, время" })
+      .click();
+    await page
+      .getByRole("dialog", { name: "Начало, время" })
+      .getByRole("button", { name: "11:00", exact: true })
+      .click();
+    await page.getByLabel("Конец, дата", { exact: true }).fill(tomorrow);
+    await page.getByLabel("Конец, время", { exact: true }).fill("13:00");
     await page
       .getByLabel("Безопасно до (необязательно)")
       .fill(tomorrow + "T15:00");
@@ -558,8 +594,12 @@ test(
     await page.getByLabel("Название точки").fill("Вторая точка");
     await page.getByLabel("Район", { exact: true }).fill("Алматы");
     await page.getByLabel("Адрес", { exact: true }).fill("Абая, 2");
-    await page.getByLabel("Понедельник, открытие").fill("10:00");
-    await page.getByLabel("Понедельник, закрытие").fill("18:00");
+    await page
+      .getByLabel("Понедельник, открытие", { exact: true })
+      .fill("10:00");
+    await page
+      .getByLabel("Понедельник, закрытие", { exact: true })
+      .fill("18:00");
     await page.getByRole("button", { name: "Сохранить точку" }).click();
     await saved(page);
     await page.getByText("Вторая точка", { exact: true }).waitFor();
@@ -568,7 +608,9 @@ test(
       .getByRole("link", { name: "Редактировать" })
       .click();
     assert.equal(
-      await page.getByLabel("Понедельник, закрытие").inputValue(),
+      await page
+        .getByLabel("Понедельник, закрытие", { exact: true })
+        .inputValue(),
       "23:59:59",
     );
     await page.getByLabel("Адрес", { exact: true }).fill("Мәңгілік Ел, 7");
@@ -636,7 +678,11 @@ test(
 
     if (expiry > Date.now()) await delay(expiry - Date.now() + 250);
     await tab(page, "Бронирования");
-    await page.getByLabel("Статус", { exact: true }).selectOption("EXPIRED");
+    await chooseOption(
+      page,
+      page.getByRole("combobox", { name: "Статус", exact: true }),
+      "Истекло",
+    );
     await page.getByRole("button", { name: "Найти" }).click();
     await page
       .getByRole("row", { name: /Пирог на самовывоз/ })
@@ -651,23 +697,27 @@ test(
 
     await tab(page, "Аналитика");
     await page.getByRole("heading", { name: "Исходы бронирований" }).waitFor();
-    await page.getByLabel("С даты").fill(dayFormat.format(Date.now()));
     await page
-      .getByLabel("По дату включительно")
+      .getByLabel("С даты", { exact: true })
+      .fill(dayFormat.format(Date.now()));
+    await page
+      .getByLabel("По дату включительно", { exact: true })
       .fill(dayFormat.format(Date.now()));
     await page.getByRole("button", { name: "Показать", exact: true }).click();
     await page.waitForURL((url) => url.searchParams.has("through"));
     await page.getByRole("heading", { name: "Лучшие предложения" }).waitFor();
-    const points = (await api(tenant + "/locations")).items;
-    await page
-      .getByRole("combobox", { name: "Точка", exact: true })
-      .first()
-      .selectOption(points.find(({ name }) => name === "Вторая точка").id);
+    await chooseOption(
+      page,
+      page.getByRole("combobox", { name: "Точка", exact: true }).first(),
+      "Вторая точка",
+    );
     await page.getByRole("button", { name: "Применить", exact: true }).click();
     await page.getByText("В отчёте пока нет записей.").waitFor();
-    await page
-      .getByLabel("Заведение", { exact: true })
-      .selectOption(alternate.id);
+    await chooseOption(
+      page,
+      page.getByRole("combobox", { name: "Заведение", exact: true }),
+      "Кафе «Север»",
+    );
     await page.getByRole("button", { name: "Открыть", exact: true }).click();
     await page
       .getByText("Сотрудник", { exact: true })
@@ -682,6 +732,16 @@ test(
       ),
       [],
     );
+    await page.goto(web + "/account");
+    await page.getByRole("link", { name: "Перейти в кабинет" }).waitFor();
+    await page
+      .getByRole("complementary", { name: "Личный кабинет" })
+      .getByText("Партнёр", { exact: true })
+      .waitFor();
+    await page.screenshot({
+      path: resolve(artifacts, "account-partner.png"),
+      fullPage: true,
+    });
     const cookie = (await context.cookies(web)).find(
       ({ name }) => name === "damtap-session",
     );
@@ -695,6 +755,14 @@ test(
     await outsider.page
       .getByRole("heading", { name: "У аккаунта нет прав администратора" })
       .waitFor();
+    await outsider.page.goto(web + "/account");
+    await outsider.page.getByRole("heading", { name: "Мой аккаунт" }).waitFor();
+    assert.equal(
+      await outsider.page
+        .getByRole("link", { name: "Перейти в кабинет" })
+        .count(),
+      0,
+    );
     await outsider.context.close();
 
     idp.actor("applicant");
