@@ -93,3 +93,11 @@ reviewed individually and remain visible. Maven compilation and the JDT null
 analysis are separate checks.
 
 [Spring Data JPA 3.5 null handling](https://docs.spring.io/spring-data/jpa/reference/3.5/repositories/null-handling.html)
+
+The Sprint 2 `SPRING_ENDPOINT` inventory entries cover only the named
+`AdministrationController` methods and `PartnerController.applicationStatus`.
+`PartnerMarketplaceTest` and its PostgreSQL subclass exercise the OIDC allowlist,
+owner-only application status, application access revocation, and audited
+mutations. The marketplace browser test uses actual Bearer tokens and exercises
+the Next origin check through Server Actions. Authentication and validation
+remain enabled for each listed route.

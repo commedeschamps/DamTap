@@ -5,7 +5,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "restaurants")
-class Restaurant {
+public class Restaurant {
   @Id private UUID id;
 
   @Column(nullable = false, length = 120)
@@ -13,6 +13,18 @@ class Restaurant {
 
   @Column(nullable = false, unique = true)
   private UUID applicationId;
+
+  @Column(nullable = false)
+  @org.hibernate.annotations.ColumnDefault("false")
+  private boolean suspended;
+
+  boolean suspended() {
+    return suspended;
+  }
+
+  void setSuspended(boolean suspended) {
+    this.suspended = suspended;
+  }
 
   protected Restaurant() {}
 

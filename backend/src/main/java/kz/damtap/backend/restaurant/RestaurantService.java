@@ -6,7 +6,9 @@ import java.util.HashSet;
 import java.util.UUID;
 import kz.damtap.backend.restaurant.RestaurantMember.Role;
 import kz.damtap.backend.restaurant.RestaurantModels.*;
+import kz.damtap.backend.shared.AdministrationAccess;
 import kz.damtap.backend.shared.PageResponse;
+import kz.damtap.backend.shared.audit.AuditLog;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -16,18 +18,25 @@ import org.springframework.transaction.annotation.*;
 
 @Service
 @Transactional(readOnly = true)
-public class RestaurantService {
+public class RestaurantService implements RestaurantAvailability {
   private final RestaurantRepository restaurants;
   private final RestaurantMemberRepository members;
   private final RestaurantLocationRepository locations;
 
+  private final AdministrationAccess admin;
+  private final AuditLog audit;
+
   RestaurantService(
       RestaurantRepository restaurants,
       RestaurantMemberRepository members,
-      RestaurantLocationRepository locations) {
+      RestaurantLocationRepository locations,
+      AdministrationAccess admin,
+      AuditLog audit) {
     this.restaurants = restaurants;
     this.members = members;
     this.locations = locations;
+    this.admin = admin;
+    this.audit = audit;
   }
 
   // The application service locks the application before calling this operation.
@@ -44,6 +53,39 @@ public class RestaurantService {
                   return created;
                 });
     return new RestaurantView(restaurant.id(), restaurant.name(), Role.OWNER.name());
+  }
+
+  public boolean hasApplication(UUID id) {
+    return restaurants.findByApplicationId(id).isPresent();
+  }
+
+  @Override
+  public boolean isActive(@Nullable UUID id) {
+    return id == null || restaurants.findById(id).filter(r -> !r.suspended()).isPresent();
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public boolean lockForNewReservation(@Nullable UUID id) {
+    return id == null
+        || !restaurants.lockById(id).orElseThrow(RestaurantService::missing).suspended();
+  }
+
+  @Transactional
+  public void changeAvailability(String actor, UUID id, boolean suspend, @Nullable String reason) {
+    admin.requireSubject(actor);
+    var restaurant = restaurants.lockById(id).orElseThrow(RestaurantService::missing);
+    if (restaurant.suspended() == suspend) {
+      throw error(HttpStatus.CONFLICT, "Статус заведения уже установлен.");
+    }
+    restaurant.setSuspended(suspend);
+    audit.record(
+        actor,
+        suspend ? "SUSPEND" : "RESTORE",
+        "RESTAURANT",
+        id.toString(),
+        reason,
+        suspend ? "ACTIVE → SUSPENDED" : "SUSPENDED → ACTIVE");
   }
 
   public PageResponse<RestaurantView> list(String subject, int page, int size) {

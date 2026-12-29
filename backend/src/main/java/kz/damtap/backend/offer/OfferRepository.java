@@ -12,6 +12,9 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.lang.Nullable;
 
 public interface OfferRepository extends JpaRepository<Offer, String> {
+  @Query("select o.restaurantId from Offer o where o.id = :id")
+  Optional<UUID> restaurantForOffer(String id);
+
   @Query(
       """
       select o from Offer o where o.restaurantId = :restaurant

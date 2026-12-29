@@ -146,3 +146,8 @@ The public catalogue starts independently of OIDC discovery. Identity discovery 
 retrieval have bounded connection and read timeouts. Protected endpoints return 503 if
 verification is temporarily unavailable and keep invalid credentials at 401. The client can
 retry an unavailable request without treating it as logout. [Spring Security JWT reference](https://docs.spring.io/spring-security/reference/6.5/servlet/oauth2/resource-server/jwt.html)
+
+## Platform administration
+
+See the [administration API and transaction policies](ADMINISTRATION.md) for the
+OIDC workspace, directory filters, moderation, access suspension, and support.
