@@ -28,6 +28,8 @@ export type Offer = {
   price: number;
   oldPrice: number;
   dynamicPricing?: boolean;
+  /** Pickup and allergen information comes from the partner. */
+  managed?: boolean;
   /** Дата окончания предложения в формате ISO 8601. */
   endsAt: string;
   /** Начало выдачи в формате ISO 8601; забрать нужно до endsAt. */

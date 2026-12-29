@@ -91,6 +91,9 @@ OIDC administrators use bounded `GET /api/administration/partner-applications` a
 
 ### Managed offers
 
+The public offer payload includes a `managed` boolean for partner-managed pickup
+information. Consumers can treat an absent field as false when calling older backends.
+
 Use `/api/partner/restaurants/{restaurant}/offers`. Both owner and staff can manage offers for that restaurant. GET returns paged items with `offer`, `locationId`, `status`, `basePrice`, `minimumPrice` and `pricingMode`. An optional `locationId` filters the page and its total. Use `basePrice` to edit pricing and `offer.price` for the live quote. POST creates a draft. PUT `/{id}` edits a draft. Both write inputs contain `locationId`, `title`, `category`, `image`, `price`, `oldPrice`, `minimumPrice` (optional), `quantity`, `pickupStartsAt`, `endsAt`, `pickupInstructions`, `allergens` and `pricingMode` (`STATIC` or `DYNAMIC`). The API resolves location details and validates the pickup window against opening hours.
 
 - POST `/{id}/publish` requires a draft with positive stock and an unexpired, valid pickup window.
