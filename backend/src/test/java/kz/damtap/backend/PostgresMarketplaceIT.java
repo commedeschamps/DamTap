@@ -2,9 +2,10 @@ package kz.damtap.backend;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -26,6 +27,7 @@ import org.springframework.transaction.support.TransactionTemplate;
       "app.pickup-code-cleanup.enabled=true",
       "app.pickup-code-cleanup.delay=PT1H",
       "app.seed-demo=false",
+      "app.pricing.strategy=dynamic",
       "app.admin-key=marketplace-test-key",
       "app.admin-oidc-subjects=marketplace-admin",
       "app.public-write-limit-per-minute=1000",
@@ -36,6 +38,59 @@ import org.springframework.transaction.support.TransactionTemplate;
 class PostgresMarketplaceIT extends PartnerMarketplaceTest {
   @Autowired PickupCodeCleanup codeCleanup;
   @Autowired PlatformTransactionManager transactions;
+
+  @Test
+  void suspensionHidesDynamicPriceQuotesAndRestorationUsesCurrentPricing() throws Exception {
+    String owner = "dynamic-suspension-owner";
+    String buyer = "dynamic-suspension-buyer";
+    var restaurant = tenant(owner);
+    String offer = draft(restaurant, owner);
+    String existing = publishAndBook(restaurant, offer, owner, buyer);
+    String pricing =
+        "/api/partner/restaurants/" + restaurant.id() + "/offers/" + offer + "/pricing";
+    send(
+            post(pricing),
+            owner,
+            Map.of(
+                "price",
+                700,
+                "minimumPrice",
+                600,
+                "pricingMode",
+                "DYNAMIC",
+                "reason",
+                "Window pricing"))
+        .andExpect(status().isOk());
+    clock.current = END.minusSeconds(15 * 60);
+    String detail = "/api/offers/" + offer;
+    var before = json(mvc.perform(get(detail)).andExpect(status().isOk()));
+    int quote = before.path("price").intValue();
+    assertThat(quote).isBetween(600, 699);
+    assertThat(before.path("quantityLeft").intValue()).isEqualTo(2);
+
+    String path = "/api/administration/restaurants/" + restaurant.id();
+    String admin = "marketplace-admin";
+    send(post(path + "/suspend"), admin, Map.of("reason", "Pause dynamic offer"))
+        .andExpect(status().isNoContent());
+    mvc.perform(
+            get("/api/v2/offers").param("ids", offer).param("maxPrice", Integer.toString(quote)))
+        .andExpect(jsonPath("$.items").isEmpty());
+    mvc.perform(get(detail)).andExpect(status().isNotFound());
+    book(offer, "dynamic-suspension-new-buyer")
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.detail").value("Заведение временно недоступно."));
+
+    send(post(path + "/restore"), admin, null).andExpect(status().isNoContent());
+    mvc.perform(get(detail))
+        .andExpect(jsonPath("$.price").value(quote))
+        .andExpect(jsonPath("$.quantityLeft").value(2));
+    mvc.perform(
+            get("/api/v2/offers").param("ids", offer).param("maxPrice", Integer.toString(quote)))
+        .andExpect(jsonPath("$.items[0].id").value(offer))
+        .andExpect(jsonPath("$.items[0].price").value(quote));
+    send(get("/api/reservations/" + existing), buyer, null)
+        .andExpect(jsonPath("$.unitPrice").value(700));
+  }
 
   @Test
   void cleanupSkipsLockedRowsThenRetriesWithoutChangingReservationState() throws Exception {

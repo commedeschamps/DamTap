@@ -43,7 +43,9 @@ server-generated request ID and share the write transaction with the command.
   changes. Existing booking replays, pickup, cancellation and no-show follow the
   ordinary rules. Public details, catalogue, facets, home, and dynamic-price
   candidate selection exclude suspended restaurants. Restore reevaluates current
-  stock and expiry and leaves snapshot prices intact.
+  stock and expiry and leaves snapshot prices intact. PostgreSQL integration tests
+  exercise booking races and verify dynamic quote visibility, stock and the
+  original snapshot across suspend and restore.
 - **Access.** DamTap registers verified subjects on authenticated requests, and
   checks suspension on every bearer request, including requests with previously
   issued access tokens. Existing in-flight requests may finish. Account data

@@ -852,8 +852,7 @@ class PartnerMarketplaceTest {
     return send(post(ROOT + a.id() + "/members"), owner, Map.of("subject", staff));
   }
 
-  private ResultActions send(
-      MockHttpServletRequestBuilder request, String subject, @Nullable Object data)
+  ResultActions send(MockHttpServletRequestBuilder request, String subject, @Nullable Object data)
       throws Exception {
     request.with(jwt().jwt(token -> token.subject(subject)));
     if (data != null)

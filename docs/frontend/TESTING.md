@@ -5,15 +5,16 @@ Use Node 24 and Java 17. Commands:
 ```sh
 npm ci
 export BACKEND_URL=http://127.0.0.1:18080
-make check
-npm run test:integration
+NEXT_PUBLIC_AUTH_ENABLED=false make check
+NEXT_PUBLIC_AUTH_ENABLED=false npm run test:integration
 # With independently started frontend + controlled backend:
 DAMTAP_TEST_URL=http://127.0.0.1:3100 npm run test:responsive
 make integration # Docker, or explicit disposable PostgreSQL vars per backend docs
 ```
 
-`test:integration` requires a production frontend build pointing to 18080 and the
-packaged backend jar. It refuses occupied test ports, starts actual Spring Boot on
+`test:integration` requires a production frontend build pointing to 18080 with
+authentication disabled and the packaged backend jar. Authenticated Playwright
+scenarios use `test:marketplace`. It refuses occupied test ports, starts actual Spring Boot on
 18080 with an isolated in-memory H2 database and explicit dev seed, starts Next on
 3100, runs `npm run test:responsive` and API browser checks, then stops Spring and checks
 honest outage rendering. All owned processes are stopped at exit. It never opens a
