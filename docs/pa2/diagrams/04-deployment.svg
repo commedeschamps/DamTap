@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="173" viewBox="0 0 900 173">
+<rect width="900" height="173" fill="#FFFFFF"/>
+<rect x="10" y="54" width="147" height="54" rx="7" fill="#F1F5F4"/>
+<text x="83.5" y="72.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">Browser</text>
+<text x="83.5" y="94.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">Public client</text>
+<rect x="202" y="8" width="460" height="150" fill="none" stroke="#667976"/>
+<text x="432.0" y="24" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="17" font-weight="bold" fill="#006A60">STAGING DESIGN · SEPARATE HOSTING</text>
+<rect x="220" y="54" width="172" height="54" rx="7" fill="#F1F5F4"/>
+<text x="306.0" y="72.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">Next.js</text>
+<text x="306.0" y="94.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">Single Node process</text>
+<rect x="463" y="54" width="178" height="54" rx="7" fill="#F1F5F4"/>
+<text x="552.0" y="72.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">Spring API</text>
+<text x="552.0" y="94.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">Compose container</text>
+<rect x="715" y="23" width="175" height="53" rx="7" fill="#F1F5F4"/>
+<text x="802.5" y="40.5" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">PostgreSQL</text>
+<text x="802.5" y="62.5" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">External, verified TLS</text>
+<rect x="715" y="107" width="175" height="53" rx="7" fill="#F1F5F4"/>
+<text x="802.5" y="124.5" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">OIDC issuer</text>
+<text x="802.5" y="146.5" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">External HTTPS</text>
+<polyline points="157,81 220,81" fill="none" stroke="#667976" stroke-width="2"/>
+<polygon points="220.0,81.0 211.0,76.6 211.0,85.4" fill="#667976"/>
+<polyline points="392,81 463,81" fill="none" stroke="#667976" stroke-width="2"/>
+<polygon points="463.0,81.0 454.0,76.6 454.0,85.4" fill="#667976"/>
+<polyline points="641,70 685,70 685,49 715,49" fill="none" stroke="#667976" stroke-width="2"/>
+<polygon points="715.0,49.0 706.0,44.6 706.0,53.4" fill="#667976"/>
+<polyline points="641,96 687,96 687,133 715,133" fill="none" stroke="#667976" stroke-width="2"/>
+<polygon points="715.0,133.0 706.0,128.6 706.0,137.4" fill="#667976"/>
+<polyline points="305,108 305,137 687,137 687,133" fill="none" stroke="#667976" stroke-width="2"/>
+<polyline points="81,108 81,164 803,164 803,160" fill="none" stroke="#667976" stroke-width="2"/>
+<polygon points="803.0,160.0 798.6,169.0 807.4,169.0" fill="#667976"/>
+</svg>

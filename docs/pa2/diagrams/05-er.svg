@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="250" viewBox="0 0 900 250">
+<rect width="900" height="250" fill="#FFFFFF"/>
+<rect x="8" y="12" width="213" height="52" rx="7" fill="#F1F5F4"/>
+<text x="114.5" y="29.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">partner_applications</text>
+<text x="114.5" y="51.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">PK id</text>
+<rect x="251" y="12" width="203" height="52" rx="7" fill="#F1F5F4"/>
+<text x="352.5" y="29.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">restaurants</text>
+<text x="352.5" y="51.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">UQ application_id</text>
+<rect x="484" y="12" width="213" height="52" rx="7" fill="#F1F5F4"/>
+<text x="590.5" y="29.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">restaurant_locations</text>
+<text x="590.5" y="51.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">FK restaurant_id</text>
+<rect x="729" y="12" width="162" height="52" rx="7" fill="#F1F5F4"/>
+<text x="810.0" y="29.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">location_hours</text>
+<text x="810.0" y="51.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">PK location + day</text>
+<rect x="251" y="91" width="203" height="52" rx="7" fill="#F1F5F4"/>
+<text x="352.5" y="108.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">restaurant_members</text>
+<text x="352.5" y="130.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">UQ restaurant + subject</text>
+<rect x="484" y="91" width="213" height="52" rx="7" fill="#F1F5F4"/>
+<text x="590.5" y="108.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">offers</text>
+<text x="590.5" y="130.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">FK restaurant + location</text>
+<rect x="8" y="181" width="213" height="52" rx="7" fill="#F1F5F4"/>
+<text x="114.5" y="198.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">offer_allergens</text>
+<text x="114.5" y="220.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">FK offer_id</text>
+<rect x="251" y="181" width="203" height="52" rx="7" fill="#F1F5F4"/>
+<text x="352.5" y="198.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">offer_price_history</text>
+<text x="352.5" y="220.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">FK offer_id</text>
+<rect x="484" y="181" width="213" height="52" rx="7" fill="#F1F5F4"/>
+<text x="590.5" y="198.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">reservations</text>
+<text x="590.5" y="220.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">UQ customer + retry key</text>
+<polyline points="221,38 251,38" fill="none" stroke="#667976" stroke-width="2"/>
+<polyline points="454,38 484,38" fill="none" stroke="#667976" stroke-width="2"/>
+<polyline points="697,38 729,38" fill="none" stroke="#667976" stroke-width="2"/>
+<polyline points="352,64 352,91" fill="none" stroke="#667976" stroke-width="2"/>
+<polyline points="591,64 591,91" fill="none" stroke="#667976" stroke-width="2"/>
+<polyline points="591,143 591,181" fill="none" stroke="#667976" stroke-width="2"/>
+<polyline points="516,143 516,163 112,163 112,181" fill="none" stroke="#667976" stroke-width="2"/>
+<polyline points="352,163 352,181" fill="none" stroke="#667976" stroke-width="2"/>
+<text x="236" y="23" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="13" font-weight="bold" fill="#006A60">0..1</text>
+<text x="469" y="23" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="13" font-weight="bold" fill="#006A60">0..n</text>
+<text x="713" y="23" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="13" font-weight="bold" fill="#006A60">0..n</text>
+<text x="376" y="78" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="13" font-weight="bold" fill="#006A60">0..n</text>
+<text x="615" y="78" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="13" font-weight="bold" fill="#006A60">0..n</text>
+<text x="615" y="160" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="13" font-weight="bold" fill="#006A60">0..n</text>
+<text x="138" y="174" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="13" font-weight="bold" fill="#006A60">0..n</text>
+<text x="376" y="174" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="13" font-weight="bold" fill="#006A60">0..n</text>
+<text x="796" y="143" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="14" font-weight="normal" fill="#202124">OIDC subjects are stored</text>
+<text x="796" y="161" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="14" font-weight="normal" fill="#202124">as external identifiers</text>
+<text x="789" y="208" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="14" font-weight="bold" fill="#006A60">0..n = zero or more</text>
+</svg>

@@ -4,7 +4,7 @@ import styles from "./OfferSearch.module.css";
 import { buttonClass, iconButton, textLink } from "@/components/ui/actions";
 import Image from "next/image";
 import { Command } from "cmdk";
-import * as Popover from "@radix-ui/react-popover";
+import * as Popover from "./ui/Popover";
 import { ArrowUpLeft, History, Search, Store, X } from "lucide-react";
 import {
   forwardRef,
@@ -202,181 +202,179 @@ export default function OfferSearch({
             </button>
           </form>
         </Popover.Anchor>
-        <Popover.Portal>
-          <Popover.Content
-            className={`offer-search-popover ${styles.offerSearchPopover}`}
-            side="bottom"
-            align="start"
-            sideOffset={8}
-            collisionPadding={16}
-            onOpenAutoFocus={(event) => event.preventDefault()}
-            onCloseAutoFocus={(event) => event.preventDefault()}
-            onInteractOutside={(event) => {
-              if (
-                event.target instanceof Node &&
-                anchor.current?.contains(event.target)
-              )
-                event.preventDefault();
-            }}
-            aria-label="Подсказки поиска"
+        <Popover.Content
+          className={`offer-search-popover ${styles.offerSearchPopover}`}
+          side="bottom"
+          align="start"
+          sideOffset={8}
+          collisionPadding={16}
+          onOpenAutoFocus={(event) => event.preventDefault()}
+          onCloseAutoFocus={(event) => event.preventDefault()}
+          onInteractOutside={(event) => {
+            if (
+              event.target instanceof Node &&
+              anchor.current?.contains(event.target)
+            )
+              event.preventDefault();
+          }}
+          aria-label="Подсказки поиска"
+        >
+          <Command.List
+            className={`command-results ${styles.commandResults}`}
+            label="Подсказки поиска"
           >
-            <Command.List
-              className={`command-results ${styles.commandResults}`}
-              label="Подсказки поиска"
+            <Command.Item
+              value="search-query"
+              onSelect={() => select(value.trim())}
+              className={`command-search-all text-label ${styles.commandSearchAll}`}
             >
-              <Command.Item
-                value="search-query"
-                onSelect={() => select(value.trim())}
-                className={`command-search-all text-label ${styles.commandSearchAll}`}
-              >
-                <Search
-                  size={18}
-                  aria-hidden="true"
-                />
-                <span>
-                  {normalized
-                    ? `Искать «${value.trim()}»`
-                    : hasFilters
-                      ? "Показать предложения с этими фильтрами"
-                      : "Показать все предложения"}
-                </span>
-                <ArrowUpLeft
-                  size={16}
-                  aria-hidden="true"
-                />
-              </Command.Item>
-              {!normalized && history.length > 0 && (
-                <Command.Group heading="Недавние запросы">
-                  {history.map((query) => (
-                    <Command.Item
-                      key={query}
-                      value={`history-${query}`}
-                      onSelect={() => select(query)}
-                      className={`command-recent ${styles.commandRecent}`}
-                    >
-                      <History
-                        size={18}
-                        aria-hidden="true"
-                      />
-                      <span>{query}</span>
-                      <ArrowUpLeft
-                        size={16}
-                        aria-hidden="true"
-                      />
-                    </Command.Item>
-                  ))}
-                </Command.Group>
-              )}
-              {response?.status && (
-                <p
-                  role="status"
-                  className="p-3 text-label text-muted-readable"
-                >
-                  {response.status}
-                </p>
-              )}
-              {response && !response.status && !suggestions.length && (
-                <p
-                  role="status"
-                  className="command-no-matches px-3 py-4 text-label text-muted-readable"
-                >
-                  {hasFilters
-                    ? "С этими фильтрами подсказок нет. Попробуйте другое название или измените фильтры."
-                    : "Подсказок нет. Попробуйте название блюда, заведения или района."}
-                </p>
-              )}
-              {suggestions.length > 0 && (
-                <Command.Group
-                  heading={
-                    hasFilters
-                      ? "Подходят под ваши фильтры"
-                      : normalized
-                        ? "Блюда"
-                        : "Можно попробовать"
-                  }
-                >
-                  {suggestions.map((offer) => (
-                    <Command.Item
-                      key={offer.id}
-                      value={`offer-${offer.id}`}
-                      onSelect={() => select(offer.title)}
-                      className={`command-offer ${styles.commandOffer}`}
-                    >
-                      <Image
-                        {...offerImageProps(offer.image)}
-                        alt=""
-                        width={48}
-                        height={48}
-                      />
-                      <span>
-                        <strong>{offer.title}</strong>
-                        <small>{offer.venue}</small>
-                      </span>
-                      <b>{formatPrice(offer.price)}</b>
-                    </Command.Item>
-                  ))}
-                </Command.Group>
-              )}
-              {venues.length > 0 && (
-                <Command.Group heading="Заведения">
-                  {venues.map((venue) => (
-                    <Command.Item
-                      key={venue}
-                      value={`venue-${venue}`}
-                      onSelect={() => select(venue)}
-                      className={`command-venue text-label ${styles.commandVenue}`}
-                    >
-                      <Store
-                        size={18}
-                        aria-hidden="true"
-                      />
-                      <span>{venue}</span>
-                      <ArrowUpLeft
-                        size={16}
-                        aria-hidden="true"
-                      />
-                    </Command.Item>
-                  ))}
-                </Command.Group>
-              )}
-            </Command.List>
+              <Search
+                size={18}
+                aria-hidden="true"
+              />
+              <span>
+                {normalized
+                  ? `Искать «${value.trim()}»`
+                  : hasFilters
+                    ? "Показать предложения с этими фильтрами"
+                    : "Показать все предложения"}
+              </span>
+              <ArrowUpLeft
+                size={16}
+                aria-hidden="true"
+              />
+            </Command.Item>
             {!normalized && history.length > 0 && (
-              <div
-                className={[
-                  "search-history-actions flex shrink-0 flex-wrap items-center",
-                  "justify-between gap-2 border-t border-border",
-                  "px-4 py-1 text-caption text-muted-readable",
-                  styles.searchHistoryActions,
-                ].join(" ")}
-              >
-                <span>Только в этом браузере</span>
-                <button
-                  type="button"
-                  className={textLink}
-                  onKeyDown={(event) => event.stopPropagation()}
-                  onClick={() => {
-                    input.current?.focus();
-                    clear();
-                    setOpen(true);
-                  }}
-                >
-                  Очистить историю
-                </button>
-              </div>
+              <Command.Group heading="Недавние запросы">
+                {history.map((query) => (
+                  <Command.Item
+                    key={query}
+                    value={`history-${query}`}
+                    onSelect={() => select(query)}
+                    className={`command-recent ${styles.commandRecent}`}
+                  >
+                    <History
+                      size={18}
+                      aria-hidden="true"
+                    />
+                    <span>{query}</span>
+                    <ArrowUpLeft
+                      size={16}
+                      aria-hidden="true"
+                    />
+                  </Command.Item>
+                ))}
+              </Command.Group>
             )}
+            {response?.status && (
+              <p
+                role="status"
+                className="p-3 text-label text-muted-readable"
+              >
+                {response.status}
+              </p>
+            )}
+            {response && !response.status && !suggestions.length && (
+              <p
+                role="status"
+                className="command-no-matches px-3 py-4 text-label text-muted-readable"
+              >
+                {hasFilters
+                  ? "С этими фильтрами подсказок нет. Попробуйте другое название или измените фильтры."
+                  : "Подсказок нет. Попробуйте название блюда, заведения или района."}
+              </p>
+            )}
+            {suggestions.length > 0 && (
+              <Command.Group
+                heading={
+                  hasFilters
+                    ? "Подходят под ваши фильтры"
+                    : normalized
+                      ? "Блюда"
+                      : "Можно попробовать"
+                }
+              >
+                {suggestions.map((offer) => (
+                  <Command.Item
+                    key={offer.id}
+                    value={`offer-${offer.id}`}
+                    onSelect={() => select(offer.title)}
+                    className={`command-offer ${styles.commandOffer}`}
+                  >
+                    <Image
+                      {...offerImageProps(offer.image)}
+                      alt=""
+                      width={48}
+                      height={48}
+                    />
+                    <span>
+                      <strong>{offer.title}</strong>
+                      <small>{offer.venue}</small>
+                    </span>
+                    <b>{formatPrice(offer.price)}</b>
+                  </Command.Item>
+                ))}
+              </Command.Group>
+            )}
+            {venues.length > 0 && (
+              <Command.Group heading="Заведения">
+                {venues.map((venue) => (
+                  <Command.Item
+                    key={venue}
+                    value={`venue-${venue}`}
+                    onSelect={() => select(venue)}
+                    className={`command-venue text-label ${styles.commandVenue}`}
+                  >
+                    <Store
+                      size={18}
+                      aria-hidden="true"
+                    />
+                    <span>{venue}</span>
+                    <ArrowUpLeft
+                      size={16}
+                      aria-hidden="true"
+                    />
+                  </Command.Item>
+                ))}
+              </Command.Group>
+            )}
+          </Command.List>
+          {!normalized && history.length > 0 && (
             <div
               className={[
-                "command-footer flex shrink-0 justify-between gap-4",
-                "border-t border-border",
-                "px-5 py-3 text-caption text-muted-readable",
-                "phone:hidden",
+                "search-history-actions flex shrink-0 flex-wrap items-center",
+                "justify-between gap-2 border-t border-border",
+                "px-4 py-1 text-caption text-muted-readable",
+                styles.searchHistoryActions,
               ].join(" ")}
             >
-              <span>Поиск по блюду, заведению или адресу</span>
-              <span>↑ ↓ · Enter · Esc</span>
+              <span>Недавние запросы</span>
+              <button
+                type="button"
+                className={textLink}
+                onKeyDown={(event) => event.stopPropagation()}
+                onClick={() => {
+                  input.current?.focus();
+                  clear();
+                  setOpen(true);
+                }}
+              >
+                Очистить историю
+              </button>
             </div>
-          </Popover.Content>
-        </Popover.Portal>
+          )}
+          <div
+            className={[
+              "command-footer flex shrink-0 justify-between gap-4",
+              "border-t border-border",
+              "px-5 py-3 text-caption text-muted-readable",
+              "phone:hidden",
+            ].join(" ")}
+          >
+            <span>Поиск по блюду, заведению или адресу</span>
+            <span>↑ ↓ · Enter · Esc</span>
+          </div>
+        </Popover.Content>
       </Popover.Root>
     </Command>
   );

@@ -16,10 +16,10 @@
 
 .selectPopover {
   z-index: 70;
-  min-width: max(var(--radix-select-trigger-width), 240px);
+  width: min(max(var(--radix-select-trigger-width), 12rem), calc(100vw - 24px));
   max-width: calc(100vw - 24px);
-  max-height: min(400px, var(--radix-select-content-available-height));
-  background: var(--color-white);
+  max-height: min(24rem, var(--radix-select-content-available-height));
+  background: var(--color-surface);
   color: var(--color-text);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-dialog);
@@ -38,12 +38,6 @@
     opacity: 1;
     transform: translateY(0) scale(1);
   }
-}
-
-.selectOption {
-  transition:
-    background-color var(--motion-fast) var(--ease-out),
-    color var(--motion-fast) var(--ease-out);
 }
 
 .selectPopover[data-state="closed"] {
@@ -68,4 +62,28 @@
 
 .selectTrigger:focus:not(:focus-visible) {
   outline: 0;
+}
+
+.popup {
+  position: relative;
+  z-index: 70;
+  max-width: calc(100vw - 24px);
+  max-height: var(--radix-popover-content-available-height);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-dialog);
+  transform-origin: var(--radix-popover-content-transform-origin);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .popup[data-state="open"] {
+    animation: select-open var(--motion-panel) var(--ease-out);
+  }
+
+  .popup[data-state="closed"] {
+    animation: var(--panel-exit) var(--motion-fast) var(--ease-out) both;
+    pointer-events: none;
+  }
 }

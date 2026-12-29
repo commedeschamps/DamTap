@@ -1,8 +1,9 @@
 "use client";
 
+import { RadioGroup } from "@/components/ui/Choice";
 import * as Dialog from "@radix-ui/react-dialog";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { X } from "lucide-react";
 import Logo from "@/components/Logo";
 import OfferImage from "@/components/OfferImage";
@@ -84,6 +85,7 @@ function BookingDialog({
   now: number;
 }) {
   const { expire } = useSession();
+  const quantityField = useId();
   const [open, setOpen] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [remaining, setRemaining] = useState(offer.quantityLeft);
@@ -233,29 +235,25 @@ function BookingDialog({
     <>
       {!unavailable && remaining > 0 && (
         <>
-          <label className="flex items-center justify-between gap-2 text-label font-semibold">
+          <div className="flex items-center justify-between gap-2 text-label font-semibold">
             Количество порций
-            <select
-              className="min-h-control rounded-small border border-control-border bg-white px-3"
-              value={requested}
-              onChange={(event) => {
+            <RadioGroup
+              label="Количество порций"
+              name={quantityField}
+              value={String(requested)}
+              onValueChange={(value) => {
                 selected.current = true;
-                setQuantity(Number(event.target.value));
+                setQuantity(Number(value));
               }}
-            >
-              {Array.from(
+              options={Array.from(
                 { length: Math.min(maxPortions, remaining) },
-                (_, i) => (
-                  <option
-                    key={i}
-                    value={i + 1}
-                  >
-                    {i + 1}
-                  </option>
-                ),
+                (_, i) => ({
+                  value: String(i + 1),
+                  label: String(i + 1),
+                }),
               )}
-            </select>
-          </label>
+            />
+          </div>
           <p
             className="flex justify-between text-label"
             aria-live="polite"

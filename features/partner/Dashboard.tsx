@@ -1,3 +1,4 @@
+import Select from "@/components/ui/Select";
 import Form from "next/form";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -11,7 +12,6 @@ import {
   Settings,
   ChevronLeft,
   ChevronRight,
-  ChevronDown,
   CircleAlert,
   Store,
   ShieldCheck,
@@ -64,24 +64,6 @@ export function Hidden({
   );
 }
 
-export function Select({ children, ...props }: React.ComponentProps<"select">) {
-  return (
-    <span className="relative block min-w-0">
-      <select
-        {...props}
-        className={fieldClass + " appearance-none pr-9"}
-      >
-        {children}
-      </select>
-      <ChevronDown
-        aria-hidden
-        size={15}
-        className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-text-muted"
-      />
-    </span>
-  );
-}
-
 function scopes({
   scope,
   restaurants,
@@ -102,7 +84,7 @@ function scopes({
           scope={scope}
           omit={["restaurant", "location", "status"]}
         />
-        <label className={label + " min-w-0 flex-1 sm:w-52"}>
+        <div className={label + " min-w-0 flex-1 sm:w-52"}>
           <span className="flex items-center gap-1.5">
             <Store
               size={14}
@@ -112,19 +94,16 @@ function scopes({
           </span>
           <Select
             name="restaurant"
-            aria-label="Заведение"
+            key={scope.restaurant}
             defaultValue={scope.restaurant}
-          >
-            {restaurants.map((item) => (
-              <option
-                key={item.id}
-                value={item.id}
-              >
-                {item.name}
-              </option>
-            ))}
-          </Select>
-        </label>
+            label="Заведение"
+            className="w-full"
+            options={restaurants.map(({ id, name }) => ({
+              value: id,
+              label: name,
+            }))}
+          />
+        </div>
         <button
           className={compactButton}
           type="submit"
@@ -142,7 +121,7 @@ function scopes({
             scope={scope}
             omit={["location"]}
           />
-          <label className={label + " min-w-0 flex-1 sm:w-48"}>
+          <div className={label + " min-w-0 flex-1 sm:w-48"}>
             <span className="flex items-center gap-1.5">
               <MapPin
                 size={14}
@@ -152,20 +131,19 @@ function scopes({
             </span>
             <Select
               name="location"
-              aria-label="Точка"
-              defaultValue={scope.location}
-            >
-              <option value="">Все точки</option>
-              {locations.map((item) => (
-                <option
-                  key={item.id}
-                  value={item.id}
-                >
-                  {item.name}
-                </option>
-              ))}
-            </Select>
-          </label>
+              key={scope.location}
+              defaultValue={scope.location ?? ""}
+              label="Точка"
+              className="w-full"
+              options={[
+                { value: "", label: "Все точки" },
+                ...locations.map(({ id, name }) => ({
+                  value: id,
+                  label: name,
+                })),
+              ]}
+            />
+          </div>
           <button
             className={compactButton}
             type="submit"

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="128" viewBox="0 0 900 128">
+<rect width="900" height="128" fill="#FFFFFF"/>
+<polyline points="72,62 864,62" fill="none" stroke="#667976" stroke-width="2"/>
+<polygon points="864.0,62.0 855.0,57.6 855.0,66.4" fill="#667976"/>
+<text x="78" y="34" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">W5</text>
+<circle cx="78" cy="62" r="4.5" fill="#006A60"/>
+<text x="78" y="87" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="bold" fill="#202124">B1</text>
+<text x="78" y="109" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">MTR prototype</text>
+<text x="225" y="34" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">W6</text>
+<circle cx="225" cy="62" r="4.5" fill="#006A60"/>
+<text x="225" y="87" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="bold" fill="#202124">B2</text>
+<text x="225" y="109" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">PA3 integration</text>
+<text x="372" y="34" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">W7</text>
+<circle cx="372" cy="62" r="4.5" fill="#006A60"/>
+<text x="372" y="87" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="bold" fill="#202124">B3</text>
+<text x="372" y="109" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">Test report</text>
+<text x="519" y="34" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">W8</text>
+<circle cx="519" cy="62" r="4.5" fill="#006A60"/>
+<text x="519" y="87" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="bold" fill="#202124">B4</text>
+<text x="519" y="109" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">PA4 evaluation</text>
+<text x="666" y="34" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">W9</text>
+<circle cx="666" cy="62" r="4.5" fill="#006A60"/>
+<text x="666" y="87" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="bold" fill="#202124">B5</text>
+<text x="666" y="109" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">Draft package</text>
+<text x="813" y="34" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">W10</text>
+<circle cx="813" cy="62" r="4.5" fill="#006A60"/>
+<text x="813" y="87" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="bold" fill="#202124">B6</text>
+<text x="813" y="109" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">ETR review</text>
+</svg>

@@ -5,7 +5,7 @@ import { buttonClass, textLink, iconButton } from "@/components/ui/actions";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import * as Popover from "@radix-ui/react-popover";
+import * as Popover from "./ui/DropdownMenu";
 
 import { useSession } from "@/features/auth/Session";
 import {
@@ -92,44 +92,42 @@ export default function Header({
                 <Menu aria-hidden="true" />
               )}
             </Popover.Trigger>
-            <Popover.Portal>
-              <Popover.Content
-                className={`tablet-menu-panel z-45 w-65 rounded-card bg-white p-2 shadow-dialog ${styles.tabletMenuPanel}`}
-                sideOffset={12}
-                align="end"
-                collisionPadding={16}
-              >
-                <nav aria-label="Навигация на планшете">
-                  <Link
-                    href="/offers"
-                    aria-current={
-                      isCatalogue && !favoritesOnly ? "page" : undefined
-                    }
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    Предложения
-                  </Link>
-                  <Link
-                    href="/#how-it-works"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    Как это работает
-                  </Link>
-                  <Link
-                    href="/#business"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    Для заведений
-                  </Link>
-                  <Link
-                    href="/#about"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    О DamTap
-                  </Link>
-                </nav>
-              </Popover.Content>
-            </Popover.Portal>
+            <Popover.Content
+              className={`tablet-menu-panel z-45 w-65 p-2 ${styles.tabletMenuPanel}`}
+              sideOffset={12}
+              align="end"
+              collisionPadding={16}
+            >
+              <nav aria-label="Навигация на планшете">
+                <Link
+                  href="/offers"
+                  aria-current={
+                    isCatalogue && !favoritesOnly ? "page" : undefined
+                  }
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Предложения
+                </Link>
+                <Link
+                  href="/#how-it-works"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Как это работает
+                </Link>
+                <Link
+                  href="/#business"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Для заведений
+                </Link>
+                <Link
+                  href="/#about"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  О DamTap
+                </Link>
+              </nav>
+            </Popover.Content>
           </Popover.Root>
           <span
             className={[
@@ -219,79 +217,75 @@ export default function Header({
               >
                 <ChevronDown size={18} />
               </Popover.Trigger>
-              <Popover.Portal>
-                <Popover.Content
-                  align="end"
-                  sideOffset={12}
-                  collisionPadding={16}
-                  aria-label="Аккаунт"
-                  className="z-45 grid w-72 gap-2 rounded-card border border-border bg-white p-4 text-label shadow-dialog"
-                >
-                  {user ? (
-                    <>
-                      <strong className="wrap-anywhere">
-                        {user.firstName}
-                      </strong>
-                      <Popover.Close asChild>
-                        <Link
-                          className={textLink}
-                          href="/account"
-                        >
-                          Мой профиль
-                        </Link>
-                      </Popover.Close>
-                      <Popover.Close asChild>
-                        <Link
-                          className={textLink}
-                          href="/account/reservations"
-                        >
-                          Мои бронирования
-                        </Link>
-                      </Popover.Close>
-                      <Popover.Close asChild>
-                        <Link
-                          className={textLink}
-                          href="/offers?favorites=true"
-                        >
-                          Избранное
-                        </Link>
-                      </Popover.Close>
-                      <Popover.Close asChild>
-                        <Link
-                          className={textLink}
-                          href="/account#settings"
-                        >
-                          Настройки и выход
-                        </Link>
-                      </Popover.Close>
-                    </>
-                  ) : (
-                    <>
-                      <strong>Аккаунт покупателя</strong>
-                      <p className="text-muted-readable">
-                        В аккаунте можно будет следить за бронированиями.
-                        Избранное доступно без входа.
-                      </p>
-                      <Popover.Close asChild>
-                        <Link
-                          className={buttonClass()}
-                          href="/auth/login"
-                        >
-                          Войти
-                        </Link>
-                      </Popover.Close>
-                      <Popover.Close asChild>
-                        <Link
-                          className={buttonClass("outline")}
-                          href="/auth/register"
-                        >
-                          Создать аккаунт
-                        </Link>
-                      </Popover.Close>
-                    </>
-                  )}
-                </Popover.Content>
-              </Popover.Portal>
+              <Popover.Content
+                align="end"
+                sideOffset={12}
+                collisionPadding={16}
+                aria-label="Аккаунт"
+                className="z-45 grid w-72 gap-2 p-4 text-label"
+              >
+                {user ? (
+                  <>
+                    <strong className="wrap-anywhere">{user.firstName}</strong>
+                    <Popover.Close asChild>
+                      <Link
+                        className={textLink}
+                        href="/account"
+                      >
+                        Мой профиль
+                      </Link>
+                    </Popover.Close>
+                    <Popover.Close asChild>
+                      <Link
+                        className={textLink}
+                        href="/account/reservations"
+                      >
+                        Мои бронирования
+                      </Link>
+                    </Popover.Close>
+                    <Popover.Close asChild>
+                      <Link
+                        className={textLink}
+                        href="/account/favorites"
+                      >
+                        Избранное
+                      </Link>
+                    </Popover.Close>
+                    <Popover.Close asChild>
+                      <Link
+                        className={textLink}
+                        href="/account/settings"
+                      >
+                        Настройки
+                      </Link>
+                    </Popover.Close>
+                  </>
+                ) : (
+                  <>
+                    <strong>Аккаунт покупателя</strong>
+                    <p className="text-muted-readable">
+                      В аккаунте можно будет следить за бронированиями.
+                      Избранное доступно без входа.
+                    </p>
+                    <Popover.Close asChild>
+                      <Link
+                        className={buttonClass()}
+                        href="/auth/login"
+                      >
+                        Войти
+                      </Link>
+                    </Popover.Close>
+                    <Popover.Close asChild>
+                      <Link
+                        className={buttonClass("outline")}
+                        href="/auth/register"
+                      >
+                        Создать аккаунт
+                      </Link>
+                    </Popover.Close>
+                  </>
+                )}
+              </Popover.Content>
             </Popover.Root>
           </div>
         </div>

@@ -1,5 +1,6 @@
-import Account from "@/features/auth/Account";
+import Overview from "@/features/account/Overview";
+import { partnerAccess } from "@/features/account/server";
 
-export default function Page() {
-  return <Account />;
+export default async function Page() {
+  return <Overview partner={await partnerAccess()} />;
 }

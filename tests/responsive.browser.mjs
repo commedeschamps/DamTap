@@ -1,3 +1,4 @@
+import { chooseOption } from "./select-option.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -395,9 +396,11 @@ test(
             name: "Фильтры",
             exact: true,
           });
-          await drawer
-            .getByRole("combobox", { name: "Район", exact: true })
-            .selectOption("Есильский район");
+          await chooseOption(
+            page,
+            drawer.getByRole("combobox", { name: "Район", exact: true }),
+            "Есильский район",
+          );
           await page
             .getByRole("button", { name: "Применить фильтры", exact: true })
             .click();
@@ -631,7 +634,9 @@ test(
             name: "Район",
             exact: true,
           });
-          const arrow = await panel.locator(".native-select svg").boundingBox();
+          const arrow = await district
+            .locator(".select-chevron svg")
+            .boundingBox();
           const field = await district.boundingBox();
           assert.equal(field.height, 44);
           assert.ok(
@@ -641,17 +646,24 @@ test(
           assert.ok(field.x + field.width - arrow.x - arrow.width >= 12);
           await district.click();
           assert.equal(
-            await district.evaluate((el) => getComputedStyle(el).outlineWidth),
-            "0px",
+            await page
+              .locator('.catalogue-sidebar button[aria-label="Район"]')
+              .evaluate((el) => getComputedStyle(el).outlineStyle),
+            "none",
           );
           await page.keyboard.press("Escape");
+          await page.getByRole("listbox").waitFor({ state: "hidden" });
+          await page.waitForFunction(
+            () =>
+              document.activeElement?.getAttribute("aria-label") === "Район",
+          );
           await page.keyboard.press("Tab");
           await page.keyboard.press("Shift+Tab");
           assert.equal(
             await district.evaluate((el) => getComputedStyle(el).outlineWidth),
             "2px",
           );
-          await district.selectOption("Есильский район");
+          await chooseOption(page, district, "Есильский район");
           await panel
             .getByRole("checkbox", { name: "Можно забрать сейчас" })
             .check();
@@ -666,7 +678,7 @@ test(
           assert.equal(
             await panel
               .getByRole("combobox", { name: "Район", exact: true })
-              .inputValue(),
+              .innerText(),
             "Есильский район",
           );
           await page.goBack();
@@ -773,9 +785,11 @@ test(
               ),
             );
             await trigger.click();
-            await drawer
-              .getByRole("combobox", { name: "Район", exact: true })
-              .selectOption("Есильский район");
+            await chooseOption(
+              page,
+              drawer.getByRole("combobox", { name: "Район", exact: true }),
+              "Есильский район",
+            );
             assert.equal(
               new URL(page.url()).searchParams.has("district"),
               false,

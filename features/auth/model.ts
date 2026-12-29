@@ -35,6 +35,8 @@ export type EntryMode = "login" | "register";
 export function returnPath(value: unknown): string {
   if (
     value === "/account/reservations" ||
+    value === "/account/settings" ||
+    value === "/account/favorites" ||
     value === "/partner" ||
     value === "/admin" ||
     value === "/#business" ||

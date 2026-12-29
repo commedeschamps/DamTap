@@ -6,6 +6,7 @@ import {
   useState,
   useRef,
   useCallback,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { endSession, session, type Customer } from "./api";
@@ -21,10 +22,29 @@ type State = {
   logout: () => Promise<void>;
 };
 const Context = createContext<State | null>(null);
+const subscribeHydration = () => () => {};
+const clientHydration = () => true;
+const serverHydration = () => false;
+
 export function useSession() {
   const state = useContext(Context);
+  // A fast session response can precede hydration of a Suspense boundary.
+  // Its first render must still match the anonymous server snapshot.
+  const hydrated = useSyncExternalStore(
+    subscribeHydration,
+    clientHydration,
+    serverHydration,
+  );
   if (!state) throw new Error("SessionProvider missing");
-  return state;
+  return hydrated
+    ? state
+    : {
+        ...state,
+        user: null,
+        loading: state.enabled,
+        unavailable: false,
+        expired: false,
+      };
 }
 
 export function SessionProvider({

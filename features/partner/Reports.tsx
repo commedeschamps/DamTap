@@ -1,18 +1,10 @@
+import { DatePicker } from "@/components/ui/DateTimePicker";
 import Form from "next/form";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ArrowRight, CalendarDays } from "lucide-react";
 import { buttonClass, textLink } from "@/components/ui/actions";
-import {
-  Empty,
-  fieldClass,
-  Hidden,
-  label,
-  Pager,
-  panel,
-  Panel,
-  Table,
-} from "./Dashboard";
+import { Empty, Hidden, label, Pager, panel, Panel, Table } from "./Dashboard";
 import type { Day, Location, Metrics, Page, Reservation } from "./contract";
 import {
   formatNumber,
@@ -49,7 +41,7 @@ export function Range({
         scope={scope}
         omit={["from", "through"]}
       />
-      <label className={label + " min-w-0"}>
+      <div className={label + " min-w-0"}>
         <span className="flex items-center gap-1.5">
           <CalendarDays
             size={15}
@@ -57,24 +49,24 @@ export function Range({
           />{" "}
           С даты
         </span>
-        <input
-          type="date"
-          className={fieldClass}
+        <DatePicker
+          label="С даты"
           name="from"
+          key={from}
           defaultValue={from}
           required
         />
-      </label>
-      <label className={label + " min-w-0"}>
+      </div>
+      <div className={label + " min-w-0"}>
         По дату включительно
-        <input
-          type="date"
-          className={fieldClass}
+        <DatePicker
+          label="По дату включительно"
           name="through"
+          key={through}
           defaultValue={through}
           required
         />
-      </label>
+      </div>
       <button
         className={buttonClass("outline", "justify-self-start px-4")}
         type="submit"

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="220" viewBox="0 0 900 220">
+<rect width="900" height="220" fill="#FFFFFF"/>
+<text x="467" y="15" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="21" font-weight="bold" fill="#006A60">Spring Boot · modular monolith</text>
+<polyline points="247,210 247,31 706,31 706,210 247,210" fill="none" stroke="#667976" stroke-width="2"/>
+<text x="88" y="97" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="23" font-weight="bold" fill="#202124">Next.js</text>
+<text x="88" y="125" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">UI and gateway</text>
+<polyline points="155,103 244,103" fill="none" stroke="#667976" stroke-width="2"/>
+<polygon points="244.0,103.0 235.0,98.6 235.0,107.4" fill="#667976"/>
+<rect x="244" y="78" width="155" height="50" rx="7" fill="#F1F5F4"/>
+<text x="321.5" y="94.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">REST boundary</text>
+<text x="321.5" y="116.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">JWT + roles</text>
+<polyline points="399,103 421,103" fill="none" stroke="#667976" stroke-width="2"/>
+<polygon points="421.0,103.0 412.0,98.6 412.0,107.4" fill="#667976"/>
+<polyline points="421,55 421,183" fill="none" stroke="#667976" stroke-width="2"/>
+<rect x="463" y="37" width="225" height="39" rx="7" fill="#F1F5F4"/>
+<text x="575.5" y="47.5" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">Catalogue / pricing</text>
+<text x="575.5" y="69.5" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">Eligibility and quote</text>
+<polyline points="421,56 463,56" fill="none" stroke="#667976" stroke-width="2"/>
+<polygon points="463.0,56.0 454.0,51.6 454.0,60.4" fill="#667976"/>
+<polyline points="688,56 738,56 738,102" fill="none" stroke="#667976" stroke-width="2"/>
+<rect x="463" y="82" width="225" height="39" rx="7" fill="#F1F5F4"/>
+<text x="575.5" y="92.5" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">Reservations</text>
+<text x="575.5" y="114.5" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">Stock, receipt, pickup</text>
+<polyline points="421,101 463,101" fill="none" stroke="#667976" stroke-width="2"/>
+<polygon points="463.0,101.0 454.0,96.6 454.0,105.4" fill="#667976"/>
+<polyline points="688,101 738,101 738,102" fill="none" stroke="#667976" stroke-width="2"/>
+<rect x="463" y="127" width="225" height="39" rx="7" fill="#F1F5F4"/>
+<text x="575.5" y="137.5" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">Restaurant / partner</text>
+<text x="575.5" y="159.5" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">Membership and onboarding</text>
+<polyline points="421,146 463,146" fill="none" stroke="#667976" stroke-width="2"/>
+<polygon points="463.0,146.0 454.0,141.6 454.0,150.4" fill="#667976"/>
+<polyline points="688,146 738,146 738,102" fill="none" stroke="#667976" stroke-width="2"/>
+<rect x="463" y="172" width="225" height="39" rx="7" fill="#F1F5F4"/>
+<text x="575.5" y="182.5" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">Analytics</text>
+<text x="575.5" y="204.5" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">Scoped outcome queries</text>
+<polyline points="421,191 463,191" fill="none" stroke="#667976" stroke-width="2"/>
+<polygon points="463.0,191.0 454.0,186.6 454.0,195.4" fill="#667976"/>
+<polyline points="688,191 738,191 738,102" fill="none" stroke="#667976" stroke-width="2"/>
+<polyline points="738,102 768,102" fill="none" stroke="#667976" stroke-width="2"/>
+<polygon points="768.0,102.0 759.0,97.6 759.0,106.4" fill="#667976"/>
+<text x="833" y="94" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#202124">PostgreSQL</text>
+<text x="833" y="119" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="14" font-weight="normal" fill="#202124">Shared schema</text>
+</svg>

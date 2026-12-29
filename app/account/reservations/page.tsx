@@ -1,5 +1,4 @@
-import Account from "@/features/auth/Account";
-
+import Reservations from "@/features/account/Reservations";
 export default function Page() {
-  return <Account history />;
+  return <Reservations />;
 }
