@@ -168,7 +168,7 @@ test(
   },
   async (t) => {
     const environment = await marketplace(t);
-    const { db, web, idp, backend } = environment;
+    const { db, web, backend } = environment;
     const browser = await chromium.launch();
     t.after(() => browser.close());
     const merchant = await login(

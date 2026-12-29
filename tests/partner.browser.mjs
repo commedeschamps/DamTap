@@ -17,8 +17,6 @@ import { chromium } from "playwright";
 const root = resolve(import.meta.dirname, "..");
 const artifacts = resolve(root, "output/playwright/partner");
 const host = "127.0.0.1";
-const clientId = "partner-browser";
-const audience = "partner-spring";
 const dayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Almaty" });
 const hours = Array.from({ length: 7 }, (_, i) => ({
   dayOfWeek: i + 1,
