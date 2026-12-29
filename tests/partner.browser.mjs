@@ -733,11 +733,7 @@ test(
       [],
     );
     await page.goto(web + "/account");
-    await page.getByRole("link", { name: "Перейти в кабинет" }).waitFor();
-    await page
-      .getByRole("complementary", { name: "Личный кабинет" })
-      .getByText("Партнёр", { exact: true })
-      .waitFor();
+    await page.getByRole("link", { name: "Кабинет партнёра" }).waitFor();
     await page.screenshot({
       path: resolve(artifacts, "account-partner.png"),
       fullPage: true,
@@ -756,10 +752,12 @@ test(
       .getByRole("heading", { name: "У аккаунта нет прав администратора" })
       .waitFor();
     await outsider.page.goto(web + "/account");
-    await outsider.page.getByRole("heading", { name: "Мой аккаунт" }).waitFor();
+    await outsider.page
+      .getByRole("heading", { name: "Профиль", exact: true })
+      .waitFor();
     assert.equal(
       await outsider.page
-        .getByRole("link", { name: "Перейти в кабинет" })
+        .getByRole("link", { name: "Кабинет партнёра" })
         .count(),
       0,
     );

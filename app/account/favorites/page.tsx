@@ -1,8 +1,14 @@
 import Favorites from "@/features/account/Favorites";
+import { AccountHeading } from "@/features/account/ui";
+
 export default function Page() {
   return (
-    <div className="grid gap-6">
-      <h1 className="text-page font-extrabold tracking-tight">Избранное</h1>
+    <div className="grid gap-6 sm:gap-8">
+      <AccountHeading title="Избранное">
+        <p className="text-label text-muted-readable">
+          Сохраняется в этом браузере.
+        </p>
+      </AccountHeading>
       <Favorites />
     </div>
   );

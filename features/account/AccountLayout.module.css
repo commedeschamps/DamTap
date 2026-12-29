@@ -1,0 +1,169 @@
+.shell {
+  display: grid;
+  align-items: start;
+  gap: var(--space-8);
+  padding-block: var(--space-4) var(--space-16);
+}
+
+.navigation {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sectionLink {
+  border-bottom: 2px solid transparent;
+  color: var(--color-muted-readable);
+  font-size: var(--type-caption);
+}
+
+.sectionLink:hover {
+  color: var(--color-primary-dark);
+}
+
+.sectionLink[aria-current="page"] {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-primary-dark);
+  font-weight: var(--weight-display);
+}
+
+@media (min-width: 768px) {
+  .shell {
+    gap: var(--space-10);
+    padding-top: var(--space-8);
+  }
+
+  .navigation {
+    display: flex;
+    gap: var(--space-5);
+  }
+
+  .sectionLink {
+    padding-inline: 6px;
+    font-size: var(--type-label);
+  }
+}
+
+@media (min-width: 1024px) {
+  .shell {
+    grid-template-columns: 184px minmax(0, 1fr);
+    gap: var(--space-12);
+    padding-block: var(--space-12) var(--space-20);
+  }
+
+  .navigation {
+    position: sticky;
+    top: calc(var(--header-height) + var(--space-6));
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+    padding-right: var(--space-4);
+    border-right: 1px solid var(--color-border);
+    border-bottom: 0;
+  }
+
+  .sectionLink {
+    justify-content: flex-start;
+    gap: var(--space-3);
+    padding-inline: var(--space-3);
+    border-bottom: 0;
+    border-radius: var(--radius-small);
+  }
+
+  .sectionLink:hover,
+  .sectionLink[aria-current="page"] {
+    background: var(--color-cream);
+  }
+}
+
+@media (min-width: 1280px) {
+  .shell {
+    grid-template-columns: 204px minmax(0, 1fr);
+    gap: var(--space-16);
+  }
+}
+
+.shell :global(.reservation-row) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "photo item arrow"
+    "photo pickup arrow"
+    "photo amount arrow";
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding-block: var(--space-4);
+}
+
+.shell :global(.reservation-row[aria-expanded="true"]) {
+  background: var(--color-home);
+}
+
+.shell :global(.reservation-columns) {
+  display: none;
+}
+
+.shell :global(.reservation-photo) {
+  grid-area: photo;
+  align-self: start;
+}
+
+.shell :global(.reservation-item) {
+  grid-area: item;
+}
+
+.shell :global(.reservation-pickup) {
+  grid-area: pickup;
+  color: var(--color-muted-readable);
+}
+
+.shell :global(.reservation-amount) {
+  grid-area: amount;
+}
+
+.shell :global(.reservation-arrow) {
+  grid-area: arrow;
+}
+
+.shell :global(.reservation-row[aria-expanded="true"] .reservation-arrow) {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shell :global(.reservation-arrow) {
+    transition: transform var(--motion-fast) var(--ease-out);
+  }
+}
+
+@media (min-width: 768px) {
+  .shell :global(.reservation-row),
+  .shell :global(.reservation-columns) {
+    grid-template-columns:
+      60px minmax(0, 1fr) minmax(8rem, 0.58fr) minmax(6.5rem, 0.4fr)
+      18px;
+    column-gap: var(--space-5);
+  }
+
+  .shell :global(.reservation-row) {
+    grid-template-areas: "photo item pickup amount arrow";
+    padding-block: var(--space-5);
+  }
+
+  .shell :global(.reservation-columns) {
+    display: grid;
+  }
+
+  .shell :global(.reservation-photo) {
+    align-self: center;
+  }
+
+  .shell :global(.reservation-pickup) {
+    color: var(--color-text);
+  }
+
+  .shell :global(.reservation-amount) {
+    flex-direction: column;
+    align-items: end;
+    gap: var(--space-1);
+  }
+}

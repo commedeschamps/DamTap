@@ -1,117 +1,167 @@
 "use client";
-import Link from "next/link";
+
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
-import { ArrowLeft, ChevronRight, Store } from "lucide-react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+
 import Select from "@/components/ui/Select";
 import { buttonClass, textLink } from "@/components/ui/actions";
 import useReservations from "./useReservations";
 import useOfferPhotos from "./useOfferPhotos";
 import useAccountClock from "./useAccountClock";
-import ReservationCard from "./ReservationCard";
+import ReservationRow, { ReservationColumnLabels } from "./ReservationRow";
 import ReservationDetails from "./ReservationDetails";
-import { isActive } from "./model";
-import { AccountEmptyState, AccountSkeleton } from "./ui";
+import { isActive, reservationsPath, type ReservationTab } from "./model";
+import {
+  AccountEmptyState,
+  AccountHeading,
+  AccountLoadError,
+  AccountSkeleton,
+} from "./ui";
+
+const pageSize = 8;
+const listTabs = ["active", "history"] as const;
 
 export default function Reservations() {
   const { items, loaded, error, reload, version } = useReservations();
-  const photos = useOfferPhotos(items);
   const now = useAccountClock(
     items.flatMap((item) => [item.pickupStartsAt, item.endsAt]),
   );
   const search = useSearchParams();
   const requested = search.get("selected");
+  const currentTab = search.get("tab") === "history" ? "history" : "active";
   const router = useRouter();
-  useEffect(() => {
-    if (requested && loaded)
-      document.getElementById("reservation-details-title")?.focus();
-  }, [requested, loaded]);
-  function clearSelection() {
-    if (requested) router.replace("/account/reservations", { scroll: false });
-  }
-  const [tab, setTab] = useState("active");
   const [venue, setVenue] = useState("");
+  const requestedPage = Number(search.get("page"));
+  const pageIndex = Number.isSafeInteger(requestedPage)
+    ? Math.max(0, requestedPage - 1)
+    : 0;
+  const returnFocus = useRef<string | null>(null);
+  const selected = items.find((item) => item.id === requested);
+  const selectedId = selected?.id;
+  const isReady = loaded && Boolean(now);
   const active = items.filter((item) => isActive(item, now));
-  const filtered = items
-    .filter(
-      (item) =>
-        (tab === "active" ? isActive(item, now) : !isActive(item, now)) &&
-        (!venue || item.venue === venue),
-    )
+  const filtered = (
+    currentTab === "active"
+      ? active
+      : items.filter((item) => !isActive(item, now))
+  )
+    .filter((item) => !venue || item.venue === venue)
     .sort((a, b) =>
-      tab === "active"
+      currentTab === "active"
         ? Date.parse(a.endsAt) - Date.parse(b.endsAt)
         : Date.parse(b.createdAt) - Date.parse(a.createdAt),
     );
-  const selected = items.find((item) => item.id === requested) ?? filtered[0];
   const venues = Array.from(new Set(items.map((item) => item.venue))).sort();
+  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const selectionIndex = filtered.findIndex((item) => item.id === selectedId);
+  const selectedInline = selectionIndex !== -1;
+  const page = selectedInline
+    ? Math.floor(selectionIndex / pageSize)
+    : Math.min(pageIndex, pages - 1);
+  const visible = filtered.slice(page * pageSize, (page + 1) * pageSize);
+  const photos = useOfferPhotos(visible);
+  const listHref = reservationsPath(currentTab, undefined, page);
+
+  useEffect(() => {
+    if (!isReady) return;
+    if (selectedId) {
+      returnFocus.current = selectedId;
+      document.getElementById("reservation-details-title")?.focus();
+    } else if (returnFocus.current) {
+      const target =
+        document.getElementById("reservation-" + returnFocus.current) ??
+        document.getElementById(currentTab + "-tab");
+      target?.focus();
+      returnFocus.current = null;
+    }
+  }, [selectedId, selectedInline, currentTab, isReady]);
+
+  function selectTab(tab: ReservationTab) {
+    returnFocus.current = null;
+    router.replace(reservationsPath(tab), { scroll: false });
+  }
+
+  function selectVenue(value: string) {
+    returnFocus.current = null;
+    setVenue(value);
+    if (requested || pageIndex)
+      router.replace(reservationsPath(currentTab), { scroll: false });
+  }
+
+  function selectPage(next: number) {
+    returnFocus.current = null;
+    router.replace(reservationsPath(currentTab, undefined, next), {
+      scroll: false,
+    });
+  }
+
+  function handleTabKey(event: KeyboardEvent<HTMLButtonElement>) {
+    const { key } = event;
+    if (
+      key !== "Home" &&
+      key !== "End" &&
+      key !== "ArrowLeft" &&
+      key !== "ArrowRight"
+    )
+      return;
+
+    event.preventDefault();
+    const next =
+      key === "Home"
+        ? "active"
+        : key === "End"
+          ? "history"
+          : currentTab === "active"
+            ? "history"
+            : "active";
+    selectTab(next);
+    document.getElementById(next + "-tab")?.focus();
+  }
+
+  const details = selected && (
+    <ReservationDetails
+      key={selected.id + selected.status + String(error) + version}
+      item={selected}
+      now={now}
+      stale={error}
+      reload={reload}
+      closeHref={listHref}
+      showTitle={!selectedInline}
+    />
+  );
+
   return (
-    <div className="grid gap-6">
-      <h1 className="text-page font-extrabold tracking-tight">
-        Мои бронирования
-      </h1>
-      {!loaded || !now ? (
+    <div className="grid gap-6 sm:gap-8">
+      <AccountHeading title="Бронирования" />
+      {!isReady ? (
         <AccountSkeleton />
       ) : (
-        <>
+        <div className="grid gap-4">
           {error && (
-            <div
-              role="alert"
-              className="flex flex-wrap items-center gap-3 text-label text-error"
-            >
-              Не удалось обновить бронирования.{" "}
-              <button
-                className={buttonClass("outline")}
-                onClick={reload}
-              >
-                Повторить
-              </button>
-            </div>
+            <AccountLoadError retry={reload}>
+              Не удалось обновить бронирования.
+            </AccountLoadError>
           )}
-          <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border">
             <div
               role="tablist"
               aria-label="Статус бронирований"
-              className="flex rounded-button border border-border"
+              className="flex min-w-0 gap-5"
             >
-              {[
-                { value: "active", label: `Активные (${active.length})` },
-                { value: "history", label: "История" },
-              ].map(({ value, label }) => (
+              {listTabs.map((tab) => (
                 <button
-                  key={value}
-                  id={value + "-tab"}
+                  key={tab}
+                  id={tab + "-tab"}
                   role="tab"
-                  aria-selected={tab === value}
+                  aria-selected={currentTab === tab}
                   aria-controls="reservation-list"
-                  tabIndex={tab === value ? 0 : -1}
-                  className="min-h-control rounded-button px-5 text-label font-semibold aria-selected:bg-sage"
-                  onClick={() => {
-                    setTab(value);
-                    clearSelection();
-                  }}
-                  onKeyDown={(event) => {
-                    if (
-                      ["ArrowRight", "ArrowLeft", "Home", "End"].includes(
-                        event.key,
-                      )
-                    ) {
-                      event.preventDefault();
-                      const next =
-                        event.key === "Home"
-                          ? "active"
-                          : event.key === "End"
-                            ? "history"
-                            : tab === "active"
-                              ? "history"
-                              : "active";
-                      setTab(next);
-                      clearSelection();
-                      document.getElementById(next + "-tab")?.focus();
-                    }
-                  }}
+                  tabIndex={currentTab === tab ? 0 : -1}
+                  className="min-h-control border-b-2 border-transparent py-2 text-label font-bold text-muted-readable hover:text-primary aria-selected:border-primary aria-selected:text-primary-dark"
+                  onClick={() => selectTab(tab)}
+                  onKeyDown={handleTabKey}
                 >
-                  {label}
+                  {tab === "active" ? `Активные (${active.length})` : "История"}
                 </button>
               ))}
             </div>
@@ -119,101 +169,114 @@ export default function Reservations() {
               <Select
                 label="Заведение"
                 value={venue}
-                onValueChange={(value) => {
-                  setVenue(value);
-                  clearSelection();
-                }}
+                onValueChange={selectVenue}
                 options={[
                   { value: "", label: "Все заведения" },
                   ...venues.map((value) => ({ value, label: value })),
                 ]}
-                icon={<Store size={18} />}
-                className="max-w-64"
+                className="my-1 max-w-full sm:max-w-58"
               />
             )}
           </div>
-          <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-            <div
-              role="tabpanel"
-              id="reservation-list"
-              aria-labelledby={tab + "-tab"}
-              className={requested ? "max-xl:hidden" : ""}
+          {requested && !selected && !error && (
+            <p
+              role="status"
+              className="text-label text-muted-readable"
             >
-              {filtered.length ? (
-                <ul className="grid gap-4">
-                  {filtered.map((item) => (
+              Бронирование не найдено.
+            </p>
+          )}
+          {!selectedInline && details}
+          <div
+            role="tabpanel"
+            id="reservation-list"
+            aria-labelledby={currentTab + "-tab"}
+          >
+            {visible.length ? (
+              <div>
+                <ReservationColumnLabels />
+                <ul className="divide-y divide-border border-y border-border">
+                  {visible.map((item) => (
                     <li key={item.id}>
-                      <Link
+                      <ReservationRow
+                        item={item}
+                        photo={photos[item.offerId]}
+                        now={now}
                         href={
-                          "/account/reservations?selected=" +
-                          encodeURIComponent(item.id)
+                          item.id === selectedId
+                            ? listHref
+                            : reservationsPath(currentTab, item.id, page)
                         }
-                        scroll={false}
-                        aria-current={
-                          selected?.id === item.id ? "true" : undefined
-                        }
-                        className="block rounded-business border border-border bg-white/50 p-3 hover:border-primary aria-current:border-primary aria-current:ring-1 aria-current:ring-primary"
-                      >
-                        <ReservationCard
-                          item={item}
-                          photo={photos[item.offerId]}
-                          now={now}
-                        />
-                        <span className="mt-2 flex items-center justify-end gap-1 text-label font-semibold text-primary">
-                          Подробнее
-                          <ChevronRight
-                            size={16}
-                            aria-hidden="true"
-                          />
-                        </span>
-                      </Link>
+                        expanded={item.id === selectedId}
+                      />
+                      {item.id === selectedId && details}
                     </li>
                   ))}
                 </ul>
-              ) : (
-                !error && (
-                  <AccountEmptyState
-                    title={
-                      tab === "active"
-                        ? "Нет предстоящих самовывозов"
-                        : "История пока пуста"
-                    }
-                    description={
-                      venue
-                        ? "В выбранном заведении нет таких бронирований."
-                        : "Выберите что-нибудь вкусное — ваша бронь появится здесь."
-                    }
-                  />
-                )
-              )}
-            </div>
-            {selected && (
-              <div
-                className={
-                  "min-w-0 xl:sticky xl:top-24 " +
-                  (requested ? "" : "max-xl:hidden")
-                }
-              >
-                <Link
-                  className={
-                    textLink + " mb-4 inline-flex items-center gap-2 xl:hidden"
-                  }
-                  href="/account/reservations"
-                  scroll={false}
-                >
-                  <ArrowLeft size={18} />К списку бронирований
-                </Link>
-                <ReservationDetails
-                  key={selected.id + selected.status + String(error) + version}
-                  item={selected}
-                  now={now}
-                  stale={error}
-                  reload={reload}
-                />
               </div>
+            ) : (
+              !error && (
+                <AccountEmptyState
+                  title={
+                    currentTab === "active"
+                      ? "Нет предстоящих самовывозов"
+                      : "История пока пуста"
+                  }
+                  description={
+                    venue
+                      ? "В этом заведении нет бронирований с таким статусом."
+                      : "Забронируйте блюдо в каталоге, чтобы забрать его в часы выдачи."
+                  }
+                  action={
+                    venue ? (
+                      <button
+                        className={textLink}
+                        onClick={() => selectVenue("")}
+                      >
+                        Показать все заведения
+                      </button>
+                    ) : undefined
+                  }
+                />
+              )
+            )}
+            {pages > 1 && (
+              <nav
+                aria-label="Страницы бронирований"
+                className="mt-5 flex items-center justify-between gap-2"
+              >
+                <button
+                  className={buttonClass("outline", "px-3")}
+                  disabled={page === 0}
+                  onClick={() => selectPage(page - 1)}
+                >
+                  <ChevronLeft
+                    size={16}
+                    aria-hidden="true"
+                  />{" "}
+                  Назад
+                </button>
+                <span
+                  aria-live="polite"
+                  className="text-label text-muted-readable"
+                >
+                  {page + 1} из {pages}
+                </span>
+                <button
+                  className={buttonClass("outline", "px-3")}
+                  disabled={page + 1 >= pages}
+                  onClick={() => selectPage(page + 1)}
+                >
+                  Дальше{" "}
+                  <ChevronRight
+                    size={16}
+                    aria-hidden="true"
+                  />
+                </button>
+              </nav>
             )}
           </div>
-        </>
+        </div>
       )}
     </div>
   );

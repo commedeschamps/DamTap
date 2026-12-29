@@ -30,3 +30,18 @@ export function pickupWindow(item: Reservation) {
     new Date(item.endsAt),
   );
 }
+
+export type ReservationTab = "active" | "history";
+
+export function reservationsPath(
+  tab: ReservationTab,
+  selected?: string,
+  page = 0,
+) {
+  const params = new URLSearchParams();
+  if (tab === "history") params.set("tab", tab);
+  if (selected) params.set("selected", selected);
+  if (page > 0) params.set("page", String(page + 1));
+  const base = "/account/reservations";
+  return params.size ? base + "?" + params.toString() : base;
+}
