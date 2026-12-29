@@ -59,7 +59,7 @@ export default function useFavorites(
       {
         id: `favorite-${id}`,
         description: persisted
-          ? "Избранное сохранено в этом браузере."
+          ? "Избранное обновлено."
           : "Изменение сохранится только до закрытия страницы.",
         action: {
           label: "Отменить",

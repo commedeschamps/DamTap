@@ -188,7 +188,10 @@ test(
     });
     await trigger.waitFor();
     const dialog = page.getByRole("dialog");
-    await page.getByLabel("Количество порций").selectOption("2");
+    await page
+      .getByRole("group", { name: "Количество порций" })
+      .getByRole("radio", { name: "2", exact: true })
+      .check();
     await trigger.focus();
     await page.keyboard.press("Enter");
     await dialog
@@ -289,11 +292,12 @@ test(
       },
     );
     await dialog.getByRole("link", { name: "Мои бронирования" }).click();
-    await page.getByText("Активно", { exact: true }).waitFor();
-    await page.getByRole("button", { name: "Дальше" }).click();
+    await page.getByRole("tab", { name: "Активные (2)" }).waitFor();
     await page.getByRole("heading", { name: "Старая бронь" }).waitFor();
-    await page.getByRole("button", { name: "Назад" }).click();
-    await page.getByRole("heading", { name: reservation.title }).waitFor();
+    await page
+      .getByRole("link")
+      .filter({ has: page.getByRole("heading", { name: reservation.title }) })
+      .click();
     await page.getByRole("button", { name: "Отменить бронирование" }).click();
     assert.equal(cancels, 0);
     await page.getByRole("button", { name: "Подтвердить отмену" }).click();
@@ -338,7 +342,7 @@ test(
     await page.goto(origin + "/auth/login");
     await submit.click();
     await page.waitForURL("**/account");
-    await page.getByRole("heading", { name: "Айша" }).waitFor();
+    await page.getByRole("heading", { name: "Мой аккаунт" }).waitFor();
     await page.waitForURL("**/auth/login?error=session");
     assert.equal(writes, 4);
     assert.deepEqual(errors, []);

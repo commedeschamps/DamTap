@@ -17,6 +17,7 @@ const output = mkdtempSync(join(tmpdir(), "damtap-api-tests-"));
 symlinkSync(join(root, "node_modules"), join(output, "node_modules"), "dir");
 for (const name of [
   "features/auth/model",
+  "features/account/model",
   "features/auth/api",
   "features/auth/reservation-api",
   "features/auth/reservation-input",
