@@ -26,7 +26,7 @@ import CatalogueFilterPanel from "./CatalogueFilters";
 import useGeolocation from "@/features/catalogue/api/useGeolocation";
 import CatalogueCategories from "./CatalogueCategories";
 import OfferSearch from "./OfferSearch";
-import SelectControl from "./SelectControl";
+import SelectControl from "./ui/Select";
 import AnimatedNumber from "./AnimatedNumber";
 import Hint from "./Hint";
 import CatalogueCard from "./CatalogueCard";
@@ -471,7 +471,7 @@ export default function Catalogue({
           )}
           {filters.favorites && (
             <p className="favorites-note mb-4 max-w-[60ch] text-label text-muted-readable">
-              Сохранено в браузере: {favorites.length}.{" "}
+              Сохранено: {favorites.length}.{" "}
               {favorites.length > 100 &&
                 "Показаны результаты для первых 100 сохранённых записей. Остальные идентификаторы сохранены."}
             </p>

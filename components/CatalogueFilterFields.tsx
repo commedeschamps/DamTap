@@ -1,9 +1,11 @@
 "use client";
+import Select, { type Option } from "./ui/Select";
+import { Checkbox } from "./ui/Choice";
 import { field, inputField } from "./ui/fields";
 import styles from "./CatalogueFilterFields.module.css";
 import * as Slider from "@radix-ui/react-slider";
-import { Check, ChevronDown, LocateFixed } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
+import { Check, LocateFixed } from "lucide-react";
+import { useId, useState } from "react";
 import {
   PRICE_LIMIT,
   type CatalogueFilters,
@@ -183,16 +185,14 @@ export function PriceFilterFields({
 function FilterSelect({
   label,
   value,
-  children,
+  options,
   onChange,
 }: {
   label: string;
-  value: string | number;
-  children: ReactNode;
+  value: string;
+  options: Option<string>[];
   onChange: (value: string) => void;
 }) {
-  // Chromium can match :focus-visible on a native select even after a pointer click.
-  const [pointerFocus, setPointerFocus] = useState(false);
   const id = useId();
   return (
     <div className="filter-select grid min-w-0 gap-1 text-meta text-muted-readable">
@@ -202,26 +202,14 @@ function FilterSelect({
       >
         {label}
       </label>
-      <span
-        className={`native-select grid min-w-0 items-center ${styles.nativeSelect}`}
-      >
-        <select
-          className={inputField}
-          id={id}
-          value={value}
-          data-pointer-focus={pointerFocus || undefined}
-          onPointerDown={() => setPointerFocus(true)}
-          onKeyDown={() => setPointerFocus(false)}
-          onBlur={() => setPointerFocus(false)}
-          onChange={(event) => onChange(event.target.value)}
-        >
-          {children}
-        </select>
-        <ChevronDown
-          aria-hidden="true"
-          size={16}
-        />
-      </span>
+      <Select
+        id={id}
+        label={label}
+        value={value}
+        options={options}
+        onValueChange={onChange}
+        className="w-full"
+      />
     </div>
   );
 }
@@ -240,18 +228,10 @@ export function DistrictFilterFields({
       label="Район"
       value={value}
       onChange={onChange}
-    >
-      {["", ...new Set([...districts, ...(value ? [value] : [])])].map(
-        (district) => (
-          <option
-            key={district}
-            value={district}
-          >
-            {district || "Все районы"}
-          </option>
-        ),
+      options={["", ...new Set([...districts, ...(value ? [value] : [])])].map(
+        (value) => ({ value, label: value || "Все районы" }),
       )}
-    </FilterSelect>
+    />
   );
 }
 
@@ -351,18 +331,14 @@ export function PickupFilterFields({
   return (
     <>
       <label className={filterOption}>
-        <input
-          className="size-4.5 shrink-0 accent-primary"
-          type="checkbox"
+        <Checkbox
           checked={filters.now}
           onChange={(event) => onChange({ now: event.target.checked })}
         />
         <span>Можно забрать сейчас</span>
       </label>
       <label className={filterOption}>
-        <input
-          className="size-4.5 shrink-0 accent-primary"
-          type="checkbox"
+        <Checkbox
           checked={filters.soon}
           onChange={(event) => onChange({ soon: event.target.checked })}
         />
@@ -382,17 +358,12 @@ export function RadiusControl({
   return (
     <FilterSelect
       label="Радиус поиска"
-      value={radius}
+      value={String(radius)}
       onChange={(value) => onChange(Number(value))}
-    >
-      {[1, 3, 5].map((value) => (
-        <option
-          key={value}
-          value={value}
-        >
-          {value} км
-        </option>
-      ))}
-    </FilterSelect>
+      options={[1, 3, 5].map((value) => ({
+        value: String(value),
+        label: value + " км",
+      }))}
+    />
   );
 }

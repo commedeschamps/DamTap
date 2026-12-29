@@ -73,31 +73,9 @@
   background: var(--color-control-border);
 }
 
-.nativeSelect > * {
-  grid-area: 1 / 1;
-}
-
-.nativeSelect svg {
-  justify-self: end;
-  margin-inline-end: var(--field-inset);
-  pointer-events: none;
-}
-
-.nativeSelect select,
 .priceInputs input {
   width: 100%;
   font-variant-numeric: tabular-nums;
-}
-
-.nativeSelect select {
-  appearance: none;
-  padding-inline-end: var(--space-10);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.priceInputs input {
   appearance: textfield;
 }
 
@@ -142,9 +120,4 @@
 
 .nearbyStatus + :global(.filter-select) {
   margin-top: var(--space-3);
-}
-
-.nativeSelect select[data-pointer-focus]:focus,
-.nativeSelect select:focus:not(:focus-visible) {
-  outline: 0;
 }

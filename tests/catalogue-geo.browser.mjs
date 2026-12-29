@@ -1,3 +1,4 @@
+import { chooseOption } from "./select-option.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -120,7 +121,11 @@ test(
         await page.locator(".nearby-coverage").innerText(),
         /без координат не показаны: 1/,
       );
-      await page.getByLabel("Радиус поиска", { exact: true }).selectOption("1");
+      await chooseOption(
+        page,
+        page.getByRole("combobox", { name: "Радиус поиска", exact: true }),
+        "1 км",
+      );
       await page
         .getByRole("button", { name: "Применить", exact: true })
         .click();
@@ -130,7 +135,11 @@ test(
         await page.locator(".catalogue-grid .offer-card").count(),
         1,
       );
-      await page.getByLabel("Радиус поиска", { exact: true }).selectOption("5");
+      await chooseOption(
+        page,
+        page.getByRole("combobox", { name: "Радиус поиска", exact: true }),
+        "5 км",
+      );
       await page
         .getByRole("button", { name: "Применить", exact: true })
         .click();
@@ -220,9 +229,11 @@ test(
       await sheet
         .getByRole("button", { name: "Рядом со мной", exact: true })
         .click();
-      await sheet
-        .getByLabel("Радиус поиска", { exact: true })
-        .selectOption("1");
+      await chooseOption(
+        page,
+        sheet.getByRole("combobox", { name: "Радиус поиска", exact: true }),
+        "1 км",
+      );
       assert.equal(
         new URL(page.url()).searchParams.has("nearby"),
         false,

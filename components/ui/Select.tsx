@@ -1,20 +1,27 @@
 "use client";
 
-import { inputField } from "./ui/fields";
-import styles from "./SelectControl.module.css";
+import { choiceRow, inputField } from "./fields";
+import styles from "./Selection.module.css";
 import * as Select from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
-type Option<Value extends string> = {
+export type Option<Value extends string> = {
   value: Value;
   label: string;
   description?: string;
+  disabled?: boolean;
 };
 
 type Props<Value extends string> = {
-  value: Value;
-  onValueChange: (value: Value) => void;
+  value?: Value;
+  defaultValue?: Value;
+  onValueChange?: (value: Value) => void;
+  name?: string;
+  required?: boolean;
+  disabled?: boolean;
+  invalid?: boolean;
+  describedBy?: string;
   options: readonly Option<Value>[];
   label: string;
   triggerLabel?: string;
@@ -22,11 +29,17 @@ type Props<Value extends string> = {
   icon?: ReactNode;
   className?: string;
 };
-const emptyValue = "__damtap_all__";
+const encode = (value: string) => ":" + value;
 
-export default function SelectControl<Value extends string>({
+export default function SelectField<Value extends string>({
   value,
   onValueChange,
+  name,
+  defaultValue,
+  required,
+  disabled,
+  invalid,
+  describedBy,
   options,
   label,
   triggerLabel,
@@ -34,21 +47,36 @@ export default function SelectControl<Value extends string>({
   icon,
   className = "",
 }: Props<Value>) {
-  const selected = options.find((option) => option.value === value);
+  const [local, setLocal] = useState(defaultValue);
+  const current = value ?? local;
+  const selected = options.find((option) => option.value === current);
   return (
     <Select.Root
-      value={value || emptyValue}
+      value={selected ? encode(selected.value) : ""}
+      required={required}
+      disabled={disabled}
       onValueChange={(next) => {
-        const option = options.find(
-          (option) => (option.value || emptyValue) === next,
-        );
-        if (option) onValueChange(option.value);
+        const option = options.find((option) => encode(option.value) === next);
+        if (option) {
+          setLocal(option.value);
+          onValueChange?.(option.value);
+        }
       }}
     >
+      {name && (
+        <input
+          type="hidden"
+          name={name}
+          value={current ?? ""}
+          disabled={disabled}
+        />
+      )}
       <Select.Trigger
         id={id}
         className={`select-trigger ${styles.selectTrigger} ${inputField} data-[state=open]:border-primary ${className}`}
         aria-label={triggerLabel ?? label}
+        aria-invalid={invalid}
+        aria-describedby={describedBy}
       >
         {icon && (
           <span
@@ -86,19 +114,20 @@ export default function SelectControl<Value extends string>({
               <Select.Label className="select-group-label px-3 py-2.5 text-caption font-medium text-muted-readable">
                 {label}
               </Select.Label>
+              {options.length === 0 && (
+                <p className="px-3 py-2 text-label text-muted-readable">
+                  Нет доступных вариантов
+                </p>
+              )}
               {options.map((option) => (
                 <Select.Item
                   key={option.value}
-                  value={option.value || emptyValue}
-                  className={[
-                    "select-option relative flex min-h-[46px] cursor-pointer",
-                    "items-center justify-between gap-5",
-                    "rounded-small p-3 outline-none",
-                    "select-none data-highlighted:bg-green-soft",
-                    "data-highlighted:text-primary-dark",
-                    "data-[state=checked]:text-primary-dark",
-                    styles.selectOption,
-                  ].join(" ")}
+                  value={encode(option.value)}
+                  disabled={option.disabled}
+                  className={
+                    choiceRow +
+                    " select-option relative justify-between outline-none select-none"
+                  }
                   textValue={option.label}
                 >
                   <span className="select-option-copy grid min-w-0 gap-1 text-label leading-(--leading-ui) font-semibold wrap-anywhere">
