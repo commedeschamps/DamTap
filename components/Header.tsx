@@ -190,16 +190,21 @@ export default function Header({
               )}
             </button>
           </div>
-          <div className="flex items-center rounded-button bg-surface-subtle phone:hidden">
+          <div
+            className={
+              styles.accountControl +
+              " flex items-center rounded-button phone:hidden"
+            }
+          >
             <Link
               prefetch={false}
               href={user ? "/account" : "/auth/login"}
               aria-label={user ? "Профиль" : "Войти"}
               className={[
                 "inline-flex min-h-control min-w-control items-center justify-center",
-                "gap-2 rounded-button bg-surface-subtle",
+                "gap-2 rounded-button",
                 "pl-3 text-label font-bold text-primary-dark",
-                "hover:bg-green-soft laptop:px-0",
+                "laptop:px-0",
               ].join(" ")}
             >
               <UserRound
@@ -213,9 +218,12 @@ export default function Header({
             <Popover.Root>
               <Popover.Trigger
                 aria-label="Меню аккаунта"
-                className={iconButton + " laptop:hidden"}
+                className="icon-button inline-flex size-control shrink-0 items-center justify-center rounded-pill laptop:hidden"
               >
-                <ChevronDown size={18} />
+                <ChevronDown
+                  size={24}
+                  aria-hidden="true"
+                />
               </Popover.Trigger>
               <Popover.Content
                 align="end"
