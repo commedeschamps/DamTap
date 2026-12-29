@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { test } from "node:test";
@@ -65,14 +66,42 @@ async function saved(page) {
     .waitFor();
 }
 
-async function apply(merchant, web) {
+async function apply(merchant, web, actor = "merchant", name = venue) {
   await merchant.goto(web + "/#business");
   await button(merchant, "Условия подключения").click();
   const dialog = merchant.getByRole("dialog");
-  await dialog.getByLabel("Название заведения").fill(venue);
-  await dialog.getByLabel("Контактная почта").fill("merchant@example.invalid");
+  await dialog.getByLabel("Название заведения").fill(name);
+  await dialog.getByLabel("Контактная почта").fill(actor + "@example.invalid");
   await button(dialog, "Отправить заявку").click();
   await dialog.getByText(/Заявка отправлена/).waitFor();
+}
+
+async function confirmAdmin(page, action, reason) {
+  await button(page, action).click();
+  const dialog = page.getByRole("dialog");
+  if (reason) await dialog.getByRole("textbox").fill(reason);
+  await button(dialog, "Подтвердить").click();
+  await dialog.waitFor({ state: "hidden" });
+}
+
+async function administration(environment, actor, path, body) {
+  const token = actor ? await environment.idp.token(actor) : undefined;
+  return fetch(environment.backend + "/api/" + path, {
+    method: body === undefined ? "GET" : "POST",
+    headers: {
+      ...(token ? { Authorization: "Bearer " + token } : {}),
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
+async function screenshotAdmin(page, name) {
+  const path = resolve(
+    "output/playwright/marketplace",
+    "admin-" + name + ".png",
+  );
+  await page.screenshot({ path, fullPage: true });
 }
 
 async function createLocation(merchant, web) {
@@ -199,10 +228,55 @@ test(
       .getByRole("alert")
       .getByText("У аккаунта нет прав администратора")
       .waitFor();
+    assert.equal(
+      (await administration(environment, null, "administration/overview"))
+        .status,
+      401,
+    );
     await admin.goto(web + "/admin");
-    const row = admin.getByRole("row").filter({ hasText: venue });
-    await button(row, "Одобрить").click();
-    await row.getByText("Одобрено: " + venue, { exact: true }).waitFor();
+    await admin
+      .getByRole("heading", { name: "Бронирования по дням" })
+      .waitFor();
+    await link(admin, "Заявки партнёров").click();
+    await link(admin, venue).click();
+    await confirmAdmin(admin, "Одобрить");
+    await admin.getByText("Одобрено", { exact: true }).waitFor();
+    assert.equal(
+      (
+        await administration(
+          environment,
+          "administrator",
+          "administration/partner-applications/" + application + "/approve",
+          {},
+        )
+      ).status,
+      200,
+    );
+
+    const applicant = await login(t, browser, environment, "new-applicant");
+    const rejectedVenue = "Столовая «Вторая заявка»";
+    const rejection = "Уточните время выдачи.";
+    await apply(applicant, web, "new-applicant", rejectedVenue);
+    await link(admin, "Заявки партнёров").click();
+    await admin.getByLabel("Поиск", { exact: true }).fill("Вторая заявка");
+    await button(admin, "Найти").click();
+    await link(admin, rejectedVenue).click();
+    await button(admin, "Отклонить").focus();
+    await admin.keyboard.press("Enter");
+    await admin.getByRole("dialog").waitFor();
+    await admin.keyboard.press("Escape");
+    await admin.getByRole("dialog").waitFor({ state: "hidden" });
+    assert.equal(
+      await button(admin, "Отклонить").evaluate(
+        (element) => element === document.activeElement,
+      ),
+      true,
+    );
+    await confirmAdmin(admin, "Отклонить", rejection);
+    await admin.locator("dl").getByText("Отклонено", { exact: true }).waitFor();
+    await applicant.goto(web + "/partner");
+    await applicant.getByText(rejection, { exact: true }).waitFor();
+    await screenshotAdmin(admin, "application");
     const restaurant = db.query(
       "SELECT restaurant_id FROM restaurant_members m JOIN restaurants r" +
         " ON r.id = m.restaurant_id WHERE m.subject = 'merchant' AND m.role = 'OWNER'" +
@@ -241,6 +315,28 @@ test(
     await button(merchant, "Опубликовать").click();
     await saved(merchant);
     assert.equal(db.query("SELECT publication_state" + offerRow), "PUBLISHED");
+    assert.equal(db.query("SELECT quantity_left" + offerRow), "2");
+
+    const suspend = "administration/restaurants/" + restaurant + "/suspend";
+    const book = { offerId: offer, quantity: 1 };
+    const pause = await administration(environment, "administrator", suspend, {
+      reason: "Проверка точки",
+    });
+    assert.equal(pause.status, 204, await pause.text());
+    assert.equal((await fetch(backend + "/api/offers/" + offer)).status, 404);
+    assert.equal(
+      (await administration(environment, "contender", "reservations", book))
+        .status,
+      409,
+    );
+    await admin.goto(web + "/admin?section=restaurants&id=" + restaurant);
+    await admin
+      .locator("dl")
+      .getByText("Приостановлено", { exact: true })
+      .waitFor();
+    await confirmAdmin(admin, "Восстановить");
+    await admin.locator("dl").getByText("Активно", { exact: true }).waitFor();
+    assert.equal((await fetch(backend + "/api/offers/" + offer)).status, 200);
     assert.equal(db.query("SELECT quantity_left" + offerRow), "2");
 
     await customer.goto(web + "/offers?q=" + encodeURIComponent(title));
@@ -301,6 +397,59 @@ test(
     assert.equal((await replay.json()).id, id);
     assert.equal(db.query("SELECT count(*)" + orders), "1");
     assert.equal(db.query("SELECT quantity_left" + offerRow), "1");
+
+    await admin.goto(web + "/admin?section=reservations&id=" + id);
+    await admin.getByText(String(amount) + " ₸", { exact: true }).waitFor();
+    await confirmAdmin(admin, "Открыть спор", "Проверка выдачи");
+    await confirmAdmin(
+      admin,
+      "Добавить комментарий",
+      "Связались с заведением.",
+    );
+    await confirmAdmin(admin, "Завершить рассмотрение", "Спор закрыт.");
+    await admin.getByText("Рассмотрен", { exact: true }).waitFor();
+
+    await link(admin, "Пользователи").click();
+    await link(admin, "customer").click();
+    const existingToken = await environment.idp.token("customer");
+    const protectedRead = () =>
+      fetch(backend + "/api/v2/reservations", {
+        headers: { Authorization: "Bearer " + existingToken },
+      });
+    assert.equal((await protectedRead()).status, 200);
+    await confirmAdmin(admin, "Приостановить доступ", "Проверка доступа");
+    assert.equal((await protectedRead()).status, 403);
+    await confirmAdmin(admin, "Восстановить доступ");
+    assert.equal((await protectedRead()).status, 200);
+
+    await link(admin, "Журнал действий").click();
+    await link(admin, "Отклонение заявки").click();
+    await admin.getByText(rejection, { exact: true }).waitFor();
+    await screenshotAdmin(admin, "audit");
+    const requestId = pause.headers.get("x-request-id");
+    assert.equal(
+      db.query(
+        "select count(*) from administration_events where correlation_id = " +
+          literal(requestId) +
+          " and actor_id = 'administrator' and action = 'SUSPEND'",
+      ),
+      "1",
+    );
+
+    await link(admin, "Обзор").click();
+    for (const [name, width, height] of [
+      ["desktop", 1440, 960],
+      ["tablet", 820, 1010],
+      ["mobile", 390, 844],
+    ]) {
+      await admin.setViewportSize({ width, height });
+      assert.ok(
+        await admin.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      await screenshotAdmin(admin, name);
+    }
 
     await link(customer, "Мои бронирования").click();
     await customer.locator("[id=reservation-" + id + "]").click();

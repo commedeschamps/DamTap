@@ -135,6 +135,7 @@ export async function marketplace(t) {
       PRICING_STRATEGY: "static",
       PICKUP_CODE_CLEANUP_ENABLED: "false",
       SEED_DEMO: "false",
+      PUBLIC_WRITE_LIMIT: "80",
     },
   );
   await ready(backend + "/actuator/health/readiness", boot);
@@ -145,7 +146,7 @@ export async function marketplace(t) {
   assert.ok(
     Number(
       db.query("SELECT count(*) FROM flyway_schema_history WHERE success"),
-    ) >= 11,
+    ) >= 12,
   );
   assert.equal(db.query("SELECT count(*) FROM offers"), "0");
 

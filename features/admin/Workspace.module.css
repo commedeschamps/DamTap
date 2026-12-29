@@ -1,0 +1,19 @@
+.daySeries {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.actions:has(button) {
+  margin-top: 1.25rem;
+}
+
+@media (min-width: 40rem) {
+  .daySeries {
+    grid-template-columns: repeat(14, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .workspace {
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+}

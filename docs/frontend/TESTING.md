@@ -87,13 +87,16 @@ is allowed by OIDC subject, and the legacy admin key is disabled.
 Spring and Next listen on loopback. Logs are in `output/playwright/marketplace/`.
 The runner stops its own services and removes its temporary cluster.
 
-The three independent browser contexts submit and approve the application, create a
+The independent browser contexts submit and approve the application, create a
 location, publish an offer, reconfirm a changed price, reserve a portion, issue a
 pickup code, and complete pickup. The test verifies customer history and merchant
 analytics. It uses read-only SQL to reconcile ownership, offers, stock, reservations
 and pickup state. Concurrent scenarios issue overlapping requests to actual HTTP
 endpoints and check the database for exactly one winner. A short-lived offer tests
-expired codes using the application clock. Near midnight in Astana the runner waits for the next local day so it can create
+expired codes using the application clock. The administration flow covers rejection
+and applicant status, suspension and restoration, existing-token access checks,
+reservation disputes, audit correlation, and keyboard focus. It captures
+desktop, tablet and mobile screenshots under `output/playwright/marketplace/`. Near midnight in Astana the runner waits for the next local day so it can create
 a valid same-day pickup window.
 
 This environment tests integration with a protocol fixture. For pilot acceptance,

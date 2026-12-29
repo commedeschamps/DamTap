@@ -614,14 +614,20 @@ test(
       .click();
     await adminPage.getByRole("button", { name: "Войти", exact: true }).click();
     await adminPage.waitForURL(web + "/admin");
+    await adminPage.getByRole("link", { name: "Заявки партнёров" }).click();
     const row = adminPage.getByRole("row", { name: /Кофейня «Рассвет»/ });
     await row.waitFor();
     await noOverflow(adminPage);
     await adminPage.setViewportSize({ width: 390, height: 844 });
     await noOverflow(adminPage);
     await adminPage.setViewportSize({ width: 1440, height: 960 });
-    await row.getByRole("button", { name: "Одобрить" }).click();
-    await row.getByText("Одобрено: Кофейня «Рассвет»").waitFor();
+    await row.getByRole("link", { name: "Кофейня «Рассвет»" }).click();
+    await adminPage.getByRole("button", { name: "Одобрить" }).click();
+    await adminPage
+      .getByRole("dialog")
+      .getByRole("button", { name: "Подтвердить" })
+      .click();
+    await adminPage.getByText("Одобрено", { exact: true }).waitFor();
     await adminCtx.close();
   },
 );
