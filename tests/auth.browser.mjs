@@ -20,6 +20,7 @@ test(
       registrations = 0,
       expiresIn = 600,
       destination = "/account";
+    let sessionOutage = false;
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("request", (r) => {
@@ -31,8 +32,10 @@ test(
     });
     await page.route("**/api/auth/*", (route) => {
       const action = route.request().url().split("/").pop();
-      if (action === "session")
+      if (action === "session") {
+        if (sessionOutage) return route.fulfill({ status: 503, json: {} });
         return route.fulfill({ json: { customer, expiresIn } });
+      }
       if (action === "logout") {
         customer = null;
         return route.fulfill({ json: { ok: true } });
@@ -129,13 +132,10 @@ test(
       }
     }
     if (enabled) {
-      await page.route(
-        "**/api/auth/session",
-        (route) => route.fulfill({ status: 503, json: {} }),
-        { times: 2 },
-      );
+      sessionOutage = true;
       await page.goto(origin + "/account");
       await page.getByRole("heading", { name: "Аккаунт недоступен" }).waitFor();
+      sessionOutage = false;
       await page.getByRole("button", { name: "Повторить" }).click();
       await page.waitForURL("**/auth/login");
     }
@@ -293,10 +293,11 @@ test(
     );
     await dialog.getByRole("link", { name: "Мои бронирования" }).click();
     await page.getByRole("tab", { name: "Активные (2)" }).waitFor();
-    await page.getByRole("heading", { name: "Старая бронь" }).waitFor();
-    await page
+    const bookings = page.getByRole("tabpanel");
+    await bookings.getByRole("link", { name: /^Старая бронь/ }).waitFor();
+    await bookings
       .getByRole("link")
-      .filter({ has: page.getByRole("heading", { name: reservation.title }) })
+      .filter({ has: page.getByText(reservation.title, { exact: true }) })
       .click();
     await page.getByRole("button", { name: "Отменить бронирование" }).click();
     assert.equal(cancels, 0);
@@ -317,7 +318,11 @@ test(
       .waitFor();
     assert.notEqual(attempts[3].key, attempts[2].key);
     await dialog.getByRole("link", { name: "Мои бронирования" }).click();
-    await page.getByRole("button", { name: "Выйти" }).click();
+    await page
+      .getByRole("navigation", { name: "Разделы аккаунта" })
+      .getByRole("link", { name: "Настройки" })
+      .click();
+    await page.getByRole("button", { name: "Выйти из аккаунта" }).click();
     await page.waitForURL("**/offers");
 
     await page.goto(origin + "/auth/login?error=cancelled&next=reservations");
@@ -330,19 +335,25 @@ test(
     await submit.click();
     await page.waitForURL("**/account/reservations");
     assert.equal(registrations, 1);
-    await page.getByRole("button", { name: "Выйти" }).click();
+    await page
+      .getByRole("navigation", { name: "Разделы аккаунта" })
+      .getByRole("link", { name: "Настройки" })
+      .click();
+    await page.getByRole("button", { name: "Выйти из аккаунта" }).click();
     await page.waitForURL("**/offers");
 
     expiresIn = 1;
-    let sessionReads = 0;
-    await page.route("**/api/auth/session", (route) => {
-      const current = customer && sessionReads++ === 0 ? customer : null;
-      return route.fulfill({ json: { customer: current, expiresIn } });
-    });
+    let sessionExpired = false;
+    await page.route("**/api/auth/session", (route) =>
+      route.fulfill({
+        json: { customer: sessionExpired ? null : customer, expiresIn },
+      }),
+    );
     await page.goto(origin + "/auth/login");
     await submit.click();
     await page.waitForURL("**/account");
-    await page.getByRole("heading", { name: "Мой аккаунт" }).waitFor();
+    await page.getByRole("heading", { name: "Профиль", exact: true }).waitFor();
+    sessionExpired = true;
     await page.waitForURL("**/auth/login?error=session");
     assert.equal(writes, 4);
     assert.deepEqual(errors, []);

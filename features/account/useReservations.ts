@@ -11,7 +11,7 @@ import type { Reservation } from "@/lib/api";
 
 // The API currently paginates all statuses together. Resolve every page before
 // deriving the active count or nearest pickup; never infer either from page one.
-export default function useReservations() {
+export default function useReservations(scope: "all" | "recent" = "all") {
   const { expire } = useSession();
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState<{
@@ -25,7 +25,10 @@ export default function useReservations() {
     async function load() {
       const first = await reservationHistory(0, controller.signal);
       const items = [...first.items];
-      const pages = Math.ceil(first.totalElements / historyPageSize);
+      const pages =
+        scope === "recent"
+          ? 1
+          : Math.ceil(first.totalElements / historyPageSize);
       if (pages > lastHistoryPage + 1) throw new Error("History limit");
       for (let page = 1; page < pages; page++) {
         const next = await reservationHistory(page, controller.signal);
@@ -47,7 +50,7 @@ export default function useReservations() {
       else setState((previous) => ({ ...previous, error: true, loaded: true }));
     });
     return () => controller.abort();
-  }, [revision, expire]);
+  }, [revision, expire, scope]);
   useEffect(() => {
     const refresh = () => {
       if (document.visibilityState === "visible")

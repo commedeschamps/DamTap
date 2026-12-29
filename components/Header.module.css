@@ -100,3 +100,24 @@
 .mobileNav[data-active="profile"] .indicator {
   transform: translateX(300%);
 }
+
+.accountControl {
+  background-color: var(--color-surface-subtle);
+}
+
+.accountControl:has(:focus-visible),
+.accountControl:has(> button[data-state="open"]) {
+  background-color: var(--color-green-soft);
+}
+
+@media (hover: hover) {
+  .accountControl:hover {
+    background-color: var(--color-green-soft);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .accountControl {
+    transition: background-color var(--motion-fast) var(--ease-out);
+  }
+}

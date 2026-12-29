@@ -1,14 +1,17 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ArrowRight, ChevronRight } from "lucide-react";
+import OfferImage from "@/components/OfferImage";
 import OfferCard from "@/components/OfferCard";
 import FavoritesArchive from "@/components/FavoritesArchive";
 import useFavorites from "@/features/favorites/useFavorites";
 import type { Offer } from "@/features/offers/model/offer";
 import { fetchCataloguePage } from "@/features/catalogue/api/fetchPage";
+import { formatPrice } from "@/features/offers/model/price";
 import { buttonClass, textLink } from "@/components/ui/actions";
 import useAccountClock from "./useAccountClock";
-import { AccountEmptyState, AccountSkeleton } from "./ui";
+import { AccountEmptyState, AccountLoadError, AccountSkeleton } from "./ui";
 
 export default function Favorites({ preview = false }: { preview?: boolean }) {
   const [result, setResult] = useState<{
@@ -27,7 +30,10 @@ export default function Favorites({ preview = false }: { preview?: boolean }) {
   useEffect(() => {
     if (!key) return;
     const controller = new AbortController();
-    const params = new URLSearchParams({ ids: key, size: "100" });
+    const params = new URLSearchParams({
+      ids: key,
+      size: preview ? "2" : "100",
+    });
     void fetchCataloguePage(params.toString(), controller.signal, null)
       .then((response) => {
         if (!controller.signal.aborted)
@@ -42,7 +48,7 @@ export default function Favorites({ preview = false }: { preview?: boolean }) {
           }));
       });
     return () => controller.abort();
-  }, [key, revision]);
+  }, [key, preview, revision]);
   useEffect(() => {
     const refresh = () => {
       if (document.visibilityState === "visible")
@@ -77,14 +83,22 @@ export default function Favorites({ preview = false }: { preview?: boolean }) {
       aria-label="Избранные предложения"
     >
       {preview && (
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-dialog font-bold">Избранное</h2>
-          <Link
-            className={textLink + " text-label"}
-            href="/account/favorites"
-          >
-            Все избранные
-          </Link>
+        <div className="flex flex-wrap items-center justify-between gap-x-4">
+          <h2 className="text-dialog leading-tight font-extrabold tracking-tight">
+            Избранное
+          </h2>
+          {ids.length > 0 && (
+            <Link
+              className={textLink}
+              href="/account/favorites"
+            >
+              Всё избранное{" "}
+              <ArrowRight
+                size={16}
+                aria-hidden="true"
+              />
+            </Link>
+          )}
         </div>
       )}
       {!now || (key && result?.key !== key) ? (
@@ -92,21 +106,55 @@ export default function Favorites({ preview = false }: { preview?: boolean }) {
       ) : (
         <>
           {result?.key === key && result.error && (
-            <p
-              role="alert"
-              className="text-label text-error"
-            >
-              Не удалось обновить избранное.{" "}
-              <button
-                className={textLink}
-                onClick={() => setRevision((value) => value + 1)}
-              >
-                Повторить
-              </button>
-            </p>
+            <AccountLoadError retry={() => setRevision((value) => value + 1)}>
+              Не удалось обновить избранное.
+            </AccountLoadError>
           )}
-          {visible.length > 0 ? (
-            <div className="grid grid-cols-2 gap-5 single-column:grid-cols-1">
+          {visible.length > 0 && preview && (
+            <ul className="grid min-w-0 divide-y divide-border border-y border-border sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+              {visible.map((offer) => (
+                <li
+                  key={offer.id}
+                  className="min-w-0 first:sm:pr-4 [&:nth-child(2)]:sm:pl-4"
+                >
+                  <Link
+                    href={"/offers/" + encodeURIComponent(offer.id)}
+                    className="group flex min-h-control items-center gap-3 py-4 hover:bg-cream"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="relative size-12 shrink-0 overflow-hidden rounded-small bg-surface-subtle sm:size-15"
+                    >
+                      <OfferImage
+                        path={offer.image}
+                        alt=""
+                        fill
+                        sizes="(min-width: 640px) 60px, 48px"
+                      />
+                    </span>
+                    <span className="grid min-w-0 flex-1 gap-0.5">
+                      <span className="font-bold wrap-anywhere group-hover:text-primary-dark">
+                        {offer.title}
+                      </span>
+                      <span className="text-label wrap-anywhere text-muted-readable">
+                        {offer.venue}
+                      </span>
+                    </span>
+                    <span className="shrink-0 font-extrabold whitespace-nowrap tabular-nums">
+                      {formatPrice(offer.price)}
+                    </span>
+                    <ChevronRight
+                      size={16}
+                      aria-hidden="true"
+                      className="shrink-0 text-primary"
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          {visible.length > 0 && !preview && (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {visible.map((offer) => (
                 <OfferCard
                   key={offer.id}
@@ -117,21 +165,23 @@ export default function Favorites({ preview = false }: { preview?: boolean }) {
                 />
               ))}
             </div>
-          ) : (
-            !(result?.key === key && result.error) && (
-              <AccountEmptyState
-                title={
-                  ids.length
-                    ? "Сохранённые предложения закончились"
-                    : "Сохраните то, что понравилось"
-                }
-                description={
-                  ids.length
-                    ? "Завершённые и удалённые предложения доступны в архиве избранного."
-                    : "Нажмите на сердечко у предложения, чтобы вернуться к нему позже."
-                }
-              />
-            )
+          )}
+          {visible.length === 0 && !(result?.key === key && result.error) && (
+            <AccountEmptyState
+              nested={preview}
+              kind="favorites"
+              title={
+                ids.length
+                  ? "Пока нет доступных предложений"
+                  : "Нет сохранённых предложений"
+              }
+              description={
+                ids.length
+                  ? "Завершённые и удалённые предложения доступны в архиве."
+                  : "Нажмите на сердечко у блюда, чтобы сохранить его здесь."
+              }
+              action={preview ? null : undefined}
+            />
           )}
           {!preview && offers.length > 12 && (
             <nav
@@ -157,8 +207,8 @@ export default function Favorites({ preview = false }: { preview?: boolean }) {
           )}
           {!preview && ids.length > 100 && (
             <p className="text-label text-muted-readable">
-              Показаны первые 100 сохранённых предложений. Остальные сохранены и
-              доступны в каталоге и архиве.
+              Проверяем наличие для первых 100 сохранённых предложений.
+              Остальные остаются в избранном.
             </p>
           )}
           {!preview && (
