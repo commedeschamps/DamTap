@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="190" viewBox="0 0 900 190">
+<rect width="900" height="190" fill="#FFFFFF"/>
+<text x="593" y="14" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="17" font-weight="bold" fill="#006A60">DamTap use cases</text>
+<polyline points="320,29 870,29" fill="none" stroke="#667976" stroke-width="2"/>
+<text x="112" y="57" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="20" font-weight="bold" fill="#202124">Customer</text>
+<polyline points="224,57 266,57 266,80 713,80 713,77" fill="none" stroke="#667976" stroke-width="2"/>
+<polyline points="266,57 336,57" fill="none" stroke="#667976" stroke-width="2"/>
+<ellipse cx="448.5" cy="57.0" rx="112.5" ry="20.0" fill="#F1F5F4" stroke="#667976"/>
+<text x="448.5" y="57.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">Find offer</text>
+<ellipse cx="713.0" cy="57.0" rx="115.0" ry="20.0" fill="#F1F5F4" stroke="#667976"/>
+<text x="713.0" y="57.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">Book / cancel</text>
+<text x="112" y="108" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="20" font-weight="bold" fill="#202124">Owner / staff</text>
+<polyline points="224,108 266,108 266,131 713,131 713,128" fill="none" stroke="#667976" stroke-width="2"/>
+<polyline points="266,108 336,108" fill="none" stroke="#667976" stroke-width="2"/>
+<ellipse cx="448.5" cy="108.0" rx="112.5" ry="20.0" fill="#F1F5F4" stroke="#667976"/>
+<text x="448.5" y="108.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">Publish offers</text>
+<ellipse cx="713.0" cy="108.0" rx="115.0" ry="20.0" fill="#F1F5F4" stroke="#667976"/>
+<text x="713.0" y="108.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">Verify pickup</text>
+<text x="112" y="159" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="20" font-weight="bold" fill="#202124">Administrator</text>
+<polyline points="224,159 266,159 266,182 713,182 713,179" fill="none" stroke="#667976" stroke-width="2"/>
+<polyline points="266,159 336,159" fill="none" stroke="#667976" stroke-width="2"/>
+<ellipse cx="448.5" cy="159.0" rx="112.5" ry="20.0" fill="#F1F5F4" stroke="#667976"/>
+<text x="448.5" y="159.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">Review application</text>
+<ellipse cx="713.0" cy="159.0" rx="115.0" ry="20.0" fill="#F1F5F4" stroke="#667976"/>
+<text x="713.0" y="159.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">Approve partner</text>
+</svg>

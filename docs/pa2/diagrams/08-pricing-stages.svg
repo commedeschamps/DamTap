@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="140" viewBox="0 0 900 140">
+<rect width="900" height="140" fill="#FFFFFF"/>
+<text x="54" y="8" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="13" font-weight="bold" fill="#006A60">Stage weight</text>
+<polyline points="99,106 663,106" fill="none" stroke="#667976" stroke-width="2"/>
+<text x="72" y="106.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="13" font-weight="normal" fill="#202124">0%</text>
+<text x="72" y="85.25" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="13" font-weight="normal" fill="#202124">25%</text>
+<text x="72" y="60.35" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="13" font-weight="normal" fill="#202124">55%</text>
+<text x="72" y="39.599999999999994" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="13" font-weight="normal" fill="#202124">80%</text>
+<text x="72" y="23.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="13" font-weight="normal" fill="#202124">100%</text>
+<polyline points="99,106 240.0,106 240.0,85.25 381.0,85.25 381.0,60.35 522.0,60.35 522.0,39.599999999999994 606.6,39.599999999999994 606.6,23.0 663,23" fill="none" stroke="#667976" stroke-width="2"/>
+<text x="99.0" y="122" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="13" font-weight="normal" fill="#202124">0%</text>
+<text x="240.0" y="122" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="13" font-weight="normal" fill="#202124">25%</text>
+<text x="381.0" y="122" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="13" font-weight="normal" fill="#202124">50%</text>
+<text x="522.0" y="122" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="13" font-weight="normal" fill="#202124">75%</text>
+<text x="606.6" y="122" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="13" font-weight="normal" fill="#202124">90%</text>
+<text x="663.0" y="122" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="13" font-weight="normal" fill="#202124">100%</text>
+<text x="790" y="34" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="17" font-weight="bold" fill="#006A60">Pickup window</text>
+<text x="790" y="66" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="14" font-weight="normal" fill="#202124">Elapsed time on x-axis</text>
+<text x="790" y="91" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="14" font-weight="normal" fill="#202124">Default stages</text>
+</svg>

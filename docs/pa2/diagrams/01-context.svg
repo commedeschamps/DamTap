@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="164" viewBox="0 0 900 164">
+<rect width="900" height="164" fill="#FFFFFF"/>
+<text x="125" y="32" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="20" font-weight="bold" fill="#202124">Customer</text>
+<polyline points="243,32 280,32 280,75" fill="none" stroke="#667976" stroke-width="2"/>
+<text x="125" y="75" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="20" font-weight="bold" fill="#202124">Restaurant team</text>
+<polyline points="243,75 280,75 280,75" fill="none" stroke="#667976" stroke-width="2"/>
+<text x="125" y="118" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="20" font-weight="bold" fill="#202124">Marketplace admin</text>
+<polyline points="243,118 280,118 280,75" fill="none" stroke="#667976" stroke-width="2"/>
+<rect x="330" y="37" width="259" height="76" rx="7" fill="#F1F5F4"/>
+<text x="459.5" y="66.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="19" font-weight="bold" fill="#006A60">DamTap</text>
+<text x="459.5" y="88.0" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="normal" fill="#202124">Catalogue · booking · pickup</text>
+<polyline points="280,75 330,75" fill="none" stroke="#667976" stroke-width="2"/>
+<polygon points="330.0,75.0 321.0,70.6 321.0,79.4" fill="#667976"/>
+<polyline points="589,75 699,75" fill="none" stroke="#667976" stroke-width="2"/>
+<polygon points="699.0,75.0 690.0,70.6 690.0,79.4" fill="#667976"/>
+<text x="642" y="57" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="15" font-weight="bold" fill="#006A60">OIDC</text>
+<text x="797" y="67" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="20" font-weight="bold" fill="#202124">Identity provider</text>
+<text x="797" y="92" text-anchor="middle" dominant-baseline="central" font-family="SF Pro Text, Arial, sans-serif" font-size="16" font-weight="normal" fill="#202124">External service</text>
+</svg>

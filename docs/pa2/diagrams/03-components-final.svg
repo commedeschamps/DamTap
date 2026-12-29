@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg width="500" height="148" preserveAspectRatio="xMinYMin meet" viewBox="0 0 500 148" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="500" height="148"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-148)" style="clip-path: url(#clip)">
+		<g transform="">
+			<path d="M 127,20 L 127,130 Z" style="stroke: rgb(82%,82%,84%); stroke-linecap: butt; stroke-width: 0.8; stroke-dasharray: 4, 3;"/>
+			<text x="91.8015" y="136" style="font-family: SF Pro Text; font-size: 8.5px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,272) scale(1,-1)">API trust boundary</text>
+			<rect x="178" y="8" width="198" height="132" style="stroke: rgb(82%,82%,84%); stroke-linecap: butt; stroke-width: 0.7; fill: rgb(96%,97%,97%); fill-rule: evenodd;"/>
+			<text x="190" y="118" style="font-family: SF Pro Text; font-weight: bold; font-size: 14px;fill: rgb(0%,43%,45%); stroke:none;" transform="translate(0,236) scale(1,-1)">Spring Boot</text>
+			<text x="190" y="103" style="font-family: SF Pro Text; font-size: 9px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,206) scale(1,-1)">Java 17 modular backend</text>
+			<path d="M 191,93 L 364,93 Z" style="stroke: rgb(82%,82%,84%); stroke-linecap: butt; stroke-width: 0.6;"/>
+			<text x="190" y="81" style="font-family: SF Pro Text; font-weight: bold; font-size: 9.8px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,162) scale(1,-1)">Catalogue and pricing</text>
+			<path d="M 191,70 L 364,70 Z" style="stroke: rgb(82%,82%,84%); stroke-linecap: butt; stroke-width: 0.6;"/>
+			<text x="190" y="58" style="font-family: SF Pro Text; font-weight: bold; font-size: 9.8px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,116) scale(1,-1)">Reservations and inventory</text>
+			<path d="M 191,47 L 364,47 Z" style="stroke: rgb(82%,82%,84%); stroke-linecap: butt; stroke-width: 0.6;"/>
+			<text x="190" y="35" style="font-family: SF Pro Text; font-weight: bold; font-size: 9.8px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,70) scale(1,-1)">Partner operations and analytics</text>
+			<text x="5" y="69" style="font-family: SF Pro Text; font-weight: bold; font-size: 14px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,138) scale(1,-1)">Next.js</text>
+			<text x="5" y="52" style="font-family: SF Pro Text; font-size: 8.3px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,104) scale(1,-1)">UI and session gateway</text>
+			<path d="M 96,74 L 167,74 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 0.95;"/>
+			<polygon points="167 74, 161.678 71.22932, 161.678 76.77068" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,43%,45%); fill-rule: evenodd;"/>
+			<text x="109.55199999999999" y="83" style="font-family: SF Pro Text; font-size: 8px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,166) scale(1,-1)">REST + JWT</text>
+			<text x="402" y="69" style="font-family: SF Pro Text; font-weight: bold; font-size: 13px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,138) scale(1,-1)">PostgreSQL</text>
+			<text x="402" y="52" style="font-family: SF Pro Text; font-size: 9px;fill: rgb(43%,43%,45%); stroke:none;" transform="translate(0,104) scale(1,-1)">Shared schema</text>
+			<path d="M 377,74 L 399,74 Z" style="stroke: rgb(0%,43%,45%); stroke-linecap: butt; stroke-width: 0.95;"/>
+			<polygon points="399 74, 393.678 71.22932, 393.678 76.77068" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,43%,45%); fill-rule: evenodd;"/>
+		</g>
+	</g>
+</svg>

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg width="500" height="164" preserveAspectRatio="xMinYMin meet" viewBox="0 0 500 164" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="500" height="164"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-164)" style="clip-path: url(#clip)">
+		<g transform="">
+			<rect x="94" y="7" width="398" height="149" style="stroke: rgb(58%,67%,67%); stroke-linecap: butt; stroke-width: 0.8; fill: none; fill-rule: evenodd;"/>
+			<text x="108" y="139" style="font-family: SF Pro Text; font-weight: bold; font-size: 10px;fill: rgb(0%,43%,45%); stroke:none;" transform="translate(0,278) scale(1,-1)">DamTap marketplace</text>
+			<path d="M 54,111 L 118,111 Z" style="stroke: rgb(43%,43%,45%); stroke-linecap: butt; stroke-width: 0.7;"/>
+			<path d="M 54,111 L 81,125 Z" style="stroke: rgb(43%,43%,45%); stroke-linecap: butt; stroke-width: 0.6;"/>
+			<path d="M 81,125 L 295,125 Z" style="stroke: rgb(43%,43%,45%); stroke-linecap: butt; stroke-width: 0.6;"/>
+			<path d="M 295,125 L 295,123 Z" style="stroke: rgb(43%,43%,45%); stroke-linecap: butt; stroke-width: 0.6;"/>
+			<path d="M 54,111 L 81,130 Z" style="stroke: rgb(43%,43%,45%); stroke-linecap: butt; stroke-width: 0.6;"/>
+			<path d="M 81,130 L 425,130 Z" style="stroke: rgb(43%,43%,45%); stroke-linecap: butt; stroke-width: 0.6;"/>
+			<path d="M 425,130 L 425,123 Z" style="stroke: rgb(43%,43%,45%); stroke-linecap: butt; stroke-width: 0.6;"/>
+			<circle cx="42" cy="124" r="2.5" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(11%,11%,12%); fill-rule: evenodd;"/>
+			<path d="M 42,121 L 42,111 Z" style="stroke: rgb(11%,11%,12%); stroke-linecap: butt; stroke-width: 0.9;"/>
+			<path d="M 37,118 L 47,118 Z" style="stroke: rgb(11%,11%,12%); stroke-linecap: butt; stroke-width: 0.9;"/>
+			<path d="M 42,111 L 38,106 Z" style="stroke: rgb(11%,11%,12%); stroke-linecap: butt; stroke-width: 0.9;"/>
+			<path d="M 42,111 L 46,106 Z" style="stroke: rgb(11%,11%,12%); stroke-linecap: butt; stroke-width: 0.9;"/>
+			<text x="22.16525" y="94" style="font-family: SF Pro Text; font-weight: bold; font-size: 8.5px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,188) scale(1,-1)">Customer</text>
+			<ellipse cx="165.0" cy="111.0" rx="47.0" ry="12.0" style="stroke: rgb(58%,67%,67%); stroke-linecap: butt; stroke-width: 0.7; fill: rgb(93%,96%,96%); fill-rule: evenodd;"/>
+			<text x="139.737" y="108" style="font-family: SF Pro Text; font-size: 9px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,216) scale(1,-1)">Find an offer</text>
+			<ellipse cx="295.0" cy="111.0" rx="47.0" ry="12.0" style="stroke: rgb(58%,67%,67%); stroke-linecap: butt; stroke-width: 0.7; fill: rgb(93%,96%,96%); fill-rule: evenodd;"/>
+			<text x="258.73900000000003" y="108" style="font-family: SF Pro Text; font-size: 9px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,216) scale(1,-1)">Reserve or cancel</text>
+			<ellipse cx="425.0" cy="111.0" rx="47.0" ry="12.0" style="stroke: rgb(58%,67%,67%); stroke-linecap: butt; stroke-width: 0.7; fill: rgb(93%,96%,96%); fill-rule: evenodd;"/>
+			<text x="392.483" y="108" style="font-family: SF Pro Text; font-size: 9px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,216) scale(1,-1)">Get pickup code</text>
+			<path d="M 54,69 L 118,69 Z" style="stroke: rgb(43%,43%,45%); stroke-linecap: butt; stroke-width: 0.7;"/>
+			<path d="M 54,69 L 81,83 Z" style="stroke: rgb(43%,43%,45%); stroke-linecap: butt; stroke-width: 0.6;"/>
+			<path d="M 81,83 L 295,83 Z" style="stroke: rgb(43%,43%,45%); stroke-linecap: butt; stroke-width: 0.6;"/>
+			<path d="M 295,83 L 295,81 Z" style="stroke: rgb(43%,43%,45%); stroke-linecap: butt; stroke-width: 0.6;"/>
+			<circle cx="42" cy="82" r="2.5" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(11%,11%,12%); fill-rule: evenodd;"/>
+			<path d="M 42,79 L 42,69 Z" style="stroke: rgb(11%,11%,12%); stroke-linecap: butt; stroke-width: 0.9;"/>
+			<path d="M 37,76 L 47,76 Z" style="stroke: rgb(11%,11%,12%); stroke-linecap: butt; stroke-width: 0.9;"/>
+			<path d="M 42,69 L 38,64 Z" style="stroke: rgb(11%,11%,12%); stroke-linecap: butt; stroke-width: 0.9;"/>
+			<path d="M 42,69 L 46,64 Z" style="stroke: rgb(11%,11%,12%); stroke-linecap: butt; stroke-width: 0.9;"/>
+			<text x="9.649000000000001" y="52" style="font-family: SF Pro Text; font-weight: bold; font-size: 8.5px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,104) scale(1,-1)">Restaurant staff</text>
+			<ellipse cx="165.0" cy="69.0" rx="47.0" ry="12.0" style="stroke: rgb(58%,67%,67%); stroke-linecap: butt; stroke-width: 0.7; fill: rgb(93%,96%,96%); fill-rule: evenodd;"/>
+			<text x="136.236" y="66" style="font-family: SF Pro Text; font-size: 9px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,132) scale(1,-1)">Manage offers</text>
+			<ellipse cx="295.0" cy="69.0" rx="47.0" ry="12.0" style="stroke: rgb(58%,67%,67%); stroke-linecap: butt; stroke-width: 0.7; fill: rgb(93%,96%,96%); fill-rule: evenodd;"/>
+			<text x="269.242" y="66" style="font-family: SF Pro Text; font-size: 9px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,132) scale(1,-1)">Verify pickup</text>
+			<path d="M 54,28 L 118,28 Z" style="stroke: rgb(43%,43%,45%); stroke-linecap: butt; stroke-width: 0.7;"/>
+			<path d="M 54,28 L 81,42 Z" style="stroke: rgb(43%,43%,45%); stroke-linecap: butt; stroke-width: 0.6;"/>
+			<path d="M 81,42 L 295,42 Z" style="stroke: rgb(43%,43%,45%); stroke-linecap: butt; stroke-width: 0.6;"/>
+			<path d="M 295,42 L 295,40 Z" style="stroke: rgb(43%,43%,45%); stroke-linecap: butt; stroke-width: 0.6;"/>
+			<circle cx="42" cy="41" r="2.5" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(11%,11%,12%); fill-rule: evenodd;"/>
+			<path d="M 42,38 L 42,28 Z" style="stroke: rgb(11%,11%,12%); stroke-linecap: butt; stroke-width: 0.9;"/>
+			<path d="M 37,35 L 47,35 Z" style="stroke: rgb(11%,11%,12%); stroke-linecap: butt; stroke-width: 0.9;"/>
+			<path d="M 42,28 L 38,23 Z" style="stroke: rgb(11%,11%,12%); stroke-linecap: butt; stroke-width: 0.9;"/>
+			<path d="M 42,28 L 46,23 Z" style="stroke: rgb(11%,11%,12%); stroke-linecap: butt; stroke-width: 0.9;"/>
+			<text x="14.137" y="11" style="font-family: SF Pro Text; font-weight: bold; font-size: 8.5px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,22) scale(1,-1)">Administrator</text>
+			<ellipse cx="165.0" cy="28.0" rx="47.0" ry="12.0" style="stroke: rgb(58%,67%,67%); stroke-linecap: butt; stroke-width: 0.7; fill: rgb(93%,96%,96%); fill-rule: evenodd;"/>
+			<text x="127.488" y="25" style="font-family: SF Pro Text; font-size: 9px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,50) scale(1,-1)">Review application</text>
+			<ellipse cx="295.0" cy="28.0" rx="47.0" ry="12.0" style="stroke: rgb(58%,67%,67%); stroke-linecap: butt; stroke-width: 0.7; fill: rgb(93%,96%,96%); fill-rule: evenodd;"/>
+			<text x="256.73199999999997" y="25" style="font-family: SF Pro Text; font-size: 9px;fill: rgb(11%,11%,12%); stroke:none;" transform="translate(0,50) scale(1,-1)">Approve restaurant</text>
+		</g>
+	</g>
+</svg>
