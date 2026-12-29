@@ -57,3 +57,46 @@ when Docker is unavailable. In this refactor the full `make integration` ran aga
 a temporary local PostgreSQL 17 cluster (UTF-8 locale), port 18543, DB
 `damtap_refactor_test`. The cluster was stopped and removed afterward. V1→V5 migration
 checks preserve existing prices/history and leave unknown venue coordinates null.
+
+## Marketplace on PostgreSQL
+
+Use the exact Node version in `.nvmrc`, Java 17, OpenSSL with `-addext`, and
+PostgreSQL 17 binaries built with ICU. Install Chromium once. No Docker, existing
+database, OIDC credentials, or `.env` setup is required.
+
+```sh
+nvm use
+npm ci
+npx playwright install chromium
+# macOS Homebrew example. Omit DAMTAP_PG_BIN if PG 17 tools are already on PATH.
+DAMTAP_PG_BIN="$(brew --prefix postgresql@17)/bin" npm run test:marketplace
+```
+
+On Linux, set `DAMTAP_PG_BIN` to the installed PG 17 bin directory when it is
+outside PATH. Run as a regular user. If Chromium is missing system libraries, use
+`npx playwright install --with-deps chromium`.
+
+The command builds the Spring jar and a production Next build with auth enabled.
+The test starts a fresh, UTF-8 PostgreSQL cluster in the OS temporary directory,
+uses a random password and loopback ports, runs Flyway through the Spring
+production profile, and checks that the catalogue starts empty. It runs a local
+HTTPS OIDC fixture with discovery, authorization-code/PKCE and signed tokens.
+The fixture simulates account enrollment, display names and verified email.
+The real application verifies identity, membership and ownership. The administrator
+is allowed by OIDC subject, and the legacy admin key is disabled.
+Spring and Next listen on loopback. Logs are in `output/playwright/marketplace/`.
+The runner stops its own services and removes its temporary cluster.
+
+The three independent browser contexts submit and approve the application, create a
+location, publish an offer, reconfirm a changed price, reserve a portion, issue a
+pickup code, and complete pickup. The test verifies customer history and merchant
+analytics. It uses read-only SQL to reconcile ownership, offers, stock, reservations
+and pickup state. Concurrent scenarios issue overlapping requests to actual HTTP
+endpoints and check the database for exactly one winner. A short-lived offer tests
+expired codes using the application clock. Near midnight in Astana the runner waits for the next local day so it can create
+a valid same-day pickup window.
+
+This environment tests integration with a protocol fixture. For pilot acceptance,
+repeat with the chosen provider, TLS configuration, real enrollment/verification
+and the staging topology. Keep running `make integration` for the broader
+PostgreSQL suite and `npm run test:integration` for public browser regression.

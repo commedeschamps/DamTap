@@ -1,8 +1,7 @@
 # Frontend Foundation & API Integration — 9 December 2026
 
 The frontend now reads Spring Boot data. Start the backend before using the UI;
-API failures show retry states, without a mock fallback. Authentication/reservations
-remain unavailable. Development seed venues and stock are unverified examples.
+API failures show retry states. With OIDC configured, customers can reserve and pick up offers, partners can operate their venue, and admins can approve applications. Development seed venues and stock are unverified examples.
 
 Start Docker, copy `.env.example` to `.env`, and set a local database user and
 unique password. Then run from the repository root:
@@ -56,6 +55,9 @@ BACKEND_URL=http://127.0.0.1:18080 make check
 npm run test:integration
 make integration # real disposable PostgreSQL, see backend testing documentation
 ```
+
+Run the three-role browser scenario on a fresh PostgreSQL 17 cluster with
+`npm run test:marketplace`. See the [environment and prerequisites](docs/frontend/TESTING.md#marketplace-on-postgresql).
 
 [Engineering report](docs/frontend/REPORT.md) · [Architecture](docs/frontend/ARCHITECTURE.md) ·
 [API and freshness](docs/frontend/API_INTEGRATION.md) · [Testing](docs/frontend/TESTING.md).

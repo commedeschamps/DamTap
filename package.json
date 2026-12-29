@@ -16,7 +16,8 @@
     "test:ci": "node --test --test-reporter=junit tests/*.test.mjs",
     "test:responsive": "node --test tests/responsive.browser.mjs",
     "test:integration": "node tests/run-browser.mjs",
-    "demo": "node scripts/demo.mjs"
+    "demo": "node scripts/demo.mjs",
+    "test:marketplace": "node scripts/test-marketplace.mjs"
   },
   "dependencies": {
     "@number-flow/react": "^0.6.2",
