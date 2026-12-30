@@ -87,7 +87,7 @@ async function readBody(request: NextRequest) {
 
 async function callback(request: NextRequest, config: AuthConfig) {
   const flowId = request.cookies.get(cookieName(config, "flow"))?.value;
-  const flow = flows.get(flowId);
+  const flow = flows.get(flowId, config.sessionSecret);
   if (!flow) {
     const response = redirect(config, "/auth/login?error=expired");
     cookie(response, config, "flow");
@@ -99,7 +99,7 @@ async function callback(request: NextRequest, config: AuthConfig) {
     return redirect(config, "/auth/login?error=expired");
   }
 
-  flows.delete(flowId);
+  flows.delete(flowId, config.sessionSecret);
   let response: NextResponse;
   try {
     if (query.has("error")) {
@@ -110,8 +110,8 @@ async function callback(request: NextRequest, config: AuthConfig) {
     if (lifetime < 1) throw new Error("Auth session already expired");
 
     const previous = request.cookies.get(cookieName(config, "session"))?.value;
-    sessions.delete(previous);
-    const id = sessions.create(session);
+    sessions.delete(previous, config.sessionSecret);
+    const id = sessions.create(session, config.sessionSecret);
     response = redirect(config, flow.returnTo);
     cookie(response, config, "session", id, lifetime);
   } catch {
@@ -129,7 +129,7 @@ export async function spring(
   path: string,
   init: Pick<RequestInit, "method" | "headers" | "body">,
 ) {
-  const session = sessions.get(sessionId);
+  const session = sessions.get(sessionId, config.sessionSecret);
   if (!session) {
     const response = problem(401, "Требуется вход в аккаунт");
     cookie(response, config, "session");
@@ -185,7 +185,7 @@ export async function spring(
     headers,
   });
   if (upstream.status === 401) {
-    sessions.delete(sessionId);
+    sessions.delete(sessionId, config.sessionSecret);
     cookie(response, config, "session");
   }
   return response;
@@ -254,7 +254,7 @@ export async function handleAuth(request: NextRequest, path: string) {
     const sessionId = request.cookies.get(cookieName(config, "session"))?.value;
     if (path === "callback") return await callback(request, config);
     if (path === "session") {
-      const session = sessions.get(sessionId);
+      const session = sessions.get(sessionId, config.sessionSecret);
       if (session) {
         return json({
           customer: session.customer,
@@ -328,19 +328,28 @@ export async function handleAuth(request: NextRequest, path: string) {
         body.returnTo,
       );
       const previous = request.cookies.get(cookieName(config, "flow"))?.value;
-      flows.delete(previous);
+      flows.delete(previous, config.sessionSecret);
       const response = json({
         ok: true,
         authorizationUrl: authorizationUrl.href,
       });
-      cookie(response, config, "flow", flows.create(flow), flowLifetime);
+      cookie(
+        response,
+        config,
+        "flow",
+        flows.create(flow, config.sessionSecret),
+        flowLifetime,
+      );
       return response;
     }
     if (isReservationAction)
       return await spring(config, sessionId, path, { method: "POST" });
 
-    sessions.delete(sessionId);
-    flows.delete(request.cookies.get(cookieName(config, "flow"))?.value);
+    sessions.delete(sessionId, config.sessionSecret);
+    flows.delete(
+      request.cookies.get(cookieName(config, "flow"))?.value,
+      config.sessionSecret,
+    );
     const response = json({ ok: true });
     cookie(response, config, "session");
     cookie(response, config, "flow");

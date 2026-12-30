@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { test } from "node:test";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import next from "next/server.js";
@@ -8,6 +8,7 @@ import { loadTs } from "./load-ts.mjs";
 const { NextRequest } = next;
 const { handleAuth } = await loadTs("features/auth/server/gateway");
 const { readConfig } = await loadTs("features/auth/server/config");
+const { createAuthStore } = await loadTs("features/auth/server/store");
 
 test("OIDC callback, private Spring proxy, expiry and logout", async (t) => {
   const issuer = "https://idp.example/realm";
@@ -661,4 +662,208 @@ test("POST /api/auth/partner-applications validates input and forwards Bearer JW
   assert.deepEqual(forwarded, [
     { venue: "Кофейня «Рассвет»", email: "owner@example.kz" },
   ]);
+});
+
+test("readConfig validates optional AUTH_SESSION_SECRET length", (t) => {
+  const vars = {
+    AUTH_ORIGIN: "https://damtap.example",
+    CUSTOMER_JWT_ISSUER: "https://idp.example/realm",
+    CUSTOMER_JWT_AUDIENCE: "damtap-api",
+    AUTH_OIDC_CLIENT_ID: "damtap-web",
+    AUTH_OIDC_CLIENT_SECRET: "fixture-secret",
+  };
+  for (const [name, value] of Object.entries(vars)) {
+    const previous = process.env[name];
+    process.env[name] = value;
+    t.after(() => {
+      if (previous === undefined) delete process.env[name];
+      else process.env[name] = previous;
+    });
+  }
+  const prevSecret = process.env.AUTH_SESSION_SECRET;
+  t.after(() => {
+    if (prevSecret === undefined) delete process.env.AUTH_SESSION_SECRET;
+    else process.env.AUTH_SESSION_SECRET = prevSecret;
+  });
+
+  delete process.env.AUTH_SESSION_SECRET;
+  assert.equal(readConfig().sessionSecret, undefined);
+
+  process.env.AUTH_SESSION_SECRET = "too-short-secret";
+  assert.throws(() => readConfig(), /Invalid AUTH_SESSION_SECRET/);
+
+  const valid = randomBytes(24).toString("hex");
+  process.env.AUTH_SESSION_SECRET = valid;
+  assert.equal(readConfig().sessionSecret, valid);
+});
+
+test("encrypted session store works across separate instances and rejects tampering", async (t) => {
+  const secret = randomBytes(32).toString("hex");
+  const issuer = "https://sealed-idp.example/realm";
+  const origin = "https://damtap.example";
+  const backend = "http://127.0.0.1:18080";
+  const audience = "damtap-api";
+  const clientId = "damtap-web";
+
+  // Verify cross-instance decryption, purpose isolation, expiry, and revocation.
+  const storeA = createAuthStore();
+  const storeB = createAuthStore();
+  const sealedSession = storeA.sessions.create(
+    {
+      customer: { id: "u-1", firstName: "Алия" },
+      accessToken: "jwt-sample",
+      expiresAt: Date.now() + 60_000,
+    },
+    secret,
+  );
+  assert.ok(sealedSession.startsWith("v1."));
+  assert.deepEqual(storeB.sessions.get(sealedSession, secret)?.customer, {
+    id: "u-1",
+    firstName: "Алия",
+  });
+  // Flow store must reject a session cookie (HKDF purpose + AAD mismatch).
+  assert.equal(storeB.flows.get(sealedSession, secret), undefined);
+  // Tampered token must fail authentication tag check.
+  const tampered =
+    sealedSession.slice(0, -1) + (sealedSession.endsWith("A") ? "B" : "A");
+  assert.equal(storeB.sessions.get(tampered, secret), undefined);
+  // Opaque/unsealed string must be rejected when secret is configured.
+  assert.equal(storeB.sessions.get("opaque-id-12345", secret), undefined);
+  // Expired sealed token must be rejected.
+  const expired = storeA.sessions.create(
+    {
+      customer: { id: "u-1", firstName: "Алия" },
+      accessToken: "jwt-expired",
+      expiresAt: Date.now() - 1000,
+    },
+    secret,
+  );
+  assert.equal(storeB.sessions.get(expired, secret), undefined);
+  // Revocation blocks replay in the same runtime instance.
+  storeB.sessions.delete(sealedSession, secret);
+  assert.equal(storeB.sessions.get(sealedSession, secret), undefined);
+
+  // End-to-end gateway test with AUTH_SESSION_SECRET enabled.
+  const vars = {
+    AUTH_ORIGIN: origin,
+    CUSTOMER_JWT_ISSUER: issuer,
+    CUSTOMER_JWT_AUDIENCE: audience,
+    AUTH_OIDC_CLIENT_ID: clientId,
+    AUTH_OIDC_CLIENT_SECRET: "fixture-secret",
+    AUTH_SESSION_SECRET: secret,
+    NEXT_PUBLIC_AUTH_ENABLED: "true",
+    BACKEND_URL: backend,
+  };
+  for (const [name, value] of Object.entries(vars)) {
+    const previous = process.env[name];
+    process.env[name] = value;
+    t.after(() => {
+      if (previous === undefined) delete process.env[name];
+      else process.env[name] = previous;
+    });
+  }
+
+  const { publicKey, privateKey } = await generateKeyPair("RS256");
+  const jwk = {
+    ...(await exportJWK(publicKey)),
+    kid: "sealed-kid",
+    alg: "RS256",
+  };
+  let authorization;
+  t.mock.method(globalThis, "fetch", async (request) => {
+    const url = String(request instanceof Request ? request.url : request);
+    if (url === issuer + "/.well-known/openid-configuration") {
+      return Response.json({
+        issuer,
+        authorization_endpoint: issuer + "/authorize",
+        token_endpoint: issuer + "/token",
+        jwks_uri: issuer + "/keys",
+        response_types_supported: ["code"],
+        subject_types_supported: ["public"],
+        id_token_signing_alg_values_supported: ["RS256"],
+        token_endpoint_auth_methods_supported: ["client_secret_basic"],
+        code_challenge_methods_supported: ["S256"],
+      });
+    }
+    if (url === issuer + "/keys") return Response.json({ keys: [jwk] });
+    if (url === issuer + "/token") {
+      const idToken = await new SignJWT({
+        nonce: authorization.searchParams.get("nonce"),
+        given_name: "Динара",
+      })
+        .setProtectedHeader({ alg: "RS256", kid: jwk.kid })
+        .setSubject("sealed-user")
+        .setIssuer(issuer)
+        .setAudience(clientId)
+        .setIssuedAt()
+        .setExpirationTime("3m")
+        .sign(privateKey);
+      const accessToken = await new SignJWT({})
+        .setProtectedHeader({ alg: "RS256", kid: jwk.kid })
+        .setSubject("sealed-user")
+        .setIssuer(issuer)
+        .setAudience(audience)
+        .setIssuedAt()
+        .setExpirationTime("3m")
+        .sign(privateKey);
+      return Response.json({
+        id_token: idToken,
+        access_token: accessToken,
+        token_type: "Bearer",
+        expires_in: 60,
+      });
+    }
+    if (url === backend + "/api/reservations") {
+      return Response.json([]);
+    }
+    throw new Error("Unexpected URL: " + url);
+  });
+
+  function call(path, { body, cookie } = {}) {
+    const headers = new Headers();
+    if (cookie) headers.set("Cookie", cookie);
+    if (body) {
+      headers.set("Origin", origin);
+      headers.set("X-DamTap-Request", "auth");
+      headers.set("Content-Type", "application/json");
+    }
+    return handleAuth(
+      new NextRequest(origin + "/api/auth/" + path, {
+        method: body ? "POST" : "GET",
+        body: body && JSON.stringify(body),
+        headers,
+      }),
+      path.split("?")[0],
+    );
+  }
+
+  const started = await call("login", { body: { returnTo: "/admin" } });
+  authorization = new URL((await started.json()).authorizationUrl);
+  const flowCookie = started.cookies.get("__Host-damtap-flow");
+  assert.ok(flowCookie.value.startsWith("v1."));
+  const cb = await call(
+    "callback?code=c-sealed&state=" + authorization.searchParams.get("state"),
+    { cookie: flowCookie.name + "=" + flowCookie.value },
+  );
+  assert.equal(cb.headers.get("Location"), origin + "/admin");
+  const sessionCookie = cb.cookies.get("__Host-damtap-session");
+  assert.ok(sessionCookie.value.startsWith("v1."));
+  const cookieHeader = sessionCookie.name + "=" + sessionCookie.value;
+
+  const sessionRes = await (
+    await call("session", { cookie: cookieHeader })
+  ).json();
+  assert.deepEqual(sessionRes.customer, {
+    id: "sealed-user",
+    firstName: "Динара",
+  });
+  assert.equal(
+    (await call("reservations", { cookie: cookieHeader })).status,
+    200,
+  );
+  await call("logout", { body: {}, cookie: cookieHeader });
+  assert.deepEqual(
+    await (await call("session", { cookie: cookieHeader })).json(),
+    { customer: null },
+  );
 });
