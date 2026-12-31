@@ -1,4 +1,4 @@
-# Backend hardening
+# Staging and recovery
 
 ## Staging
 
@@ -99,33 +99,6 @@ in the engineering proposal as provisional targets. A short local run is a compa
 and smoke test. Before rollout, run the full-duration workload, recovery rehearsal and
 alerts in staging, then record staging RPO/RTO and capacity.
 
-### Local evidence
+## Release rehearsal
 
-The 22-second before/after runs used Java 17, PostgreSQL 17.10, Node 24 and the default
-10-connection pool on the same macOS host. Each mode and revision completed 220
-catalogue reads and 44 bookings with zero transport or HTTP errors. The database
-recorded 44 reservations and 44 stock decrements per run. Timings include cold requests.
-
-| Strategy | Catalogue p95/p99 before → after | Booking p95/p99 before → after |
-| -------- | -------------------------------- | ------------------------------ |
-| Static   | 30/62 → 29/58 ms                 | 14/197 → 15/196 ms             |
-| Dynamic  | 151/195 → 146/167 ms             | 8/222 → 7/198 ms               |
-
-The cleanup selection used a sequential scan on a synthetic 100,000-reservation
-sample with 100 digests. Its local execution time fell from 2.14 ms to 0.13 ms
-with the partial index. The API runs are smoke comparisons. They do not establish
-staging capacity or a price-strategy latency improvement.
-
-The local staging-profile smoke test used PostgreSQL TLS, distinct database roles,
-mounted credentials and a synthetic HTTPS issuer. It verified cached keys during a
-JWKS outage, 503 for an unverifiable rotated key, and recovery after the key returned.
-A PostgreSQL restart produced 503 and readiness DOWN while liveness stayed up. A
-committed booking replayed with the original ID and stock was decremented once.
-
-## Rollout blockers
-
-Verify the built container and its secret mounts on the staging host. Use the actual
-staging database certificate, isolated OIDC realm, callback and signing-key rotation
-policy. Run the 10-minute workloads in both pricing modes, verify alert delivery,
-and rehearse a restore from the staging backup before deciding production pool
-limits or rollout timing.
+Rehearse restoration in a separate database and record observed RPO and RTO. Check identity provider cold starts and key rotation, database disconnects, replay of a booking after an uncertain response, and alert delivery. Verify the previous app version works against the migrated schema before rolling back an image. Use the [database guide](../backend/DATABASE.md#backup-and-restore) for backup and restoration.

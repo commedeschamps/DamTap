@@ -116,10 +116,14 @@ erDiagram
 
 Identity is external. Approved applications grant the applicant ownership of a restaurant. Managed offers reference the restaurant and pickup location. Legacy offers retain their display-only venue.
 
-V2 adds nullable initial marketplace price, minimum price and initial inventory. New offers record real initial values; their minimum equals their static initial price until a validated floor-setting workflow exists. Existing rows are not backfilled with invented history. For legacy rows, pricing uses the current price as a conservative floor and leaves initial price/inventory unknown. Price snapshots on reservations never change. A later pricing update must hold the same offer row lock and update current price/floor consistently with DB constraints.
+V2 adds nullable initial marketplace price, minimum price and initial inventory. New offers record initial values. Managed offers can set a validated floor through the partner pricing workflow. Existing rows are not backfilled with invented history. For legacy rows, pricing uses the current price as a conservative floor and leaves initial price/inventory unknown. Price snapshots on reservations never change. A later pricing update must hold the same offer row lock and update current price/floor consistently with DB constraints.
 
 ### Restaurant rollout
 
 V7 adds restaurants, memberships and locations, and links managed offers to a tenant and pickup location. Existing offers have null tenant and publication state and stay on their existing lifecycle. Approval uses the recorded applicant subject; legacy applications without one require a fresh verified application or a separately reviewed recovery process. V8 adds code digests and explicit no-show timestamps. Existing reservation status values remain valid under both migrations.
 
 Apply V7 and V8 additively before enabling partner writes. Finish rolling out readers and customer clients before allowing managed offers or new reservation states. A prior binary knows only the original statuses and cannot safely operate on managed bookings. Before rollback, stop partner writes and verify the previous binary's data compatibility. After managed writes begin, prefer roll-forward; restore only with a rehearsed reconciliation plan. [Flyway versioned migrations](https://documentation.red-gate.com/flyway/flyway-concepts/migrations/versioned-migrations)
+
+V9 indexes pickup digest cleanup. V10 and V11 add food-safety deadlines and
+pricing priority. V12 adds [administration and audit storage](ADMINISTRATION.md)
+and registers subjects from historical application, reservation and membership data.

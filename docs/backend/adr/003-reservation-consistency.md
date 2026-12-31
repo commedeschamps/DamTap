@@ -6,4 +6,4 @@ Decision: preserve PESSIMISTIC_WRITE on the offer in the reservation transaction
 
 Alternatives: optimistic retry would need coordinated quota/conflict handling; atomic stock decrement alone does not serialize the per-customer aggregate quota; distributed locks add infrastructure and can diverge from DB transactions.
 
-Consequences: writes to a popular offer serialize. Lock/statement timeouts bound waiting; conflicting requests retry. Keep transactions short and avoid remote calls under the lock. Reservation retry idempotency remains future payment work; the current three-portion quota is not an idempotency mechanism.
+Consequences: writes to a popular offer serialize. Lock/statement timeouts bound waiting; conflicting requests retry. Keep transactions short and avoid remote calls under the lock. The API now supports customer-scoped idempotency keys as documented in the [REST contract](../API.md). Managed booking additionally locks the restaurant before the offer to serialize suspension.

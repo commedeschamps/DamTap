@@ -30,8 +30,8 @@ its inherited PostgreSQL suite prove SQL filters/facets, page totals, ID archive
 price/stock updates and legacy/security contracts against real application services.
 
 Responsive viewports: 320/360/375/390/430/768/1024/1280/1440/1920. Screenshots and measurements
-are written to ignored output/playwright; no Lighthouse scores are inferred. See
-REPORT.md for exact executed results and remaining limits.
+are written to ignored `output/playwright`. Use the generated results from the
+current revision when reviewing a change.
 
 The test runner generates an ephemeral admin key only for its isolated backend and
 passes it to the Node integration test, never browser code. That test creates
@@ -53,11 +53,7 @@ permission, checks explicit activation, 1/3/5 km SQL results, distance ordering 
 unknown-coordinate exclusion, then denies permission via Chromium CDP. It verifies
 that no coordinates are serialized in URLs/storage and reload does not auto-prompt.
 
-PostgreSQL verification can use the documented disposable external test DB contract
-when Docker is unavailable. In this refactor the full `make integration` ran against
-a temporary local PostgreSQL 17 cluster (UTF-8 locale), port 18543, DB
-`damtap_refactor_test`. The cluster was stopped and removed afterward. V1→V5 migration
-checks preserve existing prices/history and leave unknown venue coordinates null.
+See [backend testing](../backend/TESTING.md) for the disposable PostgreSQL contract.
 
 ## Marketplace on PostgreSQL
 

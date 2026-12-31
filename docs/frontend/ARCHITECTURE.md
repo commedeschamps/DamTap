@@ -1,6 +1,6 @@
 # Frontend architecture
 
-Public routes remain `/`, `/offers`, `/offers/[id]`. Route modules orchestrate direct
+Public marketplace routes are `/`, `/offers`, `/offers/[id]`. Route modules orchestrate direct
 Spring reads. Shared layout owns Header/Footer via ApplicationShell. Existing UI,
 CSS tokens, brand assets, local fonts, Radix/Vaul/Motion controls are retained.
 
@@ -16,7 +16,7 @@ CSS tokens, brand assets, local fonts, Radix/Vaul/Motion controls are retained.
 - `shared/api/server.ts`: server-only trusted service-origin adapter.
 - `shared/api/config.ts`: server/config-only environment validation, also used by
   Next rewrites. Never import it into browser code.
-- `components`: established visual components; no speculative auth/merchant modules.
+- `components`: shared visual components and design primitives.
 - `lib`: existing pure presentation/search/time/storage helpers retained gradually.
 - `tests/fixtures`: legacy prototype data/session utilities, isolated from runtime.
 
@@ -24,4 +24,28 @@ No state library, schema library or generated-code dependency was added. Existin
 small manual decoders enforce the actual REST contract at the unknown JSON boundary.
 No barrel mixes server and client exports. Backend does filtering/counting before
 paging; clients never search/sort an individual catalogue page as a global dataset.
-See API_INTEGRATION.md for contract limits and DATA_FLOW.md for flow.
+See [API integration](API_INTEGRATION.md) for request and response contracts.
+
+## Data flow
+
+```mermaid
+flowchart LR
+  DB[(PostgreSQL / dev H2)] --> SQL[SQL predicates and pagination]
+  SQL --> Spring[Spring DTO + PricingService]
+  Spring --> Server[server-only reads]
+  Server --> Routes[Next routes and metadata]
+  Routes --> UI[Existing DamTap components]
+  URL[nuqs URL state] --> Query[Bounded query serializer]
+  Favorites[Local favorite IDs] --> Query
+  Query --> Browser[Abortable same-origin read]
+  Browser --> Spring
+  Spring --> Decode[Runtime decoder and mapper]
+  Decode --> UI
+```
+
+Loading, failure and empty are distinct. Empty means a successful zero-result page.
+Archive is independent of search/pagination and does not infer missing IDs from the
+visible page. Timers use authoritative ISO deadlines in Asia/Almaty and a shared clock.
+The client derives discounts/savings and availability, never prices or new deadlines.
+
+Private surfaces use the Next.js server gateway and Spring authorization. See [account and OIDC](AUTH.md), [partner workspace](PARTNER.md) and [administration](ADMINISTRATION.md).

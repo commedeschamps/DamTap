@@ -88,3 +88,14 @@ Thumbs.db
 .venv/
 __pycache__/
 *.pyc
+
+# Local verification and scratch directories
+/playwright-report/
+/test-results/
+/blob-report/
+/screenshots/
+/illustration-review/
+/reports/generated/
+/tmp/
+/temp/
+.ruff_cache/
