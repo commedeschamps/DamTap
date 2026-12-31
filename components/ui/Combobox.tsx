@@ -1,7 +1,7 @@
 "use client";
 
 import { Command } from "cmdk";
-import { Check, ChevronDown, Search } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { useState, type ComponentProps } from "react";
 import * as Popover from "./Popover";
 import { choiceRow, inputField } from "./fields";
@@ -14,31 +14,6 @@ type Props = Pick<
   label: string;
   options: readonly Option<string>[];
 };
-
-export function SearchBox({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div className="relative min-w-0">
-      <Search
-        aria-hidden
-        size={16}
-        className="pointer-events-none absolute top-3.5 left-3 text-muted-readable"
-      />
-      <input
-        className={inputField + " w-full pl-9"}
-        aria-label="Поиск по списку"
-        placeholder="Поиск по списку"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </div>
-  );
-}
 
 export default function Combobox({ options, label, ...props }: Props) {
   const [value, setValue] = useState(String(props.defaultValue ?? ""));

@@ -275,7 +275,10 @@ test(
     await confirmAdmin(admin, "Отклонить", rejection);
     await admin.locator("dl").getByText("Отклонено", { exact: true }).waitFor();
     await applicant.goto(web + "/partner");
-    await applicant.getByText(rejection, { exact: true }).waitFor();
+    await applicant
+      .getByRole("main")
+      .getByText(rejection, { exact: true })
+      .waitFor();
     await screenshotAdmin(admin, "application");
     const restaurant = db.query(
       "SELECT restaurant_id FROM restaurant_members m JOIN restaurants r" +
