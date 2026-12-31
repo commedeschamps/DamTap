@@ -7,6 +7,8 @@ import { textLink } from "@/components/ui/actions";
 import AuthForm from "@/features/auth/AuthForm";
 import { isMode, returnPath, screens } from "@/features/auth/model";
 import styles from "@/features/auth/Layout.module.css";
+import bakeryArt from "@/public/images/auth-bakery.webp";
+import promenadeArt from "@/public/images/auth-promenade.webp";
 
 type Props = {
   params: Promise<{ mode: string }>;
@@ -119,11 +121,7 @@ export default async function AuthPage({ params, searchParams }: Props) {
               alt=""
               fill
               className="object-cover object-[center_45%] phone:object-[center_22%]"
-              src={
-                register
-                  ? "/images/auth-bakery.webp"
-                  : "/images/auth-promenade.webp"
-              }
+              src={register ? bakeryArt : promenadeArt}
               sizes={
                 "(max-width: 540px) calc(100vw - 2rem), " +
                 "(max-width: 767px) 32rem, (max-width: 1199px) 53vw, 38rem"

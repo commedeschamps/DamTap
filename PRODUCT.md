@@ -50,7 +50,7 @@ mobile навигацию; на телефоне используется ниж
 
 ## Evidence on Hand
 
-Макет design/mockup.png, DamTap_Assets_Pack_1 и DamTap_Food_Assets_Pack_2. Изолированные frontend fixtures — в tests/fixtures; development seed — в backend/src/main/resources/demo-offers.json. Логотип взят без перерисовки из design/DamTap_Fork_Logo_Ready; герой — точная копия design/DamTap_Hero_Replacement/hero-detailed.webp в public/images/hero-detailed.webp. Вложенного макета в пакете замены нет; design/mockup.png остаётся исходным эталоном.
+Макет design/mockup.png, DamTap_Assets_Pack_1 и DamTap_Food_Assets_Pack_2. Изолированные frontend fixtures — в tests/fixtures; development seed — в backend/src/main/resources/demo-offers.json. Логотип взят без перерисовки из design/DamTap_Fork_Logo_Ready; канон сюжетных иллюстраций — оригинальный `public/images/hero-astana.webp`. Правила обновления закреплены в [художественном каноне](docs/design/ILLUSTRATION_STYLE.md). Вложенного макета в пакете замены нет; design/mockup.png остаётся исходным эталоном.
 
 ## Accessibility & Inclusion
 

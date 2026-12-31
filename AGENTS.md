@@ -6,6 +6,8 @@ DamTap — платформа продажи остатков еды со ски
 Структура: app/ (страницы /, /offers, /offers/[id]), components/ (Header, Hero, CategoryRow, OfferCard, OfferStrip, HowItWorks, BusinessBanner, Footer), features/offers/model/offer.ts (доменная модель предложения: id, title, venue, category, district, address, image, distanceKm, price, oldPrice, pickupStartsAt, endsAt, pickupInstructions, quantityLeft, allergens).
 Правила: адаптивность (на телефоне нижняя навигация), семантическая вёрстка и aria-метки, контраст не ниже WCAG AA, цвета и скругления только через токены, таймер на карточке считается реально от endsAt, язык интерфейса русский.
 
+При любых изменениях, связанных с иллюстрациями, обязательно прочитай и соблюдай [канон сюжетных иллюстраций DamTap](docs/design/ILLUSTRATION_STYLE.md). Оригинальный hero главной страницы — единственный художественный эталон и сохраняется без изменений.
+
 ## Проверки качества
 
 - Единый локальный gate: `make check`. Backend: `cd backend && ./mvnw verify` (Java 17, Maven Wrapper). Frontend: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` (проверенный Node 24).
