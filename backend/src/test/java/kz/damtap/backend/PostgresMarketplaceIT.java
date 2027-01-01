@@ -93,6 +93,59 @@ class PostgresMarketplaceIT extends PartnerMarketplaceTest {
   }
 
   @Test
+  void operationsAnalyticsKeepsPublicationCohortsWhenPricesChange() throws Exception {
+    String owner = "research-owner";
+    var restaurant = tenant(owner);
+    String path = "/api/partner/restaurants/" + restaurant.id();
+    Map<String, Object> input =
+        Map.ofEntries(
+            Map.entry("locationId", restaurant.location()),
+            Map.entry("title", "Research surplus"),
+            Map.entry("category", "ready"),
+            Map.entry("image", "/images/food/chocolate-croissant.webp"),
+            Map.entry("price", 700),
+            Map.entry("oldPrice", 1000),
+            Map.entry("minimumPrice", 600),
+            Map.entry("quantity", 3),
+            Map.entry("pickupStartsAt", START.toString()),
+            Map.entry("endsAt", END.toString()),
+            Map.entry("pickupInstructions", "At the counter"),
+            Map.entry("allergens", java.util.List.of()),
+            Map.entry("pricingMode", "DYNAMIC"));
+    String dynamic =
+        json(send(post(path + "/offers"), owner, input).andExpect(status().isCreated()))
+            .path("offer")
+            .path("id")
+            .asText();
+    send(post(path + "/offers/" + dynamic + "/publish"), owner, null).andExpect(status().isOk());
+    send(
+            post(path + "/offers/" + dynamic + "/pricing"),
+            owner,
+            Map.of("price", 700, "reason", "Control test", "pricingMode", "STATIC"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.publication.pricingMode").value("DYNAMIC"));
+    String fixed = draft(restaurant, owner);
+    send(post(path + "/offers/" + fixed + "/publish"), owner, null).andExpect(status().isOk());
+    String legacy = draft(restaurant, owner);
+    send(post(path + "/offers/" + legacy + "/publish"), owner, null).andExpect(status().isOk());
+    jdbc.update(
+        "update offers set published_at = null, allocated_portions = null, "
+            + "published_pricing_mode = null where id = ?",
+        legacy);
+    send(
+            get(path + "/analytics/operations")
+                .param("from", "2027-01-04")
+                .param("to", "2027-01-05"),
+            owner,
+            null)
+        .andExpect(jsonPath("$.metrics.inventory.offers").value(3))
+        .andExpect(jsonPath("$.metrics.food.counted").value(0))
+        .andExpect(
+            jsonPath("$.cohorts[*].pricingMode")
+                .value(org.hamcrest.Matchers.contains("DYNAMIC", "STATIC", "UNKNOWN")));
+  }
+
+  @Test
   void cleanupSkipsLockedRowsThenRetriesWithoutChangingReservationState() throws Exception {
     var restaurant = tenant("cleanup-owner");
     String offer = draft(restaurant, "cleanup-owner");

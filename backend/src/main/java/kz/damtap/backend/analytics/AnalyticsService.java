@@ -22,17 +22,28 @@ class AnalyticsService {
   private static final int MAX_DAYS = 366;
   private final RestaurantService restaurants;
   private final AnalyticsRepository analytics;
+  private final OperationalAnalyticsRepository operations;
   private final Clock clock;
 
-  AnalyticsService(RestaurantService restaurants, AnalyticsRepository analytics, Clock clock) {
+  AnalyticsService(
+      RestaurantService restaurants,
+      AnalyticsRepository analytics,
+      OperationalAnalyticsRepository operations,
+      Clock clock) {
     this.restaurants = restaurants;
     this.analytics = analytics;
+    this.operations = operations;
     this.clock = clock;
   }
 
   SummaryView summary(UUID restaurant, String subject, PeriodInput input) {
     var query = scope(restaurant, subject, input);
     return new SummaryView(query.period(), analytics.summary(query));
+  }
+
+  OperationalAnalytics.Report operations(UUID restaurant, String subject, PeriodInput input) {
+    var query = scope(restaurant, subject, input);
+    return OperationalAnalytics.Report.of(query.period(), operations.segments(query));
   }
 
   DailyView daily(UUID restaurant, String subject, PeriodInput input) {

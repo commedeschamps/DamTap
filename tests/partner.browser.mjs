@@ -54,6 +54,8 @@ async function services(t) {
       DB_USER: "sa",
       DB_PASSWORD: "",
       SEED_DEMO: "false",
+      // All browser actors share loopback during this end-to-end run.
+      PUBLIC_WRITE_LIMIT: "120",
       OFFER_PHOTOS_DIRECTORY: media,
       ADMIN_API_KEY: adminKey,
       ADMIN_OIDC_SUBJECTS: "admin-user",
@@ -166,6 +168,27 @@ async function noOverflow(page) {
   );
 }
 
+async function recordCount(page, title, amounts) {
+  await page.getByRole("link", { name: "Сверить остаток · " + title }).click();
+  await page
+    .getByLabel("Физически осталось", { exact: true })
+    .fill(String(amounts.remaining));
+  await page
+    .getByLabel("Передано в дар", { exact: true })
+    .fill(String(amounts.donated));
+  await page
+    .getByLabel("Списано", { exact: true })
+    .fill(String(amounts.discarded));
+  await page.getByLabel("Другое", { exact: true }).fill("0");
+  if (amounts.grams !== undefined) {
+    await page
+      .getByLabel("Вес списанного, г (если измерен)")
+      .fill(String(amounts.grams));
+  }
+  await page.getByRole("button", { name: "Сохранить сверку" }).click();
+  await saved(page);
+}
+
 async function currentOrders(api, tenant, locationId) {
   const now = Date.now();
   const today = dayFormat.format(now);
@@ -211,7 +234,7 @@ async function currentOrders(api, tenant, locationId) {
     actor: "buyer",
     method: "POST",
   });
-  return { picked, missed, expiry, code: code.code };
+  return { picked, missed, expiry, code: code.code, today };
 }
 
 test(
@@ -236,7 +259,12 @@ test(
         hours,
       },
     });
-    const { picked, missed, expiry, code } = await currentOrders(
+    const endOfCurrentDay = Date.parse(
+      dayFormat.format(Date.now()) + "T23:59:59+05:00",
+    );
+    const untilMidnight = endOfCurrentDay - Date.now();
+    if (untilMidnight < 60_000) await delay(untilMidnight + 1_500);
+    const { picked, missed, expiry, code, today } = await currentOrders(
       api,
       tenant,
       main.id,
@@ -280,8 +308,9 @@ test(
 
     await tab(page, "Предложения");
     await page.getByRole("link", { name: "Создать", exact: true }).click();
-    const tomorrow = dayFormat.format(Date.now() + 86_400_000);
-    await page.getByLabel("Название", { exact: true }).fill("Хлеб на завтра");
+    await page
+      .getByLabel("Название", { exact: true })
+      .fill("Хлеб на самовывоз");
     await page.getByText("Готовые иллюстрации", { exact: true }).click();
     await page
       .getByRole("button", { name: "Выбрать из списка: Путь к изображению" })
@@ -316,7 +345,7 @@ test(
     await page.getByLabel("Минимальная цена, ₸").fill("650");
     await page.getByLabel("Приоритет уценки").selectOption("WASTE_REDUCTION");
     await page.getByLabel("Количество порций").fill("4");
-    await page.getByLabel("Начало, дата", { exact: true }).fill(tomorrow);
+    await page.getByLabel("Начало, дата", { exact: true }).fill(today);
     const calendar = page.getByRole("button", {
       name: "Открыть календарь: Начало, дата",
     });
@@ -330,31 +359,31 @@ test(
     await datePanel.waitFor({ state: "hidden" });
     assert.equal(
       await page.getByLabel("Начало, дата", { exact: true }).inputValue(),
-      tomorrow,
+      today,
     );
     await page
       .getByRole("button", { name: "Выбрать время: Начало, время" })
       .click();
     await page
       .getByRole("dialog", { name: "Начало, время" })
-      .getByRole("button", { name: "11:00", exact: true })
+      .getByRole("button", { name: "00:00", exact: true })
       .click();
-    await page.getByLabel("Конец, дата", { exact: true }).fill(tomorrow);
-    await page.getByLabel("Конец, время", { exact: true }).fill("13:00");
+    await page.getByLabel("Конец, дата", { exact: true }).fill(today);
+    await page.getByLabel("Конец, время", { exact: true }).fill("23:59:59");
     await page
       .getByLabel("Безопасно до (необязательно)")
-      .fill(tomorrow + "T15:00");
+      .fill(today + "T23:59:59");
     await page
       .getByLabel("Инструкция по выдаче")
       .fill("Спросите у сотрудника за стойкой");
     await page.getByRole("button", { name: "Создать черновик" }).click();
     await saved(page);
     await page
-      .getByRole("row", { name: /Хлеб на завтра/ })
+      .getByRole("row", { name: /Хлеб на самовывоз/ })
       .getByText(/Безопасно до/)
       .waitFor();
     await page
-      .getByRole("link", { name: "Редактировать: Хлеб на завтра" })
+      .getByRole("link", { name: "Редактировать: Хлеб на самовывоз" })
       .click();
     assert.equal(
       await page.getByLabel("Минимальная цена, ₸").inputValue(),
@@ -367,7 +396,7 @@ test(
     assert.ok(
       (
         await page.getByLabel("Безопасно до (необязательно)").inputValue()
-      ).startsWith(tomorrow + "T15:00"),
+      ).startsWith(today + "T23:59:59"),
     );
     await page.getByLabel("Название", { exact: true }).fill("Хлеб и булочки");
     await page.getByRole("button", { name: "Сохранить изменения" }).click();
@@ -383,6 +412,37 @@ test(
     await page.getByLabel("Добавить или убрать порции").fill("2");
     await page.getByRole("button", { name: "Сохранить изменения" }).click();
     await saved(page);
+    const pilotOffer = (await api(tenant + "/offers")).items.find(
+      ({ offer }) => offer.title === "Хлеб и булочки",
+    ).offer;
+    const pilotBuyer = await login(browser, web, idp, "pilot-buyer");
+    await pilotBuyer.page.goto(web + "/offers/" + pilotOffer.id);
+    await pilotBuyer.page
+      .getByRole("button", { name: "Забронировать", exact: true })
+      .click();
+    await pilotBuyer.page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Подтвердить бронирование" })
+      .click();
+    await pilotBuyer.page
+      .getByText("Бронь создана.", { exact: true })
+      .waitFor();
+    const pilotBooking = (
+      await api("/v2/reservations", { actor: "pilot-buyer" })
+    ).items[0];
+    assert.equal(pilotBooking.offerId, pilotOffer.id);
+    assert.equal(pilotBooking.unitPrice, 790);
+    await pilotBuyer.page.goto(
+      web + "/account/reservations?selected=" + pilotBooking.id,
+    );
+    await pilotBuyer.page
+      .getByRole("button", { name: "Получить код выдачи" })
+      .click();
+    const pilotCode = await pilotBuyer.page
+      .getByText(/^[A-Za-z0-9_-]{22}$/)
+      .innerText();
+    await pilotBuyer.context.close();
+
     await page.getByRole("link", { name: "Цена: Хлеб и булочки" }).click();
     await page.getByLabel("Базовая цена, ₸").fill("725");
     await page.getByLabel("Приоритет уценки").selectOption("REVENUE_RECOVERY");
@@ -402,10 +462,57 @@ test(
         new URLSearchParams({ url: changed.offer.image, w: "640", q: "75" }),
     );
     assert.equal(optimized.status(), 200);
-    assert.equal(changed.offer.quantityLeft, 6);
+    assert.equal(changed.offer.quantityLeft, 5);
     assert.equal(changed.basePrice, 725);
     assert.equal(changed.pricingPriority, "REVENUE_RECOVERY");
     assert.ok(changed.offer.safeUntil);
+    await page
+      .getByRole("link", { name: "Заменить фото: Хлеб и булочки" })
+      .click();
+    const dragPhoto = await page.evaluateHandle((base64) => {
+      const decoded = Uint8Array.from(atob(base64), (char) =>
+        char.charCodeAt(0),
+      );
+      const transfer = new DataTransfer();
+      transfer.items.add(
+        new File([decoded], "replacement.png", { type: "image/png" }),
+      );
+      return transfer;
+    }, png);
+    await page
+      .getByText("JPEG или PNG, до 4 МБ. Можно перетащить файл сюда.")
+      .dispatchEvent("drop", { dataTransfer: dragPhoto });
+    await page.getByText("Фото загружено. Сохраните изменения.").waitFor();
+    await page.getByRole("button", { name: "Сохранить фото" }).click();
+    await saved(page);
+    await dragPhoto.dispose();
+    const replaced = (await api(tenant + "/offers")).items.find(
+      ({ offer }) => offer.id === pilotOffer.id,
+    ).offer;
+    assert.notEqual(replaced.image, changed.offer.image);
+    assert.equal(
+      (await page.request.get(web + changed.offer.image)).status(),
+      404,
+    );
+    assert.equal((await page.request.get(web + replaced.image)).status(), 200);
+
+    await tab(page, "Бронирования");
+    const pilotRow = page.getByRole("row", { name: /Хлеб и булочки/ });
+    await pilotRow.getByRole("link", { name: "Выдать по коду" }).click();
+    await page.getByLabel("Код покупателя").fill(pilotCode);
+    await page.getByRole("button", { name: "Подтвердить выдачу" }).click();
+    await saved(page);
+    await pilotRow.getByRole("link", { name: "Записать оплату" }).click();
+    await page.getByLabel("Получено, ₸").fill("760");
+    await page.getByRole("button", { name: "Записать оплату" }).click();
+    await saved(page);
+    const pilotPaid = await api("/reservations/" + pilotBooking.id, {
+      actor: "pilot-buyer",
+    });
+    assert.equal(pilotPaid.totalPrice, 790);
+    assert.equal(pilotPaid.paidAmountKzt, 760);
+
+    await tab(page, "Предложения");
     await page.getByRole("link", { name: "Снять: Хлеб и булочки" }).click();
     await page.getByRole("button", { name: "Подтвердить снятие" }).click();
     await saved(page);
@@ -424,7 +531,9 @@ test(
       .getByText("Выдано", { exact: true })
       .waitFor();
     assert.equal(
-      (await api(tenant + "/reservations?status=PICKED_UP")).items[0].id,
+      (await api(tenant + "/reservations?status=PICKED_UP")).items.find(
+        ({ id }) => id === picked.id,
+      )?.id,
       picked.id,
     );
 
@@ -567,25 +676,23 @@ test(
       method: "POST",
     });
     await tab(page, "Закрытие дня");
-    await page
-      .getByRole("link", { name: /Сверить остаток.*Круассаны к выдаче/ })
-      .click();
-    await page.getByLabel("Физически осталось", { exact: true }).fill("1");
-    await page.getByLabel("Передано в дар", { exact: true }).fill("0");
-    await page.getByLabel("Списано", { exact: true }).fill("1");
-    await page.getByLabel("Другое", { exact: true }).fill("0");
-    await page.getByLabel("Вес списанного, г (если измерен)").fill("240");
-    await page.getByRole("button", { name: "Сохранить сверку" }).click();
-    await saved(page);
-    await page
-      .getByRole("link", { name: /Сверить остаток.*Пирог на самовывоз/ })
-      .click();
-    await page.getByLabel("Физически осталось", { exact: true }).fill("2");
-    await page.getByLabel("Передано в дар", { exact: true }).fill("2");
-    await page.getByLabel("Списано", { exact: true }).fill("0");
-    await page.getByLabel("Другое", { exact: true }).fill("0");
-    await page.getByRole("button", { name: "Сохранить сверку" }).click();
-    await saved(page);
+    await recordCount(page, "Круассаны к выдаче", {
+      remaining: 1,
+      donated: 0,
+      discarded: 1,
+      grams: 240,
+    });
+    await recordCount(page, "Пирог на самовывоз", {
+      remaining: 2,
+      donated: 2,
+      discarded: 0,
+    });
+    await recordCount(page, "Хлеб и булочки", {
+      remaining: 2,
+      donated: 1,
+      discarded: 2,
+      grams: 410,
+    });
     await page.getByLabel("Оплата и остатки сверены.").check();
     await page.getByRole("button", { name: "Подтвердить закрытие" }).click();
     await page.getByText("День закрыт", { exact: true }).first().waitFor();
@@ -593,7 +700,7 @@ test(
       tenant + "/closeouts/" + dayFormat.format(Date.now()),
     );
     assert.equal(closed.closed, true);
-    assert.equal(closed.orders.recordedKzt, 1300);
+    assert.equal(closed.orders.recordedKzt, 2060);
     assert.equal(closed.orders.noShow, 1);
     for (const width of [390, 820, 1440]) {
       await page.setViewportSize({ width, height: 960 });
@@ -616,6 +723,30 @@ test(
     await page.getByRole("button", { name: "Показать", exact: true }).click();
     await page.waitForURL((url) => url.searchParams.has("through"));
     await page.getByRole("heading", { name: "Лучшие предложения" }).waitFor();
+    const operations = page
+      .getByRole("heading", { name: "Результаты выдачи" })
+      .locator("xpath=ancestor::section[1]")
+      .locator("dl")
+      .first();
+    await operations.getByText(/2\s*060 ₸/).waitFor();
+    await operations.getByText("0,65 кг").waitFor();
+    await operations.getByText(/21,4\s*%/).waitFor();
+    const audit = await api(
+      tenant +
+        "/analytics/operations?" +
+        new URLSearchParams({
+          from: today,
+          to: dayFormat.format(Date.now() + 86_400_000),
+        }),
+    );
+    assert.equal(audit.metrics.payments.reservationSnapshotKzt, 3790);
+    assert.equal(audit.metrics.food.remaining, 5);
+    assert.equal(audit.metrics.food.donated, 3);
+    assert.equal(audit.metrics.food.discarded, 3);
+    assert.equal(audit.metrics.food.wasteGrams, 650);
+    assert.equal(audit.metrics.food.balanced, 3);
+    assert.equal(audit.cohorts[0].pricingMode, "STATIC");
+
     await chooseOption(
       page,
       page.getByRole("combobox", { name: "Точка", exact: true }).first(),
@@ -730,6 +861,14 @@ test(
       .getByRole("button", { name: "Подтвердить" })
       .click();
     await adminPage.getByText("Одобрено", { exact: true }).waitFor();
+    await adminPage.goto(
+      web + "/admin?section=reservations&id=" + pilotBooking.id,
+    );
+    const adminReceipt = adminPage.getByRole("main");
+    await adminReceipt
+      .getByText("Получено при выдаче", { exact: true })
+      .waitFor();
+    await adminReceipt.getByText("760 ₸", { exact: true }).waitFor();
     await adminCtx.close();
   },
 );

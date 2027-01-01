@@ -127,3 +127,10 @@ Apply V7 and V8 additively before enabling partner writes. Finish rolling out re
 V9 indexes pickup digest cleanup. V10 and V11 add food-safety deadlines and
 pricing priority. V12 adds [administration and audit storage](ADMINISTRATION.md)
 and registers subjects from historical application, reservation and membership data.
+
+V13 tracks offer-photo ownership and cleanup references. The image objects live
+in storage configured separately from PostgreSQL. V14 adds nullable recorded
+payments and an append-only revision history. V15 adds publication snapshots,
+stock movements, physical reconciliation revisions and restaurant-day events.
+Existing records retain unknown publication snapshots and payment amounts.
+Back up the photo storage alongside the database before pilot rollout.

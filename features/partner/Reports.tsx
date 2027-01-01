@@ -5,7 +5,16 @@ import type { CSSProperties } from "react";
 import { ArrowRight, CalendarDays } from "lucide-react";
 import { buttonClass, textLink } from "@/components/ui/actions";
 import { Empty, Hidden, label, Pager, panel, Panel, Table } from "./Dashboard";
-import type { Day, Location, Metrics, Page, Reservation } from "./contract";
+import {
+  pricingCohorts,
+  type Day,
+  type Location,
+  type Metrics,
+  type OperationalMetrics,
+  type OperationalReport,
+  type Page,
+  type Reservation,
+} from "./contract";
 import {
   formatNumber,
   fullDate,
@@ -159,11 +168,104 @@ export function Rates({ metrics }: { metrics: Metrics }) {
           <p>
             Доля отмен — от всех броней. Доли выдач и неявок — от выданных,
             истёкших и отмеченных как неявка броней. Стоимость выданного
-            рассчитана по ценам при бронировании. Оплата в отчёте не
-            учитывается.
+            рассчитана по ценам при бронировании. Фактическую оплату показывает
+            раздел «Результаты выдачи».
           </p>
         </details>
       </div>
+    </Panel>
+  );
+}
+
+function OperationalStats({ metrics }: { metrics: OperationalMetrics }) {
+  const portions = (value: number) =>
+    metrics.counted ? formatNumber(value) : "—";
+  const values = [
+    ["Сумма бронирований", money(metrics.snapshot)],
+    ["Фактически получено", metrics.payments ? money(metrics.received) : "—"],
+    [
+      "Доля реализованных порций",
+      metrics.sellThrough === null ? "—" : percent.format(metrics.sellThrough),
+    ],
+    ["Физически осталось", portions(metrics.remaining)],
+    ["Передано в дар", portions(metrics.donated)],
+    ["Списано порций", portions(metrics.discarded)],
+    [
+      "Измеренный вес списанного",
+      metrics.weighed ? formatNumber(metrics.wasteGrams / 1000) + " кг" : "—",
+    ],
+  ];
+  return (
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 xl:grid-cols-4">
+      {values.map(([name, value]) => (
+        <div key={name}>
+          <dt className="text-meta leading-snug text-muted-readable">{name}</dt>
+          <dd className="mt-1 text-body font-bold tabular-nums">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function OperationalResults({ report }: { report: OperationalReport }) {
+  const { metrics } = report;
+  return (
+    <Panel
+      title="Результаты выдачи"
+      subtitle="По дате выдачи · Астана"
+    >
+      {metrics.offers === 0 ? (
+        <Empty>В этом периоде нет предложений на выдачу.</Empty>
+      ) : (
+        <div className="grid gap-4 px-4 pb-4 sm:px-5">
+          <OperationalStats metrics={metrics} />
+          <div className="border-t border-border pt-3 text-meta text-muted-readable">
+            <h3 className="mb-1 text-label font-bold text-text">
+              Полнота данных
+            </h3>
+            <ul className="grid gap-1 sm:grid-cols-2">
+              <li>
+                Оплата записана по {metrics.payments} из {metrics.pickedUp}{" "}
+                выдач.
+              </li>
+              <li>
+                Сверка заполнена по {metrics.counted} из {metrics.offers}{" "}
+                предложений. Сошлось {metrics.balanced}.
+              </li>
+              <li>
+                Учётное количество известно по {metrics.capacityKnown} из{" "}
+                {metrics.offers} предложений.
+              </li>
+              <li>
+                Вес измерен по {metrics.weighed} из {metrics.discardedOffers}{" "}
+                предложений со списанием.
+              </li>
+            </ul>
+          </div>
+          <details className="border-t border-border pt-3 text-label">
+            <summary className="cursor-pointer font-bold">
+              По режиму цены при публикации
+            </summary>
+            <div className="mt-3 grid gap-4 divide-y divide-border">
+              {report.cohorts.map(({ pricingMode, metrics }) => (
+                <div
+                  key={pricingMode}
+                  className="pb-3"
+                >
+                  <h3 className="mb-2 font-bold">
+                    {pricingCohorts[pricingMode]} · {metrics.offers} предложений
+                  </h3>
+                  <OperationalStats metrics={metrics} />
+                </div>
+              ))}
+            </div>
+            <p className="text-meta text-muted-readable">
+              Доля реализации — выданные порции от учётного количества с учётом
+              корректировок. Вес суммируется по записям с измерением.
+            </p>
+          </details>
+        </div>
+      )}
     </Panel>
   );
 }

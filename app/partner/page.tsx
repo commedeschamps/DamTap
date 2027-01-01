@@ -10,6 +10,7 @@ import {
   location,
   member,
   offer,
+  operationalReport,
   pageOf,
   paymentRevision,
   rankedLocation,
@@ -46,6 +47,7 @@ import {
 import {
   Chart,
   KPIs,
+  OperationalResults,
   PickupQueue,
   Range,
   Ranking,
@@ -196,7 +198,7 @@ async function readTab(
     );
   }
 
-  const [metrics, days, offers, byLocation] = await Promise.all([
+  const [metrics, days, offers, byLocation, operations] = await Promise.all([
     getPartner(base + "/summary", summary, filter),
     getPartner(base + "/daily", daily, filter),
     getPartner(base + "/offers", pageOf(rankedOffer), { ...filter, ...page }),
@@ -205,10 +207,22 @@ async function readTab(
       page: scope.locationsPage ?? 0,
       size: pageSize,
     }),
+    getPartner(base + "/operations", operationalReport, filter).then(
+      (report) => ({ report }),
+      (error: unknown) => ({ error }),
+    ),
   ]);
   return (
     <>
       {range}
+      {"report" in operations ? (
+        <OperationalResults report={operations.report} />
+      ) : (
+        <Problem
+          error={operations.error}
+          retry={href(scope)}
+        />
+      )}
       <KPIs metrics={metrics} />
       <Rates metrics={metrics} />
       <Chart days={days} />

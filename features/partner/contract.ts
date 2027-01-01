@@ -314,3 +314,56 @@ export function closeout(value: unknown) {
   };
 }
 export type Closeout = ReturnType<typeof closeout>;
+
+export const pricingCohorts = {
+  STATIC: "Фиксированная цена",
+  DYNAMIC: "Динамическая цена",
+  UNKNOWN: "Режим не зафиксирован",
+} as const;
+
+function operationalMetrics(value: unknown) {
+  const row = object(value);
+  const inventory = object(row.inventory);
+  const payments = object(row.payments);
+  const food = object(row.food);
+  return {
+    offers: count(inventory.offers),
+    capacityKnown: count(inventory.capacityKnown),
+    netCapacity: count(inventory.netCapacity),
+    fulfilled: count(inventory.fulfilled),
+    sellThrough: row.sellThrough == null ? null : fraction(row.sellThrough),
+    snapshot: count(payments.reservationSnapshotKzt),
+    received: count(payments.recordedRevenueKzt),
+    pickedUp: count(payments.pickedUp),
+    payments: count(payments.recorded),
+    counted: count(food.counted),
+    balanced: count(food.balanced),
+    remaining: count(food.remaining),
+    donated: count(food.donated),
+    discarded: count(food.discarded),
+    other: count(food.other),
+    wasteGrams: count(food.wasteGrams),
+    discardedOffers: count(food.offersWithDiscard),
+    weighed: count(food.weighed),
+  };
+}
+export type OperationalMetrics = ReturnType<typeof operationalMetrics>;
+
+export function operationalReport(value: unknown) {
+  const row = object(value);
+  return {
+    metrics: operationalMetrics(row.metrics),
+    cohorts: array(
+      row.cohorts,
+      (entry) => {
+        const group = object(entry);
+        return {
+          pricingMode: oneOf(group.pricingMode, pricingCohorts),
+          metrics: operationalMetrics(group.metrics),
+        };
+      },
+      3,
+    ),
+  };
+}
+export type OperationalReport = ReturnType<typeof operationalReport>;

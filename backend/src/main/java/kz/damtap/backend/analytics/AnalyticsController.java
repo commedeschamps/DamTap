@@ -36,6 +36,14 @@ class AnalyticsController {
     return privateResponse(service.summary(restaurant, requireSubject(jwt), period));
   }
 
+  @GetMapping("/operations")
+  ResponseEntity<OperationalAnalytics.Report> operations(
+      @PathVariable UUID restaurant,
+      @AuthenticationPrincipal @Nullable Jwt jwt,
+      @Valid @ModelAttribute @ParameterObject PeriodInput period) {
+    return privateResponse(service.operations(restaurant, requireSubject(jwt), period));
+  }
+
   @GetMapping("/daily")
   ResponseEntity<DailyView> daily(
       @PathVariable UUID restaurant,

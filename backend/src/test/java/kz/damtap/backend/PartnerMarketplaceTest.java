@@ -333,7 +333,7 @@ class PartnerMarketplaceTest {
         .andExpect(jsonPath("$.orders.snapshotKzt").value(2800))
         .andExpect(jsonPath("$.orders.recordedKzt").value(650))
         .andExpect(jsonPath("$.offers[0].count.wasteGrams").value(325));
-    confirmConcurrently(day, owner, staff);
+    assertOneConcurrentWrite(day + "/confirm", Map.of("expectedRevision", 0), owner, staff);
     send(put(count), owner, correction).andExpect(status().isConflict());
     send(post(payment), staff, paymentInput(1, 0)).andExpect(status().isConflict());
     send(post(day + "/reopen"), staff, Map.of("expectedRevision", 1, "reason", "Review"))
@@ -347,6 +347,29 @@ class PartnerMarketplaceTest {
         .andExpect(jsonPath("$.history.length()").value(3))
         .andExpect(jsonPath("$.history[1].reason").value("Correct receipt"))
         .andExpect(jsonPath("$.closed").value(true));
+    send(
+            analytics(tenant, "/operations", "2027-01-04", "2027-01-05")
+                .param("locationId", tenant.location()),
+            staff,
+            null)
+        .andExpect(status().isOk())
+        .andExpect(header().string("Cache-Control", "no-store"))
+        .andExpect(jsonPath("$.period.timeZone").value("Asia/Almaty"))
+        .andExpect(jsonPath("$.metrics.sellThrough").value(0.2))
+        .andExpect(jsonPath("$.metrics.payments.reservationSnapshotKzt").value(2800))
+        .andExpect(jsonPath("$.metrics.payments.recordedRevenueKzt").value(650))
+        .andExpect(jsonPath("$.metrics.payments.recorded").value(1))
+        .andExpect(jsonPath("$.metrics.food.remaining").value(1))
+        .andExpect(jsonPath("$.metrics.food.donated").value(1))
+        .andExpect(jsonPath("$.metrics.food.discarded").value(1))
+        .andExpect(jsonPath("$.metrics.food.balanced").value(1))
+        .andExpect(jsonPath("$.metrics.food.wasteGrams").value(325))
+        .andExpect(jsonPath("$.metrics.food.weighed").value(1))
+        .andExpect(jsonPath("$.cohorts[0].pricingMode").value("STATIC"));
+    send(analytics(tenant, "/operations", "2027-01-05", "2027-01-06"), staff, null)
+        .andExpect(jsonPath("$.metrics.inventory.offers").value(0))
+        .andExpect(jsonPath("$.metrics.sellThrough").doesNotExist())
+        .andExpect(jsonPath("$.cohorts").isEmpty());
     assertThat(
             jdbc.queryForList(
                 "select actor from offer_reconciliations where offer_id = ? order by revision",
@@ -359,18 +382,34 @@ class PartnerMarketplaceTest {
         .isEqualTo(staff);
   }
 
-  private void confirmConcurrently(String day, String owner, String staff) throws Exception {
+  @Test
+  void concurrentStockAdjustmentsCannotRemoveTheSamePortionsTwice() throws Exception {
+    String owner = "stock-race-owner";
+    String staff = "stock-race-staff";
+    var restaurant = tenant(owner);
+    member(restaurant, owner, staff).andExpect(status().isOk());
+    String offer = draft(restaurant, owner);
+    action(restaurant, offer, "publish", owner).andExpect(status().isOk());
+    String stock = ROOT + restaurant.id() + "/offers/" + offer + "/stock";
+    assertOneConcurrentWrite(
+        stock, Map.of("adjustment", -2, "reason", "Portions moved"), owner, staff);
+    mvc.perform(get("/api/offers/" + offer)).andExpect(jsonPath("$.quantityLeft").value(1));
+    assertThat(
+            jdbc.queryForList(
+                "select delta from offer_stock_movements where offer_id = ?", Integer.class, offer))
+        .containsExactly(-2);
+  }
+
+  private void assertOneConcurrentWrite(
+      String path, Map<String, Object> input, String owner, String staff) throws Exception {
     var workers = Executors.newFixedThreadPool(2);
     try {
-      var input = Map.of("expectedRevision", 0);
       var first =
           workers.submit(
-              () ->
-                  send(post(day + "/confirm"), owner, input).andReturn().getResponse().getStatus());
+              () -> send(post(path), owner, input).andReturn().getResponse().getStatus());
       var second =
           workers.submit(
-              () ->
-                  send(post(day + "/confirm"), staff, input).andReturn().getResponse().getStatus());
+              () -> send(post(path), staff, input).andReturn().getResponse().getStatus());
       assertThat(List.of(first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS)))
           .containsExactlyInAnyOrder(200, 409);
     } finally {
