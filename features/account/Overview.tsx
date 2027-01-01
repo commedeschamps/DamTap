@@ -10,7 +10,8 @@ import useOfferPhotos from "./useOfferPhotos";
 import useAccountClock from "./useAccountClock";
 import ReservationRow, { ReservationColumnLabels } from "./ReservationRow";
 import Favorites from "./Favorites";
-import { reservationsPath } from "./model";
+import Recommendations from "./Recommendations";
+import { isActive, reservationsPath } from "./model";
 import {
   AccountEmptyState,
   AccountHeading,
@@ -21,10 +22,19 @@ import {
 export default function Overview({ partner }: { partner: boolean }) {
   const { user } = useSession();
   const { items, error, loaded, reload } = useReservations("recent");
-  const recent = items.slice(0, 3);
   const now = useAccountClock(
-    recent.flatMap((item) => [item.pickupStartsAt, item.endsAt]),
+    items.flatMap((item) => [item.pickupStartsAt, item.endsAt]),
   );
+  const recent = [...items]
+    .sort((a, b) => {
+      const activeA = isActive(a, now);
+      const activeB = isActive(b, now);
+      if (activeA !== activeB) return activeA ? -1 : 1;
+      return activeA
+        ? Date.parse(a.endsAt) - Date.parse(b.endsAt)
+        : Date.parse(b.createdAt) - Date.parse(a.createdAt);
+    })
+    .slice(0, 3);
   const photos = useOfferPhotos(recent);
 
   return (
@@ -111,6 +121,7 @@ export default function Overview({ partner }: { partner: boolean }) {
       </section>
 
       <Favorites preview />
+      <Recommendations />
     </div>
   );
 }

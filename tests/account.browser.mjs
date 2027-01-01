@@ -4,7 +4,9 @@ import { readFileSync, mkdirSync } from "node:fs";
 import { chromium } from "playwright";
 const origin = process.env.DAMTAP_TEST_URL ?? "http://127.0.0.1:3125";
 const output = "output/playwright/account";
-mkdirSync(output, { recursive: true });
+const screenshots = process.env.DAMTAP_ACCOUNT_SCREENSHOTS === "true";
+const smoke = process.env.DAMTAP_ACCOUNT_SMOKE === "true";
+if (screenshots) mkdirSync(output, { recursive: true });
 const now = Date.now();
 const start = new Date(now - 3600000).toISOString();
 const end = new Date(now + 3600000).toISOString();
@@ -36,6 +38,27 @@ test(
     let codeRequests = 0;
     let historyDelay;
     let cancels = 0;
+    let favorites = ["missing"];
+    let rejectFavorite = true;
+    let preferences = {
+      language: "ru",
+      pickupReminders: true,
+      newOfferNotifications: false,
+      categories: [],
+    };
+    const restaurantId = "86c2046a-284b-4529-b1fe-bb78537a45e8";
+    const restaurantName = "Пекарня у парка";
+    let following = true;
+    const notices = [2, 1].map((id) => ({
+      id: String(id),
+      type: id === 2 ? "NEW_OFFERS" : "CONFIRMED",
+      title: id === 2 ? restaurantName : offers[0].title,
+      restaurantId,
+      reservationId: null,
+      pickupDeadline: null,
+      createdAt: start,
+      read: false,
+    }));
     const reservation = (index, status, deadline = end) => ({
       id: `248bb27e-e25c-4a7d-8e35-${String(index).padStart(12, "0")}`,
       offerId: offers[index % 3].id,
@@ -71,6 +94,68 @@ test(
         },
       }),
     );
+    await page.route("**/api/auth/customer/**", async (route) => {
+      const request = route.request();
+      assert.equal(request.headers()["x-damtap-customer"], "account-test");
+      const url = new URL(request.url());
+      const path = url.pathname.slice("/api/auth/customer/".length);
+      const body = request.postDataJSON();
+      const unread = () => ({
+        unread: notices.filter((item) => !item.read).length,
+      });
+      if (path === "profile")
+        return route.fulfill({ json: { favorites, preferences } });
+      if (path === "favorites/import") {
+        favorites = [...new Set([...favorites, ...body.ids])];
+        return route.fulfill({ json: favorites });
+      }
+      if (path === "favorites") {
+        if (rejectFavorite) return route.fulfill({ status: 503, json: {} });
+        favorites = body.selected
+          ? [...new Set([...favorites, body.id])]
+          : favorites.filter((id) => id !== body.id);
+        return route.fulfill({ json: favorites });
+      }
+      if (path === "preferences") {
+        preferences = body;
+        return route.fulfill({ json: preferences });
+      }
+      if (path === "recommendations") return route.fulfill({ json: [] });
+      if (path === "following") {
+        const items = following
+          ? [{ id: restaurantId, name: restaurantName, available: true }]
+          : [];
+        return route.fulfill({
+          json: { items, totalElements: items.length, page: 0, size: 20 },
+        });
+      }
+      if (path === "following/" + restaurantId) {
+        if (body) following = body.selected;
+        return route.fulfill({ json: { following } });
+      }
+      if (path === "notifications/unread")
+        return route.fulfill({ json: unread() });
+      if (path === "notifications") {
+        const older = url.searchParams.has("before");
+        return route.fulfill({
+          json: {
+            items: [notices[older ? 1 : 0]],
+            nextBefore: older ? null : "2",
+            ...unread(),
+          },
+        });
+      }
+      if (path === "notifications/read-all") {
+        for (const item of notices)
+          if (Number(item.id) <= Number(body.through)) item.read = true;
+        return route.fulfill({ json: unread() });
+      }
+      if (path === "notifications/2/read") {
+        notices[0].read = body.selected;
+        return route.fulfill({ json: unread() });
+      }
+      return route.fulfill({ status: 404, json: {} });
+    });
     await page.route("**/api/auth/v2/reservations?**", async (route) => {
       await historyDelay;
       if (expired)
@@ -135,7 +220,7 @@ test(
     await page.addInitScript(() => {
       if (sessionStorage.getItem("account-fixture-seeded")) return;
       sessionStorage.setItem("account-fixture-seeded", "true");
-      localStorage.setItem("damtap-favorites", '["1","2","missing"]');
+      localStorage.setItem("damtap-favorites", '["1","2"]');
       localStorage.setItem("damtap-search-history", '["выпечка"]');
     });
     const originalPickupStart = items[0].pickupStartsAt;
@@ -154,7 +239,9 @@ test(
     assert.equal(codeRequests, 0);
     items[0].pickupStartsAt = originalPickupStart;
 
-    for (const width of [360, 390, 768, 1024, 1440, 1920]) {
+    for (const width of smoke
+      ? [1440, 390]
+      : [360, 390, 768, 1024, 1440, 1920]) {
       await page.setViewportSize({ width, height: 1000 });
       await page.goto(origin + "/account");
       await page
@@ -181,7 +268,7 @@ test(
         .getByRole("region", { name: "Избранные предложения" })
         .getByRole("link", { name: new RegExp(offers[0].title) })
         .waitFor();
-      await page.locator(".site-header").waitFor();
+      await page.getByRole("banner").waitFor();
       await page.evaluate(async () => {
         await document.fonts.ready;
         const images = [...document.querySelectorAll("main img")].filter(
@@ -199,10 +286,11 @@ test(
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       );
-      await page.screenshot({
-        path: `${output}/overview-${width}.png`,
-        fullPage: true,
-      });
+      if (screenshots)
+        await page.screenshot({
+          path: `${output}/overview-${width}.png`,
+          fullPage: true,
+        });
       await page
         .getByRole("navigation", { name: "Разделы аккаунта" })
         .getByRole("link", { name: "Бронирования" })
@@ -213,10 +301,11 @@ test(
         await cards.first().textContent(),
         new RegExp(offers[1].title),
       );
-      await page.screenshot({
-        path: `${output}/reservations-${width}.png`,
-        fullPage: true,
-      });
+      if (screenshots)
+        await page.screenshot({
+          path: `${output}/reservations-${width}.png`,
+          fullPage: true,
+        });
       await cards.first().getByRole("link").click();
       const details = cards
         .first()
@@ -239,10 +328,11 @@ test(
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       );
-      await page.screenshot({
-        path: `${output}/details-${width}.png`,
-        fullPage: true,
-      });
+      if (screenshots)
+        await page.screenshot({
+          path: `${output}/details-${width}.png`,
+          fullPage: true,
+        });
     }
     assert.equal(codeRequests, 0);
     assert.equal(await page.getByText(code, { exact: true }).count(), 0);
@@ -304,6 +394,74 @@ test(
     await page.goto(origin + "/account/settings");
     await page.getByRole("button", { name: "Очистить историю поиска" }).click();
     await page.getByText("История поиска пуста.").waitFor();
+    const reminders = page.getByRole("checkbox", {
+      name: "Напоминать о самовывозе",
+    });
+    await reminders.uncheck();
+    await page.getByRole("button", { name: "Сохранить настройки" }).click();
+    await page.getByText("Настройки сохранены").waitFor();
+    await page.reload();
+    await reminders.waitFor();
+    assert.equal(await reminders.isChecked(), false);
+
+    await page
+      .getByRole("link", { name: "Уведомления. Непрочитанных: 2" })
+      .click();
+    await page.getByRole("heading", { name: "Уведомления" }).waitFor();
+    await page.getByRole("button", { name: "Загрузить более ранние" }).click();
+    await page.getByText(/^Бронирование подтверждено/).waitFor();
+    await page
+      .getByRole("button", { name: /^Отметить прочитанным: Новые предложения/ })
+      .click();
+    await page
+      .getByRole("link", { name: "Уведомления. Непрочитанных: 1" })
+      .waitFor();
+    await page
+      .getByRole("button", {
+        name: /^Отметить непрочитанным: Новые предложения/,
+      })
+      .click();
+    await page
+      .getByRole("link", { name: "Уведомления. Непрочитанных: 2" })
+      .waitFor();
+    await page.getByRole("button", { name: "Прочитать все" }).click();
+    await page.getByText("Непрочитанных: 0", { exact: true }).waitFor();
+
+    await page
+      .getByRole("link", { name: "Мои заведения", exact: true })
+      .click();
+    const restaurant = page.getByRole("link", { name: restaurantName });
+    await restaurant.waitFor();
+    if (process.env.DAMTAP_ACCOUNT_RESTAURANT_FIXTURE === "true") {
+      await restaurant.click();
+      await page
+        .getByRole("heading", { name: restaurantName, exact: true, level: 1 })
+        .waitFor();
+      await page
+        .getByRole("heading", { name: "Адреса и часы работы" })
+        .waitFor();
+      await page.getByText("ул. Достык, 10, Астана").waitFor();
+      await page
+        .getByRole("button", { name: "Отписаться", exact: true })
+        .click();
+      await page
+        .getByRole("button", { name: "Подписаться", exact: true })
+        .click();
+      await page
+        .getByRole("button", { name: "Отписаться", exact: true })
+        .and(page.locator("button:enabled"))
+        .waitFor();
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      await page.goto(origin + "/account/following");
+    }
+    await page.getByRole("button", { name: "Отписаться", exact: true }).click();
+    await page.getByText(/Подпишитесь на заведение/).waitFor();
+    assert.equal(following, false);
+
     await page.goto(origin + "/account/favorites");
     await page.locator(".offer-card").first().waitFor();
     await page
@@ -311,14 +469,35 @@ test(
       .first()
       .getByRole("button", { name: /Убрать из избранного/ })
       .click();
-    await page.waitForFunction(
-      () => JSON.parse(localStorage.getItem("damtap-favorites")).length === 2,
+    await page
+      .getByText("Не удалось сохранить избранное. Попробуйте ещё раз.")
+      .waitFor();
+    await page
+      .locator(".offer-card")
+      .first()
+      .getByRole("button", { name: /Убрать из избранного/ })
+      .waitFor();
+    assert.equal(favorites.length, 3);
+    rejectFavorite = false;
+    await page
+      .locator(".offer-card")
+      .first()
+      .getByRole("button", { name: /Убрать из избранного/ })
+      .click();
+    await page.getByText(/убрано из избранного/).waitFor();
+    assert.equal(favorites.length, 2);
+    assert.deepEqual(
+      await page.evaluate(() =>
+        JSON.parse(localStorage.getItem("damtap-favorites")),
+      ),
+      [],
     );
     await page.getByText("Архив избранного", { exact: false }).click();
     await page.getByText("Предложение недоступно", { exact: true }).waitFor();
     firstName = "Александра".repeat(8);
     await page.setViewportSize({ width: 360, height: 800 });
     items = [];
+    favorites = [];
     await page.evaluate(() => localStorage.removeItem("damtap-favorites"));
     await page.goto(origin + "/account");
     await page
@@ -337,7 +516,7 @@ test(
       .getByRole("heading", { name: "Нет сохранённых предложений" })
       .waitFor();
     firstName = "Рахман";
-    for (const width of [360, 768, 1440]) {
+    for (const width of smoke ? [] : [360, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(origin + "/account");
       await page
@@ -346,11 +525,12 @@ test(
       await page
         .getByRole("heading", { name: "Нет сохранённых предложений" })
         .waitFor();
-      await page.locator(".site-header").waitFor();
-      await page.screenshot({
-        path: `${output}/empty-${width}.png`,
-        fullPage: true,
-      });
+      await page.getByRole("banner").waitFor();
+      if (screenshots)
+        await page.screenshot({
+          path: `${output}/empty-${width}.png`,
+          fullPage: true,
+        });
     }
     await page.goto(origin + "/account/favorites");
     await page

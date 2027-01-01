@@ -1,6 +1,7 @@
 import { requestApi } from "../shared/api/client";
 
 export type Reservation = {
+  restaurantId?: string;
   paidAmountKzt?: number;
   status?: "ACTIVE" | "PICKED_UP" | "CANCELLED" | "EXPIRED" | "NO_SHOW";
   requiresPickupCode?: boolean;
@@ -100,7 +101,13 @@ export function readReservation(payload: unknown): Reservation {
   ) {
     throw new Error("Сервер вернул некорректные данные оплаты.");
   }
+  const restaurant =
+    "restaurantId" in payload ? payload.restaurantId : undefined;
   return {
+    ...(typeof restaurant === "string" &&
+    /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(restaurant)
+      ? { restaurantId: restaurant }
+      : {}),
     ...(status ? { status } : {}),
     ...(paid != null ? { paidAmountKzt: paid } : {}),
     ...("requiresPickupCode" in payload && payload.requiresPickupCode === true

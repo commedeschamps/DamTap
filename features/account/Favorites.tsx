@@ -5,6 +5,7 @@ import { ArrowRight, ChevronRight } from "lucide-react";
 import OfferImage from "@/components/OfferImage";
 import OfferCard from "@/components/OfferCard";
 import FavoritesArchive from "@/components/FavoritesArchive";
+import { useCustomerData } from "@/features/customer/CustomerData";
 import useFavorites from "@/features/favorites/useFavorites";
 import type { Offer } from "@/features/offers/model/offer";
 import { fetchCataloguePage } from "@/features/catalogue/api/fetchPage";
@@ -21,8 +22,16 @@ export default function Favorites({ preview = false }: { preview?: boolean }) {
   }>();
   const [revision, setRevision] = useState(0);
   const [page, setPage] = useState(0);
+  const account = useCustomerData();
   const [ids, toggle] = useFavorites(result?.offers ?? []);
-  const key = ids.slice(0, 100).join(",");
+  const pageSize = 12;
+  const pages = Math.max(1, Math.ceil(ids.length / pageSize));
+  const pageIndex = Math.min(page, pages - 1);
+  const key = (
+    preview
+      ? ids.slice(0, 100)
+      : ids.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize)
+  ).join(",");
   const now = useAccountClock(
     result?.offers.flatMap((offer) => [offer.pickupStartsAt, offer.endsAt]) ??
       [],
@@ -32,7 +41,7 @@ export default function Favorites({ preview = false }: { preview?: boolean }) {
     const controller = new AbortController();
     const params = new URLSearchParams({
       ids: key,
-      size: preview ? "2" : "100",
+      size: preview ? "2" : String(pageSize),
     });
     void fetchCataloguePage(params.toString(), controller.signal, null)
       .then((response) => {
@@ -70,13 +79,14 @@ export default function Favorites({ preview = false }: { preview?: boolean }) {
             ids.includes(offer.id),
         )
       : [];
-  const pageIndex = Math.min(
-    page,
-    Math.max(0, Math.ceil(offers.length / 12) - 1),
-  );
-  const visible = preview
-    ? offers.slice(0, 2)
-    : offers.slice(pageIndex * 12, pageIndex * 12 + 12);
+  const visible = preview ? offers.slice(0, 2) : offers;
+  if (!account.profile && account.failed)
+    return (
+      <AccountLoadError retry={account.refresh}>
+        Не удалось загрузить избранное.
+      </AccountLoadError>
+    );
+
   return (
     <section
       className="grid gap-4"
@@ -101,7 +111,12 @@ export default function Favorites({ preview = false }: { preview?: boolean }) {
           )}
         </div>
       )}
-      {!now || (key && result?.key !== key) ? (
+      {account.profile && account.failed && (
+        <AccountLoadError retry={account.refresh}>
+          Не удалось обновить избранное.
+        </AccountLoadError>
+      )}
+      {!account.profile || !now || (key && result?.key !== key) ? (
         <AccountSkeleton />
       ) : (
         <>
@@ -172,7 +187,9 @@ export default function Favorites({ preview = false }: { preview?: boolean }) {
               kind="favorites"
               title={
                 ids.length
-                  ? "Пока нет доступных предложений"
+                  ? pages > 1 && !preview
+                    ? "На этой странице нет доступных предложений"
+                    : "Пока нет доступных предложений"
                   : "Нет сохранённых предложений"
               }
               description={
@@ -183,7 +200,7 @@ export default function Favorites({ preview = false }: { preview?: boolean }) {
               action={preview ? null : undefined}
             />
           )}
-          {!preview && offers.length > 12 && (
+          {!preview && pages > 1 && (
             <nav
               aria-label="Страницы избранного"
               className="flex items-center gap-3"
@@ -195,21 +212,17 @@ export default function Favorites({ preview = false }: { preview?: boolean }) {
               >
                 Назад
               </button>
-              <span>{pageIndex + 1}</span>
+              <span className="text-label text-muted-readable">
+                {pageIndex + 1} из {pages}
+              </span>
               <button
-                disabled={(pageIndex + 1) * 12 >= offers.length}
+                disabled={pageIndex + 1 >= pages}
                 className={buttonClass("outline")}
                 onClick={() => setPage(pageIndex + 1)}
               >
                 Дальше
               </button>
             </nav>
-          )}
-          {!preview && ids.length > 100 && (
-            <p className="text-label text-muted-readable">
-              Проверяем наличие для первых 100 сохранённых предложений.
-              Остальные остаются в избранном.
-            </p>
           )}
           {!preview && (
             <FavoritesArchive

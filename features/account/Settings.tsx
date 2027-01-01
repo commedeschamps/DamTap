@@ -10,6 +10,7 @@ import { failure } from "@/features/auth/api";
 import useSearchHistory from "@/components/useSearchHistory";
 import { buttonClass, textLink } from "@/components/ui/actions";
 import { AccountHeading } from "./ui";
+import CustomerPreferences from "./CustomerPreferences";
 
 function SettingSection({
   title,
@@ -62,6 +63,10 @@ export default function Settings() {
               {user?.firstName}
             </dd>
           </dl>
+        </SettingSection>
+
+        <SettingSection title="Предпочтения">
+          <CustomerPreferences />
         </SettingSection>
 
         <SettingSection title="Вход и доступ">

@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import Logo from "./Logo";
+import InboxLink from "@/features/customer/InboxLink";
 
 type Props = {
   onFavorites: () => void;
@@ -144,6 +145,7 @@ export default function Header({
             Астана
           </span>
           <div className={`header-actions flex gap-1 ${styles.headerActions}`}>
+            {user && <InboxLink />}
             <Link
               className={`${iconButton} search-link`}
               href={

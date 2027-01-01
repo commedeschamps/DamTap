@@ -3,7 +3,14 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
-import { CalendarDays, Heart, Settings, UserRound } from "lucide-react";
+import {
+  Bell,
+  CalendarDays,
+  Heart,
+  Settings,
+  Store,
+  UserRound,
+} from "lucide-react";
 
 import { useSession } from "@/features/auth/Session";
 import { authPath } from "@/features/auth/model";
@@ -15,6 +22,8 @@ const navigation = [
   { href: "/account", label: "Профиль", icon: UserRound },
   { href: "/account/reservations", label: "Бронирования", icon: CalendarDays },
   { href: "/account/favorites", label: "Избранное", icon: Heart },
+  { href: "/account/following", label: "Мои заведения", icon: Store },
+  { href: "/account/notifications", label: "Уведомления", icon: Bell },
   { href: "/account/settings", label: "Настройки", icon: Settings },
 ];
 

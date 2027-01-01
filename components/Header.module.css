@@ -47,7 +47,11 @@
     display: none;
   }
 
-  body:has(:global(.food-search), :global(.catalogue-search)) .headerActions {
+  body:has(:global(.food-search), :global(.catalogue-search))
+    .headerActions:not(:has(:global(.notification-link))),
+  body:has(:global(.food-search), :global(.catalogue-search))
+    .headerActions
+    :global(.search-link) {
     display: none;
   }
 

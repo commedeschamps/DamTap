@@ -244,14 +244,12 @@ export default function ReservationDetails({
               {portionLabel(current.quantity)}
             </dd>
           </div>
-          {(showTitle || showPayment) && (
-            <div>
-              <dt className="text-muted-readable">Сумма брони</dt>
-              <dd className="mt-0.5 font-bold tabular-nums">
-                {formatPrice(current.totalPrice)}
-              </dd>
-            </div>
-          )}
+          <div>
+            <dt className="text-muted-readable">Подтверждённая сумма брони</dt>
+            <dd className="mt-0.5 font-bold tabular-nums">
+              {formatPrice(current.totalPrice)}
+            </dd>
+          </div>
           {showPayment && (
             <div>
               <dt className="text-muted-readable">Оплата при получении</dt>
@@ -272,6 +270,14 @@ export default function ReservationDetails({
           )}
         </dl>
       </div>
+      {current.status === "PICKED_UP" && current.restaurantId && (
+        <Link
+          href={"/restaurants/" + current.restaurantId + "#restaurant-offers"}
+          className={textLink + " justify-self-start whitespace-normal"}
+        >
+          Текущие предложения заведения
+        </Link>
+      )}
       <p className="text-caption wrap-anywhere text-muted-readable">
         Номер бронирования: {current.id}
       </p>

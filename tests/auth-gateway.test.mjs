@@ -114,7 +114,8 @@ test("OIDC callback, private Spring proxy, expiry and logout", async (t) => {
 
     assert.ok(
       url.startsWith(backend + "/api/reservations") ||
-        url.startsWith(backend + "/api/v2/reservations?"),
+        url.startsWith(backend + "/api/v2/reservations?") ||
+        url.startsWith(backend + "/api/customer/"),
     );
     const headers = new Headers(init.headers);
     assert.equal(headers.get("Authorization"), "Bearer " + accessToken);
@@ -252,6 +253,56 @@ test("OIDC callback, private Spring proxy, expiry and logout", async (t) => {
   assert.deepEqual(springCalls, [
     { url: backend + "/api/reservations", method: "GET" },
   ]);
+  const customerHeaders = { "X-DamTap-Customer": customer.id };
+  assert.equal(
+    (await call("customer/profile", { extra: customerHeaders })).status,
+    401,
+  );
+  assert.equal((await call("customer/profile", { cookie })).status, 409);
+  assert.equal(
+    (
+      await call("customer/favorites", {
+        cookie,
+        body: { id: "offer-1", selected: false },
+        extra: { "X-DamTap-Customer": "previous-customer" },
+      })
+    ).status,
+    409,
+  );
+  assert.equal(
+    (
+      await call("customer/favorites/import", {
+        cookie,
+        body: { ids: ["offer-1"] },
+        extra: customerHeaders,
+        originHeader: "null",
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await call("customer/notifications?before=5&before=6", {
+        cookie,
+        extra: customerHeaders,
+      })
+    ).status,
+    404,
+  );
+  assert.equal(springCalls.length, 1);
+  const customerResponse = await call(
+    "customer/notifications?before=10&size=1",
+    {
+      cookie,
+      extra: customerHeaders,
+    },
+  );
+  assert.equal(customerResponse.status, 200);
+  assert.equal(customerResponse.headers.get("Cache-Control"), "no-store");
+  assert.deepEqual(springCalls.pop(), {
+    url: backend + "/api/customer/notifications?before=10&size=1",
+    method: "GET",
+  });
   const cancel = "reservations/248bb27e-e25c-4a7d-8e35-0d986d71e770/cancel";
   assert.equal(
     (await call(cancel, { body: {}, cookie, originHeader: "null" })).status,
