@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { readConfig } from "@/features/auth/server/config";
+import { offerImagePath, offerPhotoId } from "../offers/model/images";
 import { ApiError } from "@/shared/api/client";
 import {
   href,
@@ -18,6 +19,7 @@ import { partnerRequest, type PartnerInit } from "./server";
 type Operation =
   | "create"
   | "edit"
+  | "photo"
   | "publish"
   | "withdraw"
   | "stock"
@@ -92,7 +94,10 @@ const priorityOptions = Object.keys(pricingPriorities);
 
 function draft(input: Values) {
   const locationId = input.text("locationId", 36);
-  const image = input.text("image", 255);
+  const image =
+    input.text("image", 255, true) || input.text("legacyImage", 255, true);
+  if (!offerImagePath(image))
+    throw new InvalidForm("Добавьте фото предложения.");
   const allergens = input
     .text("allergens", 1640, true)
     .split(/\r?\n/)
@@ -100,13 +105,10 @@ function draft(input: Values) {
     .filter(Boolean);
   if (
     !uuid.test(locationId) ||
-    !/^\/images\/(?:food\/)?[\w-][\w.-]*\.(?:webp|png|jpe?g)$/.test(image) ||
     allergens.length > 20 ||
     allergens.some((item) => item.length > 80)
   ) {
-    throw new InvalidForm(
-      "Проверьте точку, путь к изображению и список аллергенов.",
-    );
+    throw new InvalidForm("Проверьте точку выдачи и список аллергенов.");
   }
   const pickupStartsAt = almatyInput(input.text("start", 19));
   const endsAt = almatyInput(input.text("end", 19));
@@ -201,6 +203,11 @@ function plan(op: Operation, id: string, input: Values): [string, PartnerInit] {
       return post("/offers", draft(input));
     case "edit":
       return [offer, { method: "PUT", body: draft(input) }];
+    case "photo": {
+      const image = input.text("image", 255, true);
+      if (!offerPhotoId(image)) throw new InvalidForm("Загрузите новое фото.");
+      return [offer + "/photo", { method: "PUT", body: { image } }];
+    }
     case "publish":
     case "withdraw":
       return post(offer + "/" + op);

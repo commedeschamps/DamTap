@@ -30,6 +30,7 @@ class PartnerOfferService {
   private final OfferService offers;
   private final PricingService pricing;
   private final Clock clock;
+  private final OfferPhotos photos;
   private final OfferPriceHistoryRepository history;
 
   PartnerOfferService(
@@ -38,12 +39,14 @@ class PartnerOfferService {
       OfferService offers,
       PricingService pricing,
       Clock clock,
+      OfferPhotos photos,
       OfferPriceHistoryRepository history) {
     this.restaurants = restaurants;
     this.repository = repository;
     this.offers = offers;
     this.pricing = pricing;
     this.clock = clock;
+    this.photos = photos;
     this.history = history;
   }
 
@@ -95,6 +98,14 @@ class PartnerOfferService {
               "Редактирование черновика",
               clock.instant()));
     }
+    return view(offer);
+  }
+
+  @Transactional
+  ManagedOffer replacePhoto(UUID restaurant, String subject, String id, PhotoInput input) {
+    var offer = lockOwned(restaurant, subject, id);
+    photos.requireAttachable(restaurant, input.image());
+    offer.replacePhoto(input.image());
     return view(offer);
   }
 
@@ -195,6 +206,7 @@ class PartnerOfferService {
     if (input.oldPrice() < input.price() || floor != null && floor > input.price())
       throw error(HttpStatus.BAD_REQUEST, "Проверьте диапазон цены.");
     requireMode(input.pricingMode());
+    photos.requireAttachable(restaurant, input.image());
     return OfferModels.fromDraft(input, location);
   }
 

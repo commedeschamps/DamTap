@@ -256,6 +256,10 @@ public class Offer {
     return address;
   }
 
+  void replacePhoto(String photo) {
+    image = photo;
+  }
+
   public String image() {
     return image;
   }

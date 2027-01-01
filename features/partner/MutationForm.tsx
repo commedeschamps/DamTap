@@ -28,7 +28,8 @@ export default function MutationForm({
   );
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (pending || event.currentTarget.querySelector("[data-photo-uploading]"))
+      return;
     const form = event.currentTarget;
     const body = new FormData(form);
     const secret = form.elements.namedItem("code");

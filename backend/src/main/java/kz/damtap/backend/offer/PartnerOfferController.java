@@ -53,6 +53,15 @@ class PartnerOfferController {
     return service.edit(restaurant, requireSubject(jwt), id, input);
   }
 
+  @PutMapping("/{id}/photo")
+  ManagedOffer replacePhoto(
+      @PathVariable UUID restaurant,
+      @PathVariable @Size(max = 36) String id,
+      @AuthenticationPrincipal @Nullable Jwt jwt,
+      @Valid @RequestBody PhotoInput input) {
+    return service.replacePhoto(restaurant, requireSubject(jwt), id, input);
+  }
+
   @PostMapping("/{id}/publish")
   ManagedOffer publish(
       @PathVariable UUID restaurant,

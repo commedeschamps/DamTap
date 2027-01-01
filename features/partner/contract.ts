@@ -1,3 +1,4 @@
+import { offerImagePath } from "../offers/model/images";
 import { record } from "../../shared/api/client";
 import {
   offerStatuses,
@@ -92,8 +93,7 @@ export function offer(data: unknown) {
   const managed = object(data);
   const value = object(managed.offer);
   const image = str(value.image);
-  if (!/^\/images\/(?:food\/)?[\w-][\w.-]*\.(?:webp|png|jpe?g)$/.test(image))
-    invalid();
+  if (!offerImagePath(image)) invalid();
   return {
     id: id(value.id),
     locationId: id(managed.locationId),

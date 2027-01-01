@@ -83,7 +83,13 @@
   <!-- Endpoint inventory. Validated JWT, tenant checks, lifecycle and replay run in PostgresMarketplaceIT. -->
   <Match>
     <Class name="kz.damtap.backend.offer.PartnerOfferController"/>
-    <Method name="~(list|create|edit|publish|withdraw|stock|pricing|history)"/>
+    <Method name="~(list|create|edit|publish|withdraw|stock|pricing|history|replacePhoto)"/>
+    <Bug pattern="SPRING_ENDPOINT"/>
+  </Match>
+  <!-- Endpoint inventory for bounded, decoded photos with verified restaurant ownership. -->
+  <Match>
+    <Class name="kz.damtap.backend.offer.OfferPhotoController"/>
+    <Method name="~(upload|preview|publicPhoto)"/>
     <Bug pattern="SPRING_ENDPOINT"/>
   </Match>
   <Match>

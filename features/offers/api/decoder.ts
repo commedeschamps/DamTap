@@ -1,3 +1,4 @@
+import { offerImagePath } from "../model/images";
 import generatedImages from "../model/generated-images.json";
 import type { Offer, OfferCategory } from "../model/offer";
 import { record } from "../../../shared/api/client";
@@ -87,12 +88,7 @@ export type OfferDto = {
 function readOfferDto(payload: unknown): OfferDto {
   if (!record(payload)) throw new Error("Expected offer");
   const image = text(payload.image);
-  if (
-    !/^\/images\/(?:food\/)?[a-zA-Z0-9_-][a-zA-Z0-9._-]*\.(webp|png|jpe?g)$/.test(
-      image,
-    )
-  )
-    throw new Error("Unsafe image");
+  if (!offerImagePath(image)) throw new Error("Unsafe image");
   if (
     !Array.isArray(payload.allergens) ||
     !payload.allergens.every(

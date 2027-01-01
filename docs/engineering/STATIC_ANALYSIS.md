@@ -101,3 +101,11 @@ owner-only application status, application access revocation, and audited
 mutations. The marketplace browser test uses actual Bearer tokens and exercises
 the Next origin check through Server Actions. Authentication and validation
 remain enabled for each listed route.
+
+The Sprint 3 `SPRING_ENDPOINT` inventory entries cover
+`offer.OfferPhotoController` methods `upload`, `preview` and `publicPhoto`
+and `offer.PartnerOfferController.replacePhoto`. Upload and replacement
+require restaurant membership, validated image content and bounded request
+size. `PartnerMarketplaceTest` covers cross-restaurant access, replacement,
+suspension and publication visibility. Backend reviewers should recheck on
+changes to media authorization or routing.

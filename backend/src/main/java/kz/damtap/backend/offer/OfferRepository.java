@@ -12,6 +12,18 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.lang.Nullable;
 
 public interface OfferRepository extends JpaRepository<Offer, String> {
+  boolean existsByImage(String image);
+
+  @Query(
+      value =
+          """
+      SELECT EXISTS (SELECT 1 FROM offers o JOIN restaurants r ON r.id = o.restaurant_id
+                     WHERE o.restaurant_id = :restaurant AND o.image = :image
+                       AND o.publication_state = 'PUBLISHED' AND NOT r.suspended)
+      """,
+      nativeQuery = true)
+  boolean hasPublicPhoto(UUID restaurant, String image);
+
   @Query("select o.restaurantId from Offer o where o.id = :id")
   Optional<UUID> restaurantForOffer(String id);
 

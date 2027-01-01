@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { backendUrl } from "../../../shared/api/config";
+import { maxPhotoBytes, photoId } from "../../offers/model/images";
 import { record } from "../../../shared/api/client";
 import { authPath, returnPath } from "../model";
 import {
@@ -14,6 +15,7 @@ import { flows, flowLifetime, sessions } from "./store";
 const privateHeaders = {
   "Cache-Control": "no-store",
   "Referrer-Policy": "no-referrer",
+  "X-Content-Type-Options": "nosniff",
 };
 
 export function cookieName(config: AuthConfig, kind: "flow" | "session") {
@@ -60,7 +62,7 @@ function redirect(config: AuthConfig, path: string) {
   });
 }
 
-async function readBody(request: NextRequest) {
+async function readBytes(request: NextRequest, limit: number) {
   if (!request.body) return undefined;
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -70,19 +72,56 @@ async function readBody(request: NextRequest) {
       const { value, done } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > 1024) {
-        await reader.cancel();
+      if (size > limit) {
+        void reader.cancel().catch(() => undefined);
         return undefined;
       }
       chunks.push(value);
     }
-    const parsed: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-    return record(parsed) ? parsed : undefined;
+    return Buffer.concat(chunks);
   } catch {
     return undefined;
   } finally {
     reader.releaseLock();
   }
+}
+
+async function readBody(request: NextRequest) {
+  const bytes = await readBytes(request, 1024);
+  if (!bytes) return undefined;
+  try {
+    const parsed: unknown = JSON.parse(bytes.toString("utf8"));
+    return record(parsed) ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const mediaBase = "partner/restaurants/" + photoId + "/offer-photos";
+const photoUpload = new RegExp("^" + mediaBase + "$");
+const photoPreview = new RegExp("^" + mediaBase + "/" + photoId + "[.]jpg$");
+
+async function uploadPhoto(
+  request: NextRequest,
+  config: AuthConfig,
+  sessionId: string | undefined,
+  path: string,
+) {
+  if (!sessions.get(sessionId, config.sessionSecret)) {
+    return problem(401, "Войдите снова, чтобы загрузить фото.");
+  }
+  const type = request.headers.get("Content-Type");
+  if (type !== "image/jpeg" && type !== "image/png") {
+    return problem(415, "Выберите файл JPEG или PNG.");
+  }
+  const bytes = await readBytes(request, maxPhotoBytes);
+  if (!bytes) return problem(413, "Фото должно занимать не больше 4 МБ.");
+  if (!bytes.length) return problem(400, "Файл фото пуст.");
+  return spring(config, sessionId, path, {
+    method: "POST",
+    headers: { "Content-Type": type },
+    body: new Uint8Array(bytes),
+  });
 }
 
 async function callback(request: NextRequest, config: AuthConfig) {
@@ -137,7 +176,8 @@ export async function spring(
   }
 
   const requestHeaders = new Headers(init.headers);
-  requestHeaders.set("Accept", "application/json");
+  if (!requestHeaders.has("Accept"))
+    requestHeaders.set("Accept", "application/json");
   requestHeaders.set("Authorization", "Bearer " + session.accessToken);
   const url = new URL("/api/" + path, backendUrl());
   const timeout = AbortSignal.timeout(config.upstreamTimeoutMs);
@@ -237,10 +277,17 @@ export async function handleAuth(request: NextRequest, path: string) {
   const isReservation = request.method === "POST" && path === "reservations";
   const isPartnerApplication =
     request.method === "POST" && path === "partner-applications";
+  const isPhotoUpload = !isRead && photoUpload.test(path);
+  const isPhotoPreview = isRead && photoPreview.test(path);
   const routes = isRead
     ? ["session", "callback", "reservations", "v2/reservations"]
     : ["login", "register", "logout", "reservations", "partner-applications"];
-  if (!routes.includes(path) && !isReservationAction) {
+  if (
+    !routes.includes(path) &&
+    !isReservationAction &&
+    !isPhotoUpload &&
+    !isPhotoPreview
+  ) {
     return problem(404, "Маршрут не найден");
   }
   if (process.env.NEXT_PUBLIC_AUTH_ENABLED !== "true") {
@@ -268,6 +315,12 @@ export async function handleAuth(request: NextRequest, path: string) {
       if (sessionId) cookie(response, config, "session");
       return response;
     }
+    if (isPhotoPreview) {
+      return await spring(config, sessionId, path, {
+        method: "GET",
+        headers: { Accept: "image/jpeg, application/problem+json" },
+      });
+    }
     if (isRead) {
       const target =
         path === "v2/reservations"
@@ -283,6 +336,8 @@ export async function handleAuth(request: NextRequest, path: string) {
     if (origin !== config.origin || marker !== "auth") {
       return problem(403, "Действие доступно только на DamTap");
     }
+    if (isPhotoUpload)
+      return await uploadPhoto(request, config, sessionId, path);
     const type = request.headers.get("Content-Type")?.split(";")[0].trim();
     if (type !== "application/json") {
       return problem(415, "Ожидается JSON");

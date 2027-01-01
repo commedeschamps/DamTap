@@ -7,11 +7,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.*;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.*;
+import javax.imageio.ImageIO;
+import kz.damtap.backend.offer.OfferPhotos;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -20,6 +27,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.lang.Nullable;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -43,10 +52,18 @@ class PartnerMarketplaceTest {
   private static final String ROOT = "/api/partner/restaurants/";
   private static final String ADMIN = "marketplace-test-key";
 
+  @TempDir static Path photos;
+
+  @DynamicPropertySource
+  static void photoDirectory(DynamicPropertyRegistry registry) {
+    registry.add("app.photos.directory", () -> photos.toString());
+  }
+
   @Autowired MockMvc mvc;
   @Autowired ObjectMapper mapper;
   @Autowired JdbcTemplate jdbc;
   @Autowired TestClock clock;
+  @Autowired OfferPhotos offerPhotos;
 
   @BeforeEach
   void start() {
@@ -61,12 +78,98 @@ class PartnerMarketplaceTest {
       jdbc.update("delete from " + table + " where offer_id in (" + managedOffers + ")");
     }
     jdbc.update("delete from offers where restaurant_id is not null");
+    jdbc.update("delete from offer_photos");
     jdbc.update("delete from administration_events");
     jdbc.update("delete from location_hours");
     jdbc.update("delete from restaurant_locations");
     jdbc.update("delete from restaurant_members");
     jdbc.update("delete from restaurants");
     jdbc.update("delete from partner_applications where venue like 'Kitchen %'");
+  }
+
+  @Test
+  void photoUploadIsTenantScopedNormalizedAndPublicOnlyAfterPublication() throws Exception {
+    String owner = "photo-owner";
+    String staff = "photo-staff";
+    var tenant = tenant(owner);
+    var other = tenant("photo-other");
+    member(tenant, owner, staff).andExpect(status().isOk());
+    String root = ROOT + tenant.id() + "/offer-photos";
+    var png = new ByteArrayOutputStream();
+    ImageIO.write(new BufferedImage(1700, 100, BufferedImage.TYPE_INT_RGB), "PNG", png);
+
+    imageUpload(root, staff, new byte[] {1, 2, 3}).andExpect(status().isBadRequest());
+    imageUpload(root, staff, new byte[4 * 1024 * 1024 + 1]).andExpect(status().isPayloadTooLarge());
+    imageUpload(root, "photo-other", png.toByteArray()).andExpect(status().isNotFound());
+    String image = uploadPhoto(root, staff, png.toByteArray());
+    String suffix = image.substring(image.lastIndexOf('/'));
+    send(get(ROOT + other.id() + "/offer-photos" + suffix), "photo-other", null)
+        .andExpect(status().isNotFound());
+    mvc.perform(get(image)).andExpect(status().isNotFound());
+    var preview =
+        send(get(root + suffix), owner, null)
+            .andExpect(status().isOk())
+            .andExpect(header().string("Cache-Control", "no-store"))
+            .andExpect(content().contentType("image/jpeg"))
+            .andReturn()
+            .getResponse()
+            .getContentAsByteArray();
+    assertThat(ImageIO.read(new java.io.ByteArrayInputStream(preview)).getWidth()).isEqualTo(1600);
+
+    var foreignDraft = new java.util.HashMap<>(offerInput(other.location()));
+    foreignDraft.put("image", image);
+    send(post(ROOT + other.id() + "/offers"), "photo-other", foreignDraft)
+        .andExpect(status().isNotFound());
+    var input = new java.util.HashMap<>(offerInput(tenant.location()));
+    input.put("image", image);
+    String offer =
+        json(send(post(ROOT + tenant.id() + "/offers"), owner, input)
+                .andExpect(status().isCreated()))
+            .path("offer")
+            .path("id")
+            .asText();
+    mvc.perform(get(image)).andExpect(status().isNotFound());
+    action(tenant, offer, "publish", owner).andExpect(status().isOk());
+    mvc.perform(get(image)).andExpect(status().isOk());
+    String replacement = uploadPhoto(root, staff, png.toByteArray());
+    send(
+            put(ROOT + tenant.id() + "/offers/" + offer + "/photo"),
+            staff,
+            Map.of("image", replacement))
+        .andExpect(status().isOk());
+    mvc.perform(get(image)).andExpect(status().isNotFound());
+    mvc.perform(get(replacement)).andExpect(status().isOk());
+    clock.current = BEFORE.plus(Duration.ofHours(25));
+    offerPhotos.cleanup();
+    assertThat(photos.resolve(tenant.id()).resolve(suffix.substring(1))).doesNotExist();
+    assertThat(jdbc.queryForObject("select count(*) from offer_photos", Integer.class))
+        .isEqualTo(1);
+    assertThat(
+            Files.exists(
+                photos
+                    .resolve(tenant.id())
+                    .resolve(replacement.substring(replacement.lastIndexOf('/') + 1))))
+        .isTrue();
+    send(
+            post("/api/administration/restaurants/" + tenant.id() + "/suspend"),
+            "marketplace-admin",
+            Map.of("reason", "Review"))
+        .andExpect(status().isNoContent());
+    mvc.perform(get(replacement)).andExpect(status().isNotFound());
+  }
+
+  private String uploadPhoto(String path, String actor, byte[] png) throws Exception {
+    return json(imageUpload(path, actor, png).andExpect(status().isCreated()))
+        .path("image")
+        .asText();
+  }
+
+  private ResultActions imageUpload(String path, String actor, byte[] bytes) throws Exception {
+    return mvc.perform(
+        post(path)
+            .with(jwt().jwt(token -> token.subject(actor)))
+            .contentType("image/png")
+            .content(bytes));
   }
 
   @Test

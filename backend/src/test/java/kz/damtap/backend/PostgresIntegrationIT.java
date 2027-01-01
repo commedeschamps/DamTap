@@ -141,8 +141,13 @@ class PostgresIntegrationIT extends ApiIntegrationTest {
               .locations("classpath:db/migration/postgresql")
               .configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false"))
               .load();
-      assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(11);
+      assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(12);
       upgraded.validate();
+      assertThat(
+              jdbc.queryForObject(
+                  "select count(*) from " + schema + ".offer_photos", Integer.class))
+          .isZero();
+
       assertThat(
               jdbc.queryForObject(
                   "select subject from " + schema + ".platform_accounts where not suspended",

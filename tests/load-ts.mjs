@@ -27,6 +27,7 @@ for (const name of [
   "features/auth/server/oidc",
   "features/auth/server/gateway",
   "features/offers/model/price",
+  "features/offers/model/images",
   "features/catalogue/model/filters",
   "shared/api/client",
   "shared/api/config",

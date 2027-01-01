@@ -102,3 +102,25 @@ alerts in staging, then record staging RPO/RTO and capacity.
 ## Release rehearsal
 
 Rehearse restoration in a separate database and record observed RPO and RTO. Check identity provider cold starts and key rotation, database disconnects, replay of a booking after an uncertain response, and alert delivery. Verify the previous app version works against the migrated schema before rolling back an image. Use the [database guide](../backend/DATABASE.md#backup-and-restore) for backup and restoration.
+
+## Фотографии предложений
+
+Локально Spring сохраняет нормализованные JPEG в `./data/offer-photos`
+(`OFFER_PHOTOS_DIRECTORY` меняет путь). Для нескольких экземпляров API
+используйте общий приватный объектный бакет. Драйвер `supabase` использует
+Storage HTTP API через HTTPS. Передайте Spring `OFFER_PHOTOS_STORAGE=supabase`,
+`OFFER_PHOTOS_OBJECT_ORIGIN` (origin проекта), `OFFER_PHOTOS_OBJECT_BUCKET` и
+`OFFER_PHOTOS_OBJECT_TOKEN` (серверный JWT с правами записи, чтения и удаления
+объектов этого бакета). При запуске staging передайте эти параметры через
+подключённый Spring config tree. Храните токен в серверных секретах.
+Новые облачные ресурсы для реализации не требовались.
+
+В бакете хранится JPEG без метаданных. Путь содержит UUID заведения и UUID
+фото. Spring проверяет ссылку опубликованного предложения перед публичной
+выдачей. Защищённый предпросмотр проходит через OIDC. Загрузка ограничена
+4 МБ, 20 Мп и 8000 пикселями по длинной стороне. Для вывода размер уменьшается
+до 1600 пикселей по длинной стороне, а Next.js подбирает размер под экран.
+Замена создаёт новый URL. Почасовая уборка повторно проверяет ссылки и
+удаляет неиспользуемые объекты старше 24 часов. Резервируйте бакет вместе с БД.
+
+[Supabase Storage HTTP API](https://supabase.com/docs/reference/self-hosting-storage/retrieve-an-object)

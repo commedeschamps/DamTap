@@ -39,6 +39,10 @@ replay_pid*
 *.swo
 *~
 
+# Local restaurant photos
+/data/offer-photos/
+/backend/data/offer-photos/
+
 # Local databases and their transaction/lock files
 *.mv.db
 *.trace.db

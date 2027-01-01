@@ -1,5 +1,7 @@
 import { chooseOption } from "./select-option.mjs";
 import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -26,6 +28,8 @@ const hours = Array.from({ length: 7 }, (_, i) => ({
 
 async function services(t) {
   const { idp, jvm, cert, trust } = await testIdentity(t, artifacts);
+  const media = await mkdtemp(resolve(tmpdir(), "damtap-browser-media-"));
+  t.after(() => rm(media, { recursive: true, force: true }));
   const backendPort = await freePort();
   const webPort = await freePort();
   const backend = "http://" + host + ":" + backendPort;
@@ -50,6 +54,7 @@ async function services(t) {
       DB_USER: "sa",
       DB_PASSWORD: "",
       SEED_DEMO: "false",
+      OFFER_PHOTOS_DIRECTORY: media,
       ADMIN_API_KEY: adminKey,
       ADMIN_OIDC_SUBJECTS: "admin-user",
       CUSTOMER_JWT_ISSUER: idp.issuer,
@@ -277,6 +282,7 @@ test(
     await page.getByRole("link", { name: "Создать", exact: true }).click();
     const tomorrow = dayFormat.format(Date.now() + 86_400_000);
     await page.getByLabel("Название", { exact: true }).fill("Хлеб на завтра");
+    await page.getByText("Готовые иллюстрации", { exact: true }).click();
     await page
       .getByRole("button", { name: "Выбрать из списка: Путь к изображению" })
       .click();
@@ -290,6 +296,21 @@ test(
         exact: true,
       })
       .click();
+    const png = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 240;
+      const paint = canvas.getContext("2d");
+      paint.fillStyle = "#bd7445";
+      paint.fillRect(0, 0, 240, 240);
+      return canvas.toDataURL("image/png").split(",")[1];
+    });
+    await page.getByLabel("Файл фотографии").setInputFiles({
+      name: "own-test-photo.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(png, "base64"),
+    });
+    await page.getByText("Фото загружено. Сохраните изменения.").waitFor();
+    await page.getByRole("img", { name: "Предпросмотр фото блюда" }).waitFor();
     await page.getByLabel("Базовая цена, ₸").fill("790");
     await page.getByLabel("Обычная цена, ₸").fill("1200");
     await page.getByLabel("Минимальная цена, ₸").fill("650");
@@ -371,6 +392,16 @@ test(
     const changed = (await api(tenant + "/offers")).items.find(
       ({ offer }) => offer.title === "Хлеб и булочки",
     );
+    assert.match(changed.offer.image, /^\/api\/offer-photos\//);
+    const image = await page.request.get(web + changed.offer.image);
+    assert.equal(image.status(), 200);
+    assert.equal(image.headers()["content-type"], "image/jpeg");
+    const optimized = await page.request.get(
+      web +
+        "/_next/image?" +
+        new URLSearchParams({ url: changed.offer.image, w: "640", q: "75" }),
+    );
+    assert.equal(optimized.status(), 200);
     assert.equal(changed.offer.quantityLeft, 6);
     assert.equal(changed.basePrice, 725);
     assert.equal(changed.pricingPriority, "REVENUE_RECOVERY");

@@ -1,4 +1,3 @@
-import Combobox from "@/components/ui/Combobox";
 import { DateTimePicker, TimePicker } from "@/components/ui/DateTimePicker";
 import Select from "@/components/ui/Select";
 import Image from "next/image";
@@ -6,7 +5,8 @@ import Form from "next/form";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { buttonClass, textLink } from "@/components/ui/actions";
-import imagePaths from "@/features/offers/model/generated-images.json";
+import { offerPhotoId, partnerPhotoPath } from "@/features/offers/model/images";
+import OfferPhotoField from "./OfferPhotoField";
 import {
   Empty,
   fieldClass,
@@ -206,17 +206,11 @@ function Draft({
                   }))}
                 />
               </div>
-              <div className={label}>
-                Путь к изображению
-                <Combobox
-                  label="Путь к изображению"
-                  name="image"
-                  defaultValue={offer?.image}
-                  maxLength={255}
-                  required
-                  options={imagePaths.map((value) => ({ value, label: value }))}
-                />
-              </div>
+              <OfferPhotoField
+                restaurant={scope.restaurant ?? ""}
+                current={offer?.image}
+                allowStatic
+              />
               <Price
                 name="price"
                 caption="Базовая цена, ₸"
@@ -313,6 +307,27 @@ function Draft({
 }
 
 function OfferChange({ scope, offer }: { scope: Scope; offer: Offer }) {
+  if (scope.op === "photo") {
+    return (
+      <Panel
+        title="Замена фото"
+        subtitle={offer.title}
+        action={<Close scope={scope} />}
+      >
+        <div className={formBody}>
+          <MutationForm
+            target={target(scope, "photo", offer.id)}
+            label="Сохранить фото"
+          >
+            <OfferPhotoField
+              restaurant={scope.restaurant ?? ""}
+              current={offer.image}
+            />
+          </MutationForm>
+        </div>
+      </Panel>
+    );
+  }
   const op = scope.op;
   if (op === "publish" || op === "withdraw") {
     const publish = op === "publish";
@@ -403,6 +418,7 @@ function offerActions(offer: Offer): [string, string][] {
     ];
   if (offer.status === "PUBLISHED" || offer.status === "SOLD_OUT") {
     return [
+      ["photo", "Заменить фото"],
       ["stock", "Остаток"],
       ["pricing", "Цена"],
       ["withdraw", "Снять"],
@@ -480,7 +496,15 @@ export function Offers({
                 <td>
                   <div className="flex min-w-40 items-center gap-3">
                     <Image
-                      src={offer.image}
+                      src={
+                        offerPhotoId(offer.image)
+                          ? partnerPhotoPath(
+                              scope.restaurant ?? "",
+                              offer.image,
+                            )
+                          : offer.image
+                      }
+                      unoptimized={Boolean(offerPhotoId(offer.image))}
                       width={44}
                       height={44}
                       alt=""

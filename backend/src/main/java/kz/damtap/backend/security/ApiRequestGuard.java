@@ -5,6 +5,8 @@ import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.Semaphore;
+import java.util.regex.Pattern;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
@@ -17,6 +19,11 @@ import org.springframework.web.server.ResponseStatusException;
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class ApiRequestGuard extends OncePerRequestFilter {
+  private static final Pattern PHOTO_UPLOAD =
+      Pattern.compile(
+          "/api/partner/restaurants/[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}/offer-photos");
+  private static final int PHOTO_LIMIT = 4 * 1024 * 1024;
+  private final Semaphore photoUploads = new Semaphore(4);
   private final int bodyLimit;
   private final int adminLimit;
   private final AdminAccess admin;
@@ -82,13 +89,32 @@ public class ApiRequestGuard extends OncePerRequestFilter {
           "Слишком много запросов. Повторите через минуту.");
       return;
     }
-    if (request.getContentLengthLong() > bodyLimit) {
+    boolean photo = request.getMethod().equals("POST") && PHOTO_UPLOAD.matcher(path).matches();
+    if (!photo) {
+      forwardBounded(request, response, chain, bodyLimit);
+      return;
+    }
+    if (!photoUploads.tryAcquire()) {
+      reject(response, HttpStatus.TOO_MANY_REQUESTS, "Загрузка фото занята. Повторите позже.");
+      return;
+    }
+    try {
+      forwardBounded(request, response, chain, PHOTO_LIMIT);
+    } finally {
+      photoUploads.release();
+    }
+  }
+
+  private void forwardBounded(
+      HttpServletRequest request, HttpServletResponse response, FilterChain chain, int limit)
+      throws IOException, ServletException {
+    if (request.getContentLengthLong() > limit) {
       reject(response, HttpStatus.PAYLOAD_TOO_LARGE, "Тело запроса превышает допустимый размер.");
       return;
     }
     // Reading at most LIMIT+1 also bounds chunked requests and misleading/missing length headers.
-    byte[] body = request.getInputStream().readNBytes(bodyLimit + 1);
-    if (body.length > bodyLimit) {
+    byte[] body = request.getInputStream().readNBytes(limit + 1);
+    if (body.length > limit) {
       reject(response, HttpStatus.PAYLOAD_TOO_LARGE, "Тело запроса превышает допустимый размер.");
       return;
     }
@@ -162,7 +188,7 @@ public class ApiRequestGuard extends OncePerRequestFilter {
 
     @Override
     public void setReadListener(ReadListener listener) {
-      throw new UnsupportedOperationException("Blocking JSON request body");
+      throw new UnsupportedOperationException("Blocking request body");
     }
   }
 }
