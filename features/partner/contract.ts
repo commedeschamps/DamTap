@@ -1,6 +1,7 @@
 import { offerImagePath } from "../offers/model/images";
 import { record } from "../../shared/api/client";
 import {
+  isDate,
   offerStatuses,
   ownKey,
   pricingPriorities,
@@ -204,3 +205,112 @@ export function rankedLocation(data: unknown) {
     metrics: metrics(value.metrics),
   };
 }
+
+const flag = (value: unknown) =>
+  typeof value === "boolean" ? value : invalid();
+const optionalCount = (value: unknown) => (value == null ? null : count(value));
+const optionalText = (value: unknown) => (value == null ? null : str(value));
+
+export const closeoutGaps = {
+  OPEN_WINDOW: "Выдача продолжается",
+  ACTIVE_ORDERS: "Есть брони в ожидании",
+  MISSING_PAYMENT: "Есть выдачи без записи оплаты",
+  MISSING_COUNT: "Остаток не сверен",
+  UNKNOWN_CAPACITY: "Нет данных о количестве в системе",
+  DISPOSITION_DIFFERENCE: "Порции не сходятся с учётом",
+} as const;
+
+function orderOutcomes(value: unknown) {
+  const row = object(value);
+  return {
+    active: count(row.active),
+    cancelled: count(row.cancelled),
+    pickedUp: count(row.pickedUp),
+    expired: count(row.expired),
+    noShow: count(row.noShow),
+    fulfilled: count(row.fulfilledPortions),
+    snapshot: count(row.snapshotKzt),
+    recorded: count(row.recordedKzt),
+    missingPayments: count(row.missingPayments),
+  };
+}
+
+function disposition(value: unknown) {
+  const row = object(value);
+  return {
+    revision: count(row.revision),
+    remaining: count(row.remaining),
+    donated: count(row.donated),
+    discarded: count(row.discarded),
+    other: count(row.other),
+    grams: optionalCount(row.wasteGrams),
+    otherNote: optionalText(row.otherNote),
+    reason: optionalText(row.reason),
+    recordedAt: dateTime(row.recordedAt),
+  };
+}
+
+function closeoutOffer(value: unknown) {
+  const row = object(value);
+  return {
+    id: id(row.id),
+    title: str(row.title),
+    locationId: id(row.locationId),
+    endsAt: dateTime(row.endsAt),
+    allocated: optionalCount(row.allocated),
+    capacity: optionalCount(row.capacity),
+    adjustment: Number.isSafeInteger(row.stockAdjustment)
+      ? number(row.stockAdjustment)
+      : invalid(),
+    available: count(row.bookingAvailable),
+    openWindow: flag(row.openWindow),
+    orders: orderOutcomes(row.orders),
+    count: row.count == null ? null : disposition(row.count),
+    gaps: array(row.gaps, (raw) => oneOf(raw, closeoutGaps), 6),
+  };
+}
+
+export type CloseoutOffer = ReturnType<typeof closeoutOffer>;
+
+export function closeout(value: unknown) {
+  const row = object(value);
+  const day = str(row.day);
+  if (!isDate(day) || row.timeZone !== "Asia/Almaty") invalid();
+  return {
+    day,
+    revision: count(row.revision),
+    closed: flag(row.closed),
+    ready: flag(row.ready),
+    orders: orderOutcomes(row.orders),
+    offers: array(row.offers, closeoutOffer, Number.MAX_SAFE_INTEGER),
+    publications: array(
+      row.publications,
+      (item) => {
+        const publication = object(item);
+        return {
+          id: id(publication.id),
+          title: str(publication.title),
+          locationId: id(publication.locationId),
+          publishedAt: dateTime(publication.publishedAt),
+          start: dateTime(publication.pickupStartsAt),
+          allocated: count(publication.allocated),
+        };
+      },
+      Number.MAX_SAFE_INTEGER,
+    ),
+    history: array(
+      row.history,
+      (item) => {
+        const event = object(item);
+        return {
+          revision: count(event.revision),
+          closed: flag(event.closed),
+          recordedAt: dateTime(event.recordedAt),
+          reason: optionalText(event.reason),
+        };
+      },
+      20,
+    ),
+  };
+}
+export type Closeout = ReturnType<typeof closeout>;

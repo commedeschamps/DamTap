@@ -563,6 +563,48 @@ test(
       missed.id,
     );
 
+    await api(tenant + "/offers/" + picked.offerId + "/withdraw", {
+      method: "POST",
+    });
+    await tab(page, "Закрытие дня");
+    await page
+      .getByRole("link", { name: /Сверить остаток.*Круассаны к выдаче/ })
+      .click();
+    await page.getByLabel("Физически осталось", { exact: true }).fill("1");
+    await page.getByLabel("Передано в дар", { exact: true }).fill("0");
+    await page.getByLabel("Списано", { exact: true }).fill("1");
+    await page.getByLabel("Другое", { exact: true }).fill("0");
+    await page.getByLabel("Вес списанного, г (если измерен)").fill("240");
+    await page.getByRole("button", { name: "Сохранить сверку" }).click();
+    await saved(page);
+    await page
+      .getByRole("link", { name: /Сверить остаток.*Пирог на самовывоз/ })
+      .click();
+    await page.getByLabel("Физически осталось", { exact: true }).fill("2");
+    await page.getByLabel("Передано в дар", { exact: true }).fill("2");
+    await page.getByLabel("Списано", { exact: true }).fill("0");
+    await page.getByLabel("Другое", { exact: true }).fill("0");
+    await page.getByRole("button", { name: "Сохранить сверку" }).click();
+    await saved(page);
+    await page.getByLabel("Оплата и остатки сверены.").check();
+    await page.getByRole("button", { name: "Подтвердить закрытие" }).click();
+    await page.getByText("День закрыт", { exact: true }).first().waitFor();
+    const closed = await api(
+      tenant + "/closeouts/" + dayFormat.format(Date.now()),
+    );
+    assert.equal(closed.closed, true);
+    assert.equal(closed.orders.recordedKzt, 1300);
+    assert.equal(closed.orders.noShow, 1);
+    for (const width of [390, 820, 1440]) {
+      await page.setViewportSize({ width, height: 960 });
+      await noOverflow(page);
+      await page.evaluate(() => globalThis.scrollTo(0, 0));
+      await page.screenshot({
+        path: resolve(artifacts, "closeout-" + width + ".png"),
+        fullPage: true,
+      });
+    }
+
     await tab(page, "Аналитика");
     await page.getByRole("heading", { name: "Исходы бронирований" }).waitFor();
     await page

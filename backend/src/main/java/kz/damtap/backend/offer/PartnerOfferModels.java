@@ -102,7 +102,16 @@ public final class PartnerOfferModels {
 
   public record PhotoInput(@NotNull @Pattern(regexp = OfferPhotos.PATH) String image) {}
 
-  public record StockInput(@NotNull @Min(-10000) @Max(10000) Integer adjustment) {}
+  public record StockInput(
+      @NotNull @Min(-10000) @Max(10000) Integer adjustment,
+      @Nullable @Size(max = 200) String reason) {
+    public StockInput {
+      if (reason != null) {
+        reason = reason.strip();
+        if (reason.isEmpty()) reason = null;
+      }
+    }
+  }
 
   public record ManagedPriceInput(
       @NotNull @Min(1) @Max(1_000_000) Integer price,
@@ -116,6 +125,11 @@ public final class PartnerOfferModels {
     }
   }
 
+  public record PublicationSnapshot(
+      @Nullable Instant publishedAt,
+      @Nullable Integer allocatedPortions,
+      @Nullable PricingMode pricingMode) {}
+
   public record ManagedOffer(
       OfferModels.OfferView offer,
       @Nullable UUID locationId,
@@ -123,5 +137,6 @@ public final class PartnerOfferModels {
       int basePrice,
       int minimumPrice,
       PricingMode pricingMode,
-      PricingPriority pricingPriority) {}
+      PricingPriority pricingPriority,
+      PublicationSnapshot publication) {}
 }

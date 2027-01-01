@@ -106,6 +106,12 @@
     <Method name="~(list|pickup|noShow|payment|paymentHistory)"/>
     <Bug pattern="SPRING_ENDPOINT"/>
   </Match>
+  <!-- Endpoint inventory. PostgreSQL tests cover role isolation and serialized closeout. -->
+  <Match>
+    <Class name="kz.damtap.backend.operations.CloseoutController"/>
+    <Method name="~(day|confirm|reopen|reconcile)"/>
+    <Bug pattern="SPRING_ENDPOINT"/>
+  </Match>
   <!-- Endpoint inventory. PostgreSQL HTTP tests verify membership and report filters. -->
   <Match>
     <Class name="kz.damtap.backend.analytics.AnalyticsController"/>

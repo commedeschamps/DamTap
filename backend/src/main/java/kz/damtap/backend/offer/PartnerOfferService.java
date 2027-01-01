@@ -9,6 +9,7 @@ import kz.damtap.backend.offer.OfferModels.OfferInput;
 import kz.damtap.backend.offer.OfferModels.OfferPriceHistoryView;
 import kz.damtap.backend.offer.OfferModels.OfferPriceUpdate;
 import kz.damtap.backend.offer.PartnerOfferModels.*;
+import kz.damtap.backend.operations.RestaurantOperations;
 import kz.damtap.backend.pricing.PricingMode;
 import kz.damtap.backend.pricing.PricingService;
 import kz.damtap.backend.restaurant.RestaurantModels.LocationView;
@@ -31,6 +32,7 @@ class PartnerOfferService {
   private final PricingService pricing;
   private final Clock clock;
   private final OfferPhotos photos;
+  private final RestaurantOperations operations;
   private final OfferPriceHistoryRepository history;
 
   PartnerOfferService(
@@ -40,6 +42,7 @@ class PartnerOfferService {
       PricingService pricing,
       Clock clock,
       OfferPhotos photos,
+      RestaurantOperations operations,
       OfferPriceHistoryRepository history) {
     this.restaurants = restaurants;
     this.repository = repository;
@@ -47,6 +50,7 @@ class PartnerOfferService {
     this.pricing = pricing;
     this.clock = clock;
     this.photos = photos;
+    this.operations = operations;
     this.history = history;
   }
 
@@ -114,6 +118,7 @@ class PartnerOfferService {
     var offer = lockOwned(restaurant, subject, id);
     var location = restaurants.location(restaurant, offer.locationId());
     requireWindow(location, offer.pickupStartsAt(), offer.endsAt());
+    operations.requireOpen(restaurant, offer.pickupStartsAt());
     offer.publish(clock.instant());
     offer.refreshLocation(
         location.name(),
@@ -134,7 +139,10 @@ class PartnerOfferService {
   @Transactional
   ManagedOffer stock(UUID restaurant, String subject, String id, StockInput input) {
     var offer = lockOwned(restaurant, subject, id);
-    offer.adjustStock(input.adjustment(), clock.instant());
+    operations.requireOpen(restaurant, offer.pickupStartsAt());
+    var now = clock.instant();
+    offer.adjustStock(input.adjustment(), now);
+    operations.recordStockMovement(id, input.adjustment(), subject, input.reason(), now);
     return view(offer);
   }
 
@@ -190,7 +198,8 @@ class PartnerOfferService {
         offer.price(),
         offer.effectiveMinimumPrice(),
         offer.pricingContext().mode(),
-        offer.pricingContext().effectivePriority());
+        offer.pricingContext().effectivePriority(),
+        offer.publicationSnapshot());
   }
 
   private OfferInput draftData(UUID restaurant, DraftInput input) {

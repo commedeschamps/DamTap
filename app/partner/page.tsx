@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { labels } from "@/features/admin/model";
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/actions";
+import CloseoutWorkspace from "@/features/partner/CloseoutWorkspace";
 import { ApiError } from "@/shared/api/client";
 import {
+  closeout,
   daily,
   location,
   member,
@@ -30,6 +32,7 @@ import {
   href,
   pageSize,
   periodQuery,
+  tradingDay,
   readScope,
   uuid,
   type Scope,
@@ -82,6 +85,18 @@ async function readTab(
     );
   }
   const now = new Date();
+  if (scope.tab === "closeout") {
+    const day = scope.day ?? tradingDay(now);
+    const data = await getPartner(path + "/closeouts/" + day, closeout);
+    return (
+      <CloseoutWorkspace
+        scope={{ ...scope, day }}
+        data={data}
+        locations={locations}
+        role={active.role}
+      />
+    );
+  }
   if (scope.tab === "reservations") {
     const data = await getPartner(path + "/reservations", pageOf(reservation), {
       ...page,
@@ -302,7 +317,10 @@ export default async function PartnerPage({
   const scope: Scope = {
     ...selection,
     restaurant: active.id,
-    location: selection.location || undefined,
+    location:
+      selection.tab === "closeout"
+        ? undefined
+        : selection.location || undefined,
   };
   let locations: Location[] = [];
   let content;

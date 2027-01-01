@@ -4,6 +4,7 @@ import static kz.damtap.backend.shared.BusinessErrors.error;
 
 import java.time.Clock;
 import java.util.UUID;
+import kz.damtap.backend.operations.RestaurantOperations;
 import kz.damtap.backend.reservation.ReservationModels.PaymentInput;
 import kz.damtap.backend.reservation.ReservationModels.PaymentRevision;
 import kz.damtap.backend.restaurant.RestaurantService;
@@ -21,18 +22,21 @@ class ReservationPayments {
   private final ReservationRepository reservations;
   private final ReservationPaymentRepository payments;
   private final Clock clock;
+  private final RestaurantOperations operations;
 
   ReservationPayments(
       RestaurantService restaurants,
       FulfillmentService fulfillment,
       ReservationRepository reservations,
       ReservationPaymentRepository payments,
-      Clock clock) {
+      Clock clock,
+      RestaurantOperations operations) {
     this.restaurants = restaurants;
     this.fulfillment = fulfillment;
     this.reservations = reservations;
     this.payments = payments;
     this.clock = clock;
+    this.operations = operations;
   }
 
   @Transactional
@@ -45,6 +49,7 @@ class ReservationPayments {
       }
       return existing.get().view();
     }
+    operations.requireOpen(restaurant, order.offer().pickupStartsAt());
     if (order.status() != ReservationStatus.PICKED_UP) {
       throw error(HttpStatus.CONFLICT, "Сначала подтвердите выдачу по коду.");
     }

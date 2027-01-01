@@ -8,6 +8,7 @@ import { offerImagePath, offerPhotoId } from "../offers/model/images";
 import { ApiError } from "@/shared/api/client";
 import {
   href,
+  isDate,
   pricingPriorities,
   readScope,
   toLocalInput,
@@ -23,6 +24,9 @@ type Operation =
   | "publish"
   | "withdraw"
   | "stock"
+  | "reconcile"
+  | "confirm-day"
+  | "reopen-day"
   | "pricing"
   | "pickup"
   | "payment"
@@ -192,6 +196,47 @@ function location(input: Values) {
   };
 }
 
+function planCloseout(
+  op: "reconcile" | "confirm-day" | "reopen-day",
+  id: string,
+  input: Values,
+): [string, PartnerInit] {
+  const day = input.text("day", 10);
+  if (!isDate(day)) throw new InvalidForm("Выберите дату торгового дня.");
+  const path = "/closeouts/" + day;
+  const common = {
+    expectedRevision: input.integer("revision", 0, 2_147_483_646),
+    reason: input.text("reason", 200, true) || null,
+  };
+  if (op === "reconcile") {
+    return [
+      path + "/offers/" + id + "/reconciliation",
+      {
+        method: "PUT",
+        body: {
+          ...common,
+          remaining: input.integer("remaining", 0, 10_000),
+          donated: input.integer("donated", 0, 10_000),
+          discarded: input.integer("discarded", 0, 10_000),
+          other: input.integer("other", 0, 10_000),
+          wasteGrams: input.integer("grams", 0, 10_000_000, true),
+          otherNote: input.text("otherNote", 200, true) || null,
+        },
+      },
+    ];
+  }
+  if (op === "confirm-day" && input.text("confirmed", 3, true) !== "on") {
+    throw new InvalidForm("Подтвердите, что сверка завершена.");
+  }
+  return [
+    path + (op === "confirm-day" ? "/confirm" : "/reopen"),
+    {
+      method: "POST",
+      body: common,
+    },
+  ];
+}
+
 function plan(op: Operation, id: string, input: Values): [string, PartnerInit] {
   const offer = "/offers/" + id;
   const order = "/reservations/" + id;
@@ -216,8 +261,15 @@ function plan(op: Operation, id: string, input: Values): [string, PartnerInit] {
       const adjustment = input.integer("adjustment", -10_000, 10_000);
       if (!adjustment)
         throw new InvalidForm("Введите ненулевое изменение остатка.");
-      return post(offer + "/stock", { adjustment });
+      return post(offer + "/stock", {
+        adjustment,
+        reason: input.text("reason", 200, true) || null,
+      });
     }
+    case "reconcile":
+    case "confirm-day":
+    case "reopen-day":
+      return planCloseout(op, id, input);
     case "pricing":
       return post(offer + "/pricing", {
         price: input.integer("price", 1, 1_000_000),

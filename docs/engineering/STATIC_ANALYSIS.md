@@ -115,3 +115,9 @@ changes to media authorization or routing.
 Тесты `PartnerMarketplaceTest` и `PostgresMarketplaceIT` проверяют доступ
 по заведению, повторы, сохранение исходной суммы и журнал исправлений.
 Изменения маршрута или контроля доступа требуют повторного рассмотрения.
+
+Для `operations.CloseoutController` список `SPRING_ENDPOINT` перечисляет
+`day`, `confirm`, `reopen` и `reconcile`. Эти методы требуют OIDC.
+`PartnerMarketplaceTest` и `PostgresMarketplaceIT` проверяют границы
+заведения, роль владельца для открытия и конкурентное подтверждение.
+Повторное рассмотрение требуется при изменении маршрутов и прав доступа.

@@ -5,6 +5,7 @@ import static kz.damtap.backend.shared.BusinessErrors.error;
 import java.time.Clock;
 import java.util.UUID;
 import kz.damtap.backend.offer.OfferService;
+import kz.damtap.backend.operations.RestaurantOperations;
 import kz.damtap.backend.reservation.ReservationModels.PartnerReservation;
 import kz.damtap.backend.reservation.ReservationModels.PartnerStatus;
 import kz.damtap.backend.restaurant.RestaurantService;
@@ -24,18 +25,21 @@ class FulfillmentService {
   private final ReservationRepository reservations;
   private final ReservationMetrics metrics;
   private final Clock clock;
+  private final RestaurantOperations operations;
 
   FulfillmentService(
       RestaurantService restaurants,
       OfferService offers,
       ReservationRepository reservations,
       ReservationMetrics metrics,
-      Clock clock) {
+      Clock clock,
+      RestaurantOperations operations) {
     this.restaurants = restaurants;
     this.offers = offers;
     this.reservations = reservations;
     this.metrics = metrics;
     this.clock = clock;
+    this.operations = operations;
   }
 
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -83,6 +87,7 @@ class FulfillmentService {
   @Transactional
   PartnerReservation noShow(UUID restaurant, String subject, UUID id) {
     var reservation = lock(restaurant, subject, id);
+    operations.requireOpen(restaurant, reservation.offer().pickupStartsAt());
     metrics.track(ReservationMetrics.Operation.NO_SHOW);
     var now = clock.instant();
     reservation.recordNoShow(now);

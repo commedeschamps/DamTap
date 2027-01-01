@@ -174,7 +174,8 @@ public class RestaurantService implements RestaurantAvailability {
     }
   }
 
-  private void lockOwner(UUID restaurant, String subject) {
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void lockOwner(UUID restaurant, String subject) {
     requireOwner(restaurant, subject);
     lockMember(restaurant, subject);
     requireOwner(restaurant, subject);

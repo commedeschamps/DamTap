@@ -75,6 +75,9 @@ class PartnerMarketplaceTest {
   void cleanup() {
     jdbc.update("delete from reservation_disputes");
     jdbc.update("delete from reservation_payment_events");
+    jdbc.update("delete from offer_stock_movements");
+    jdbc.update("delete from offer_reconciliations");
+    jdbc.update("delete from restaurant_day_events");
     var managedOffers = "select id from offers where restaurant_id is not null";
     for (String table : List.of("reservations", "offer_price_history", "offer_allergens")) {
       jdbc.update("delete from " + table + " where offer_id in (" + managedOffers + ")");
@@ -251,6 +254,129 @@ class PartnerMarketplaceTest {
   private static Map<String, Object> paymentInput(int revision, int amount) {
     return new java.util.HashMap<>(
         Map.of("requestId", UUID.randomUUID(), "expectedRevision", revision, "amountKzt", amount));
+  }
+
+  @Test
+  void closeoutReconcilesEachPortionAndSerializesConfirmationAndCorrections() throws Exception {
+    String owner = "closeout-owner";
+    String staff = "closeout-staff";
+    String buyer = "closeout-buyer";
+    var tenant = tenant(owner);
+    member(tenant, owner, staff).andExpect(status().isOk());
+    String restaurant = ROOT + tenant.id();
+    String day = restaurant + "/closeouts/2027-01-04";
+    String id = draft(tenant, owner);
+    String paid = publishAndBook(tenant, id, owner, buyer);
+    String payment = restaurant + "/reservations/" + paid + "/payment";
+    String cancelled =
+        json(book(id, "closeout-cancelled").andExpect(status().isCreated())).path("id").asText();
+    send(post("/api/reservations/" + cancelled + "/cancel"), "closeout-cancelled", null)
+        .andExpect(status().isOk());
+    String missed =
+        json(book(id, "closeout-missed").andExpect(status().isCreated())).path("id").asText();
+    book(id, "closeout-expired").andExpect(status().isCreated());
+    send(
+            post(restaurant + "/offers/" + id + "/stock"),
+            staff,
+            Map.of("adjustment", 2, "reason", "Extra portions"))
+        .andExpect(status().isOk());
+    String count = day + "/offers/" + id + "/reconciliation";
+    var firstCount =
+        new java.util.HashMap<String, Object>(
+            Map.of(
+                "expectedRevision",
+                0,
+                "remaining",
+                1,
+                "donated",
+                1,
+                "discarded",
+                1,
+                "other",
+                0,
+                "wasteGrams",
+                325));
+    send(put(count), staff, firstCount).andExpect(status().isConflict());
+    clock.current = START;
+    pickup(tenant, paid, staff, json(issue(paid, buyer)).path("code").asText())
+        .andExpect(status().isOk());
+    clock.current = END;
+    send(post(restaurant + "/reservations/" + missed + "/no-show"), staff, null)
+        .andExpect(status().isOk());
+    send(get(day), "closeout-outsider", null).andExpect(status().isNotFound());
+    send(put(count), staff, firstCount).andExpect(status().isOk());
+    send(get(day), staff, null)
+        .andExpect(jsonPath("$.timeZone").value("Asia/Almaty"))
+        .andExpect(jsonPath("$.publications[0].allocated").value(3))
+        .andExpect(jsonPath("$.offers[0].capacity").value(5))
+        .andExpect(jsonPath("$.offers[0].bookingAvailable").value(2))
+        .andExpect(jsonPath("$.offers[0].stockAdjustment").value(2))
+        .andExpect(jsonPath("$.orders.cancelled").value(1))
+        .andExpect(jsonPath("$.orders.expired").value(1))
+        .andExpect(jsonPath("$.orders.noShow").value(1))
+        .andExpect(jsonPath("$.orders.missingPayments").value(1))
+        .andExpect(jsonPath("$.offers[0].gaps[1]").value("DISPOSITION_DIFFERENCE"))
+        .andExpect(jsonPath("$.ready").value(false));
+    send(post(day + "/confirm"), owner, Map.of("expectedRevision", 0))
+        .andExpect(status().isConflict());
+    var correction = new java.util.HashMap<>(firstCount);
+    correction.put("expectedRevision", 1);
+    correction.put("other", 1);
+    correction.put("reason", "Recount");
+    send(put(count), owner, correction).andExpect(status().isBadRequest());
+    correction.put("otherNote", "Used for staff meal");
+    send(put(count), owner, correction).andExpect(status().isOk());
+    send(post(payment), staff, paymentInput(0, 650)).andExpect(status().isOk());
+
+    send(get(day), staff, null)
+        .andExpect(jsonPath("$.ready").value(true))
+        .andExpect(jsonPath("$.orders.snapshotKzt").value(2800))
+        .andExpect(jsonPath("$.orders.recordedKzt").value(650))
+        .andExpect(jsonPath("$.offers[0].count.wasteGrams").value(325));
+    confirmConcurrently(day, owner, staff);
+    send(put(count), owner, correction).andExpect(status().isConflict());
+    send(post(payment), staff, paymentInput(1, 0)).andExpect(status().isConflict());
+    send(post(day + "/reopen"), staff, Map.of("expectedRevision", 1, "reason", "Review"))
+        .andExpect(status().isForbidden());
+    send(post(day + "/reopen"), owner, Map.of("expectedRevision", 1))
+        .andExpect(status().isBadRequest());
+    send(post(day + "/reopen"), owner, Map.of("expectedRevision", 1, "reason", "Correct receipt"))
+        .andExpect(jsonPath("$.closed").value(false));
+    send(post(day + "/confirm"), owner, Map.of("expectedRevision", 2)).andExpect(status().isOk());
+    send(get(day), staff, null)
+        .andExpect(jsonPath("$.history.length()").value(3))
+        .andExpect(jsonPath("$.history[1].reason").value("Correct receipt"))
+        .andExpect(jsonPath("$.closed").value(true));
+    assertThat(
+            jdbc.queryForList(
+                "select actor from offer_reconciliations where offer_id = ? order by revision",
+                String.class,
+                id))
+        .containsExactly(staff, owner);
+    assertThat(
+            jdbc.queryForObject(
+                "select actor from offer_stock_movements where offer_id = ?", String.class, id))
+        .isEqualTo(staff);
+  }
+
+  private void confirmConcurrently(String day, String owner, String staff) throws Exception {
+    var workers = Executors.newFixedThreadPool(2);
+    try {
+      var input = Map.of("expectedRevision", 0);
+      var first =
+          workers.submit(
+              () ->
+                  send(post(day + "/confirm"), owner, input).andReturn().getResponse().getStatus());
+      var second =
+          workers.submit(
+              () ->
+                  send(post(day + "/confirm"), staff, input).andReturn().getResponse().getStatus());
+      assertThat(List.of(first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS)))
+          .containsExactlyInAnyOrder(200, 409);
+    } finally {
+      workers.shutdownNow();
+      assertThat(workers.awaitTermination(5, TimeUnit.SECONDS)).isTrue();
+    }
   }
 
   @Test

@@ -379,6 +379,13 @@ function OfferChange({ scope, offer }: { scope: Scope; offer: Offer }) {
                 step={1}
                 required
               />
+              <div className="mt-3">
+                <Input
+                  caption="Причина изменения (по желанию)"
+                  name="reason"
+                  maxLength={200}
+                />
+              </div>
               <p className="mt-2 text-meta text-muted-readable">
                 Свободно сейчас: {offer.quantity}. Для уменьшения укажите число
                 со знаком минус.

@@ -5,6 +5,7 @@ export const tabs = {
   overview: "Обзор",
   offers: "Предложения",
   reservations: "Бронирования",
+  closeout: "Закрытие дня",
   analytics: "Аналитика",
   settings: "Настройки",
 } as const;
@@ -99,8 +100,10 @@ export function isDate(day: string) {
   );
 }
 
+export const tradingDay = (now: Date) => calendar.format(now);
+
 export function defaultPeriod(now: Date) {
-  const today = calendar.format(now);
+  const today = tradingDay(now);
   return { from: shiftDate(today, -13), through: today };
 }
 
@@ -118,6 +121,7 @@ export type Scope = {
   location?: string;
   from?: string;
   through?: string;
+  day?: string;
   status?: string;
   page?: number;
   locationsPage?: number;
@@ -136,12 +140,14 @@ export function readScope(input: Search): Scope {
       ? Math.min(Number(value), maxPage)
       : undefined;
   };
+  const day = get("day") ?? "";
   return {
     tab: ownKey(tabs, tab) ? tab : "overview",
     restaurant: get("restaurant"),
     location: get("location"),
     from: get("from"),
     through: get("through"),
+    day: isDate(day) ? day : undefined,
     status: ownKey(statuses, status) ? status : undefined,
     page: boundedPage("page"),
     locationsPage: boundedPage("locationsPage"),

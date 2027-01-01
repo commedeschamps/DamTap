@@ -70,6 +70,13 @@ public class Offer {
   @Nullable private Integer initialMarketplacePrice;
   @Nullable private Integer minimumPrice;
   @Nullable private Integer initialQuantity;
+  @Nullable private Instant publishedAt;
+  @Nullable private Integer allocatedPortions;
+
+  @Enumerated(EnumType.STRING)
+  @Column(length = 10)
+  @Nullable
+  private PricingMode publishedPricingMode;
 
   @Column(nullable = false)
   private Instant endsAt;
@@ -179,6 +186,14 @@ public class Offer {
     if (!endsAt.isAfter(now) || quantityLeft == 0)
       throw BusinessErrors.error(HttpStatus.CONFLICT, "Нужны остаток и будущий срок выдачи.");
     publicationState = PublicationState.PUBLISHED;
+    publishedAt = now;
+    allocatedPortions = quantityLeft;
+    publishedPricingMode = pricingMode;
+  }
+
+  PartnerOfferModels.PublicationSnapshot publicationSnapshot() {
+    return new PartnerOfferModels.PublicationSnapshot(
+        publishedAt, allocatedPortions, publishedPricingMode);
   }
 
   void refreshLocation(

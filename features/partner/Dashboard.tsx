@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   BarChart3,
   CalendarCheck,
+  ClipboardCheck,
   LayoutDashboard,
   MapPin,
   Package,
@@ -29,6 +30,7 @@ const icons = {
   overview: LayoutDashboard,
   offers: Package,
   reservations: CalendarCheck,
+  closeout: ClipboardCheck,
   analytics: BarChart3,
   settings: Settings,
 };
@@ -111,47 +113,49 @@ function scopes({
           Открыть
         </button>
       </Form>
-      {scope.tab !== "settings" && locations.length > 0 && (
-        <Form
-          action="/partner"
-          prefetch={false}
-          className="flex min-w-0 grow items-end gap-2 sm:grow-0"
-        >
-          <Hidden
-            scope={scope}
-            omit={["location"]}
-          />
-          <div className={label + " min-w-0 flex-1 sm:w-48"}>
-            <span className="flex items-center gap-1.5">
-              <MapPin
-                size={14}
-                aria-hidden
-              />{" "}
-              Точка
-            </span>
-            <Select
-              name="location"
-              key={scope.location}
-              defaultValue={scope.location ?? ""}
-              label="Точка"
-              className="w-full"
-              options={[
-                { value: "", label: "Все точки" },
-                ...locations.map(({ id, name }) => ({
-                  value: id,
-                  label: name,
-                })),
-              ]}
-            />
-          </div>
-          <button
-            className={compactButton}
-            type="submit"
+      {scope.tab !== "settings" &&
+        scope.tab !== "closeout" &&
+        locations.length > 0 && (
+          <Form
+            action="/partner"
+            prefetch={false}
+            className="flex min-w-0 grow items-end gap-2 sm:grow-0"
           >
-            Применить
-          </button>
-        </Form>
-      )}
+            <Hidden
+              scope={scope}
+              omit={["location"]}
+            />
+            <div className={label + " min-w-0 flex-1 sm:w-48"}>
+              <span className="flex items-center gap-1.5">
+                <MapPin
+                  size={14}
+                  aria-hidden
+                />{" "}
+                Точка
+              </span>
+              <Select
+                name="location"
+                key={scope.location}
+                defaultValue={scope.location ?? ""}
+                label="Точка"
+                className="w-full"
+                options={[
+                  { value: "", label: "Все точки" },
+                  ...locations.map(({ id, name }) => ({
+                    value: id,
+                    label: name,
+                  })),
+                ]}
+              />
+            </div>
+            <button
+              className={compactButton}
+              type="submit"
+            >
+              Применить
+            </button>
+          </Form>
+        )}
     </div>
   );
 }
@@ -215,6 +219,7 @@ export function Frame({
                 href={href(scope, {
                   tab,
                   status: undefined,
+                  location: tab === "closeout" ? undefined : scope.location,
                   page: undefined,
                   locationsPage: undefined,
                   op: undefined,
