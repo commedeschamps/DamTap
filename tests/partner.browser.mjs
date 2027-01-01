@@ -428,6 +428,35 @@ test(
       picked.id,
     );
 
+    const pickedRow = page.getByRole("row", { name: /Круассаны к выдаче/ });
+    await pickedRow.getByText("Оплата не записана").waitFor();
+    await pickedRow.getByRole("link", { name: "Записать оплату" }).click();
+    await page.getByLabel("Получено, ₸").fill("0");
+    await page.getByRole("button", { name: "Записать оплату" }).click();
+    await saved(page);
+    await pickedRow.getByText("Получено 0 ₸").waitFor();
+    await pickedRow.getByRole("link", { name: "Исправить оплату" }).click();
+    await page.getByLabel("Получено, ₸").fill("1300");
+    await page.getByLabel("Причина исправления").fill("Проверили кассу");
+    await page.getByRole("button", { name: "Сохранить исправление" }).click();
+    await saved(page);
+    await pickedRow.getByText(/Получено 1\s*300 ₸/).waitFor();
+    const paid = await api("/reservations/" + picked.id, { actor: "buyer" });
+    assert.equal(paid.totalPrice, 1500);
+    assert.equal(paid.paidAmountKzt, 1300);
+
+    const buyerSession = await login(browser, web, idp, "buyer", {
+      width: 390,
+      height: 844,
+    });
+    await buyerSession.page.goto(
+      web + "/account/reservations?tab=history&selected=" + picked.id,
+    );
+    await buyerSession.page.getByText(/Заведение записало 1\s*300 ₸/).waitFor();
+    await buyerSession.page.getByText("Сумма брони", { exact: true }).waitFor();
+    await noOverflow(buyerSession.page);
+    await buyerSession.context.close();
+
     await tab(page, "Настройки");
     await page.getByRole("link", { name: "Добавить точку" }).click();
     await page.getByLabel("Название точки").fill("Вторая точка");

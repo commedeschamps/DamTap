@@ -143,6 +143,9 @@ const columns = {
   offer_id: "Предложение",
   quantity: "Порции",
   unit_price: "Цена за порцию",
+  confirmed_value_kzt: "Сумма брони",
+  paid_amount_kzt: "Получено при выдаче",
+  paid_recorded_at: "Оплата записана",
   title: "Предложение",
   district: "Район",
   address: "Адрес",
@@ -198,6 +201,9 @@ const detailFields: Record<Directory, Field[]> = {
   reservations: [
     ...listing.reservations,
     "unit_price",
+    "confirmed_value_kzt",
+    "paid_amount_kzt",
+    "paid_recorded_at",
     "customer_id",
     "restaurant_id",
     "offer_id",
@@ -215,6 +221,7 @@ const detailFields: Record<Directory, Field[]> = {
 
 function Value({ field, value }: { field: Field; value: unknown }) {
   const content = text(value);
+  if (!content && field === "paid_amount_kzt") return <>Оплата не записана</>;
   if (!content) return <span aria-label="Нет данных">—</span>;
   if (field.endsWith("_at") && Number.isFinite(Date.parse(content)))
     return (
@@ -225,7 +232,7 @@ function Value({ field, value }: { field: Field; value: unknown }) {
         {pickupDate(content)}
       </time>
     );
-  if (field === "unit_price") return <>{content} ₸</>;
+  if (field === "unit_price" || field.endsWith("_kzt")) return <>{content} ₸</>;
   if (field === "status" || field === "dispute_status") {
     let color = "bg-surface-subtle text-text";
     if (["APPROVED", "PICKED_UP", "ACTIVE", "RESOLVED"].includes(content)) {

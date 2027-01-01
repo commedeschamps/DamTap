@@ -56,7 +56,9 @@ class AdminDirectory {
     RESERVATIONS(
         """
         select b.id, b.customer_id, b.offer_id, o.title, o.restaurant_id, b.quantity,
-               b.unit_price, b.created_at, b.cancelled_at, b.picked_up_at, b.no_show_at,
+               b.unit_price, b.quantity * b.unit_price as confirmed_value_kzt,
+               b.paid_amount_kzt, b.paid_recorded_at, b.created_at,
+               b.cancelled_at, b.picked_up_at, b.no_show_at,
                case when b.status = 'ACTIVE' and o.restaurant_id is not null and o.ends_at <= :now
                     then o.ends_at end as expired_at,
                case when b.status = 'ACTIVE' and o.restaurant_id is not null and o.ends_at <= :now

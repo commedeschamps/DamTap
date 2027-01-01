@@ -109,3 +109,9 @@ require restaurant membership, validated image content and bounded request
 size. `PartnerMarketplaceTest` covers cross-restaurant access, replacement,
 suspension and publication visibility. Backend reviewers should recheck on
 changes to media authorization or routing.
+
+`reservation.FulfillmentController.payment` и `paymentHistory` добавлены
+в точечное исключение `SPRING_ENDPOINT` для инвентаризации маршрутов.
+Тесты `PartnerMarketplaceTest` и `PostgresMarketplaceIT` проверяют доступ
+по заведению, повторы, сохранение исходной суммы и журнал исправлений.
+Изменения маршрута или контроля доступа требуют повторного рассмотрения.

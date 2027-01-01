@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { DateTimePicker, TimePicker } from "@/components/ui/DateTimePicker";
 import Select from "@/components/ui/Select";
 import Image from "next/image";
@@ -23,6 +24,7 @@ import type {
   Location,
   Offer,
   Page,
+  PaymentRevision,
   Reservation,
   Restaurant,
   member,
@@ -571,6 +573,7 @@ export function Offers({
 }
 
 function reservationAction(item: Reservation, now: number) {
+  if (item.status === "PICKED_UP") return "payment";
   if (item.status === "EXPIRED") return "no-show";
   if (
     item.status === "ACTIVE" &&
@@ -628,16 +631,122 @@ function ReservationChange({
   );
 }
 
+function PaymentForm({
+  scope,
+  item,
+  history,
+}: {
+  scope: Scope;
+  item: Reservation;
+  history?: Page<PaymentRevision>;
+}) {
+  const correction = item.paidAmount !== null;
+  return (
+    <Panel
+      title="Оплата при получении"
+      subtitle={item.title}
+      action={<Close scope={scope} />}
+    >
+      <div className={formBody + " grid gap-4"}>
+        <p className="text-label">
+          Сумма брони <strong>{money(item.quantity * item.price)}</strong>
+        </p>
+        <MutationForm
+          key={item.id + "-" + item.paymentRevision}
+          target={target(scope, "payment", item.id)}
+          label={correction ? "Сохранить исправление" : "Записать оплату"}
+        >
+          <input
+            type="hidden"
+            name="requestId"
+            value={randomUUID()}
+          />
+          <input
+            type="hidden"
+            name="revision"
+            value={item.paymentRevision}
+          />
+          <div className={formGrid}>
+            <Input
+              caption="Получено, ₸"
+              name="amount"
+              type="number"
+              min={0}
+              max={3_000_000}
+              step={1}
+              defaultValue={item.paidAmount ?? undefined}
+              required
+            />
+            <Input
+              caption={
+                correction ? "Причина исправления" : "Комментарий (по желанию)"
+              }
+              name="reason"
+              maxLength={200}
+              required={correction}
+            />
+          </div>
+          {!correction && (
+            <p className="text-meta text-muted-readable">
+              Укажите 0 ₸, если заказ выдали без оплаты.
+            </p>
+          )}
+        </MutationForm>
+        {history && history.items.length > 0 && (
+          <details className="border-t border-border pt-3 text-label">
+            <summary className="cursor-pointer font-bold">
+              История оплаты
+            </summary>
+            <ol className="mt-2 grid gap-2">
+              {history.items.map((entry) => (
+                <li
+                  key={entry.revision}
+                  className="wrap-anywhere"
+                >
+                  <time dateTime={entry.recordedAt}>
+                    {pickupDate(entry.recordedAt)}
+                  </time>
+                  {" · "}
+                  <strong>{money(entry.amount)}</strong>
+                  {entry.reason && (
+                    <p className="text-muted-readable">{entry.reason}</p>
+                  )}
+                </li>
+              ))}
+            </ol>
+            {history.total > history.items.length && (
+              <p className="mt-2 text-meta text-muted-readable">
+                Последние {history.items.length} записей.
+              </p>
+            )}
+          </details>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
+function reservationActionLabel(
+  action: NonNullable<ReturnType<typeof reservationAction>>,
+  item: Reservation,
+) {
+  if (action === "payment")
+    return item.paidAmount === null ? "Записать оплату" : "Исправить оплату";
+  return action === "pickup" ? "Выдать по коду" : "Неявка";
+}
+
 export function Reservations({
   scope,
   data,
   now,
   locations,
+  paymentHistory,
 }: {
   scope: Scope;
   data: Page<Reservation>;
   now: number;
   locations: Location[];
+  paymentHistory?: Page<PaymentRevision>;
 }) {
   const names = new Map(
     locations.map((location) => [location.id, location.name]),
@@ -646,13 +755,22 @@ export function Reservations({
   const action = item && reservationAction(item, now);
   return (
     <>
-      {item && action && scope.op === action && (
-        <ReservationChange
-          scope={scope}
-          item={item}
-          action={action}
-        />
-      )}
+      {item &&
+        action &&
+        scope.op === action &&
+        (action === "payment" ? (
+          <PaymentForm
+            scope={scope}
+            item={item}
+            history={paymentHistory}
+          />
+        ) : (
+          <ReservationChange
+            scope={scope}
+            item={item}
+            action={action}
+          />
+        ))}
       {scope.op && scope.op !== action && (
         <p
           role="status"
@@ -701,7 +819,7 @@ export function Reservations({
         {data.items.length ? (
           <Table
             name="Бронирования"
-            columns={["Заказ", "Выдача", "Сумма", "Статус", "Действия"]}
+            columns={["Заказ", "Выдача", "Сумма брони", "Статус", "Действия"]}
           >
             {data.items.map((item) => {
               const act = reservationAction(item, now);
@@ -727,6 +845,13 @@ export function Reservations({
                   </td>
                   <td className="whitespace-nowrap">
                     {money(item.quantity * item.price)}
+                    {item.status === "PICKED_UP" && (
+                      <p className="text-meta text-muted-readable">
+                        {item.paidAmount === null
+                          ? "Оплата не записана"
+                          : "Получено " + money(item.paidAmount)}
+                      </p>
+                    )}
                   </td>
                   <td>
                     <Status
@@ -746,7 +871,7 @@ export function Reservations({
                         href={href(scope, { op: act, id: item.id })}
                         className={textLink}
                       >
-                        {act === "pickup" ? "Выдать по коду" : "Неявка"}
+                        {reservationActionLabel(act, item)}
                       </Link>
                     )}
                   </td>

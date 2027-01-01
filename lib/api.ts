@@ -1,6 +1,7 @@
 import { requestApi } from "../shared/api/client";
 
 export type Reservation = {
+  paidAmountKzt?: number;
   status?: "ACTIVE" | "PICKED_UP" | "CANCELLED" | "EXPIRED" | "NO_SHOW";
   requiresPickupCode?: boolean;
   pickupInstructions?: string;
@@ -89,8 +90,19 @@ export function readReservation(payload: unknown): Reservation {
     throw new Error(
       "Сервер вернул некорректные данные брони. Попробуйте позже.",
     );
+  const paid = "paidAmountKzt" in payload ? payload.paidAmountKzt : undefined;
+  if (
+    paid != null &&
+    (typeof paid !== "number" ||
+      !Number.isSafeInteger(paid) ||
+      paid < 0 ||
+      status !== "PICKED_UP")
+  ) {
+    throw new Error("Сервер вернул некорректные данные оплаты.");
+  }
   return {
     ...(status ? { status } : {}),
+    ...(paid != null ? { paidAmountKzt: paid } : {}),
     ...("requiresPickupCode" in payload && payload.requiresPickupCode === true
       ? { requiresPickupCode: true }
       : {}),

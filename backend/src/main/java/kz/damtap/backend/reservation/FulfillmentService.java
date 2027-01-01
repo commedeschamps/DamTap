@@ -89,7 +89,7 @@ class FulfillmentService {
     return PartnerReservation.from(reservation, now);
   }
 
-  private Reservation lock(UUID restaurant, String subject, UUID id) {
+  Reservation lock(UUID restaurant, String subject, UUID id) {
     restaurants.lockMember(restaurant, subject);
     String offerId =
         reservations

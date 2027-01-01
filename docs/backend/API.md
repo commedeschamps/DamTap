@@ -148,3 +148,20 @@ retry an unavailable request without treating it as logout. [Spring Security JWT
 
 See the [administration API and transaction policies](ADMINISTRATION.md) for the
 OIDC workspace, directory filters, moderation, access suspension, and support.
+
+### Оплата при получении
+
+`POST /api/partner/restaurants/{restaurant}/reservations/{id}/payment` записывает
+полученную сумму после выдачи по коду. Тело запроса содержит `requestId` (UUID),
+`expectedRevision` (0 для первой записи), `amountKzt` (целое число от 0 до
+3 000 000) и необязательное `reason`. Для исправления причина обязательна.
+При повторе с тем же ключом, тем же сотрудником и теми же параметрами API
+возвращает исходную запись. При устаревшей версии или других параметрах
+повтора возвращается 409.
+
+`GET` по тому же пути возвращает историю с пагинацией по убыванию версии.
+`paidAmountKzt` в брони равен `null`, пока заведение не внесёт запись, и
+может равняться нулю. Сумма брони использует неизменную подтверждённую цену.
+В истории сохраняются автор, время и причина. В клиентский ответ входят сумма
+и время последней записи. Уполномоченные сотрудники могут завершать учёт уже
+выданных заказов у временно скрытого заведения.

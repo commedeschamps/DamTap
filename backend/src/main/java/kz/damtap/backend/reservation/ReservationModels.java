@@ -2,6 +2,7 @@ package kz.damtap.backend.reservation;
 
 import jakarta.validation.constraints.*;
 import java.time.Instant;
+import java.util.UUID;
 import kz.damtap.backend.offer.Offer;
 import org.springframework.lang.Nullable;
 
@@ -34,7 +35,9 @@ public final class ReservationModels {
       @Nullable Instant cancelledAt,
       @Nullable Instant pickedUpAt,
       boolean requiresPickupCode,
-      String pickupInstructions) {
+      String pickupInstructions,
+      @Nullable Integer paidAmountKzt,
+      @Nullable Instant paidRecordedAt) {
     static ReservationView from(Reservation reservation, Instant now) {
       Offer offer = reservation.offer();
       return new ReservationView(
@@ -54,7 +57,9 @@ public final class ReservationModels {
           reservation.cancelledAt(),
           reservation.pickedUpAt(),
           offer.restaurantId() != null,
-          offer.pickupInstructions());
+          offer.pickupInstructions(),
+          reservation.paidAmountKzt(),
+          reservation.paidRecordedAt());
     }
   }
 
@@ -72,6 +77,22 @@ public final class ReservationModels {
     }
   }
 
+  public record PaymentInput(
+      @NotNull UUID requestId,
+      @NotNull @Min(0) @Max(Integer.MAX_VALUE - 1) Integer expectedRevision,
+      @NotNull @Min(0) @Max(3_000_000) Integer amountKzt,
+      @Nullable @Size(max = 200) String reason) {
+    public PaymentInput {
+      if (reason != null) {
+        reason = reason.strip();
+        if (reason.isEmpty()) reason = null;
+      }
+    }
+  }
+
+  public record PaymentRevision(
+      int amountKzt, int revision, Instant recordedAt, @Nullable String reason) {}
+
   public enum PartnerStatus {
     ACTIVE,
     CANCELLED,
@@ -83,14 +104,16 @@ public final class ReservationModels {
   public record PartnerReservation(
       String id,
       String offerId,
-      @Nullable java.util.UUID locationId,
+      @Nullable UUID locationId,
       String title,
       int quantity,
       int unitPrice,
       Instant pickupStartsAt,
       Instant endsAt,
       String status,
-      @Nullable Instant noShowAt) {
+      @Nullable Instant noShowAt,
+      @Nullable Integer paidAmountKzt,
+      int paymentRevision) {
     static PartnerReservation from(Reservation reservation, Instant now) {
       Offer offer = reservation.offer();
       return new PartnerReservation(
@@ -103,7 +126,9 @@ public final class ReservationModels {
           offer.pickupStartsAt(),
           offer.endsAt(),
           reservation.effectiveStatus(now),
-          reservation.noShowAt());
+          reservation.noShowAt(),
+          reservation.paidAmountKzt(),
+          reservation.paymentRevision());
     }
   }
 }

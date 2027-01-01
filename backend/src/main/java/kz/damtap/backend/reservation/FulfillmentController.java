@@ -19,9 +19,11 @@ import org.springframework.web.bind.annotation.*;
 @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "customerBearer")
 class FulfillmentController {
   private final FulfillmentService service;
+  private final ReservationPayments payments;
 
-  FulfillmentController(FulfillmentService service) {
+  FulfillmentController(FulfillmentService service, ReservationPayments payments) {
     this.service = service;
+    this.payments = payments;
   }
 
   @GetMapping
@@ -44,6 +46,25 @@ class FulfillmentController {
       @AuthenticationPrincipal @Nullable Jwt jwt,
       @Valid @RequestBody PickupInput input) {
     return service.pickup(restaurant, requireSubject(jwt), id, input.code());
+  }
+
+  @PostMapping("/{id}/payment")
+  PaymentRevision payment(
+      @PathVariable UUID restaurant,
+      @PathVariable UUID id,
+      @AuthenticationPrincipal @Nullable Jwt jwt,
+      @Valid @RequestBody PaymentInput input) {
+    return payments.record(restaurant, requireSubject(jwt), id, input);
+  }
+
+  @GetMapping("/{id}/payment")
+  PageResponse<PaymentRevision> paymentHistory(
+      @PathVariable UUID restaurant,
+      @PathVariable UUID id,
+      @AuthenticationPrincipal @Nullable Jwt jwt,
+      @RequestParam(defaultValue = "0") @Min(0) @Max(100000) int page,
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    return payments.history(restaurant, requireSubject(jwt), id, page, size);
   }
 
   @PostMapping("/{id}/no-show")

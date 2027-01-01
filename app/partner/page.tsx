@@ -9,6 +9,7 @@ import {
   member,
   offer,
   pageOf,
+  paymentRevision,
   rankedLocation,
   rankedOffer,
   reservation,
@@ -30,6 +31,7 @@ import {
   pageSize,
   periodQuery,
   readScope,
+  uuid,
   type Scope,
   type Search,
 } from "@/features/partner/model";
@@ -86,12 +88,26 @@ async function readTab(
       locationId,
       status: scope.status,
     });
+    const paymentOrder =
+      scope.op === "payment" && scope.id && uuid.test(scope.id)
+        ? data.items.find(
+            (item) => item.id === scope.id && item.status === "PICKED_UP",
+          )
+        : undefined;
+    const paymentHistory = paymentOrder
+      ? await getPartner(
+          path + "/reservations/" + paymentOrder.id + "/payment",
+          pageOf(paymentRevision),
+          { size: 10 },
+        )
+      : undefined;
     return (
       <Reservations
         scope={scope}
         data={data}
         now={now.getTime()}
         locations={locations}
+        paymentHistory={paymentHistory}
       />
     );
   }

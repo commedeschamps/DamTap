@@ -25,6 +25,7 @@ type Operation =
   | "stock"
   | "pricing"
   | "pickup"
+  | "payment"
   | "no-show"
   | "new-location"
   | "edit-location"
@@ -51,7 +52,7 @@ class Values {
     return value;
   }
   integer(name: string, min: number, max: number, optional = false) {
-    const raw = this.text(name, 8, optional);
+    const raw = this.text(name, 10, optional);
     if (!raw && optional) return undefined;
     const n = Number(raw);
     if (!/^-?\d+$/.test(raw) || n < min || n > max) {
@@ -230,6 +231,17 @@ function plan(op: Operation, id: string, input: Values): [string, PartnerInit] {
       if (!/^[A-Za-z0-9_-]{22}$/.test(code))
         throw new InvalidForm("Проверьте 22 символа кода выдачи.");
       return post(order + "/pickup", { code });
+    }
+    case "payment": {
+      const requestId = input.text("requestId", 36);
+      if (!uuid.test(requestId))
+        throw new InvalidForm("Обновите форму оплаты.");
+      return post(order + "/payment", {
+        requestId,
+        amountKzt: input.integer("amount", 0, 3_000_000),
+        expectedRevision: input.integer("revision", 0, 2_147_483_646),
+        reason: input.text("reason", 200, true) || null,
+      });
     }
     case "no-show":
       return post(order + "/no-show");

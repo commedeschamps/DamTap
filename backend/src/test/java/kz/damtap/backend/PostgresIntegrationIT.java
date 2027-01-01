@@ -141,7 +141,7 @@ class PostgresIntegrationIT extends ApiIntegrationTest {
               .locations("classpath:db/migration/postgresql")
               .configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false"))
               .load();
-      assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(12);
+      assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(13);
       upgraded.validate();
       assertThat(
               jdbc.queryForObject(
@@ -157,6 +157,10 @@ class PostgresIntegrationIT extends ApiIntegrationTest {
               jdbc.queryForObject(
                   "select count(*) from " + schema + ".administration_events", Integer.class))
           .isZero();
+      assertThat(
+              jdbc.queryForObject(
+                  "select paid_amount_kzt from " + schema + ".reservations", Integer.class))
+          .isNull();
       assertThat(
               jdbc.queryForObject(
                   "select idempotency_key from " + schema + ".reservations", String.class))

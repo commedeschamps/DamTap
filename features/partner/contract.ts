@@ -133,11 +133,25 @@ export function reservation(data: unknown) {
     status: oneOf(row.status, statuses),
     quantity: count(row.quantity),
     price: count(row.unitPrice),
+    paidAmount: row.paidAmountKzt == null ? null : count(row.paidAmountKzt),
+    paymentRevision:
+      row.paymentRevision == null ? 0 : count(row.paymentRevision),
     startsAt: dateTime(row.pickupStartsAt),
     endsAt: dateTime(row.endsAt),
   };
 }
 export type Reservation = ReturnType<typeof reservation>;
+
+export function paymentRevision(data: unknown) {
+  const row = object(data);
+  return {
+    amount: count(row.amountKzt),
+    revision: count(row.revision),
+    recordedAt: dateTime(row.recordedAt),
+    reason: row.reason == null ? null : str(row.reason),
+  };
+}
+export type PaymentRevision = ReturnType<typeof paymentRevision>;
 
 function metrics(data: unknown) {
   const value = object(data);

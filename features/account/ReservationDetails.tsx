@@ -111,6 +111,8 @@ export default function ReservationDetails({
   }
   const pickupStarted = now >= Date.parse(current.pickupStartsAt);
 
+  const showPayment =
+    current.requiresPickupCode && current.status === "PICKED_UP";
   const canShowCode = active && !unknown && current.requiresPickupCode;
 
   return (
@@ -240,9 +242,26 @@ export default function ReservationDetails({
             <dt className="text-muted-readable">Заказ</dt>
             <dd className="mt-0.5 font-bold tabular-nums">
               {portionLabel(current.quantity)}
-              {showTitle && <> · {formatPrice(current.totalPrice)}</>}
             </dd>
           </div>
+          {(showTitle || showPayment) && (
+            <div>
+              <dt className="text-muted-readable">Сумма брони</dt>
+              <dd className="mt-0.5 font-bold tabular-nums">
+                {formatPrice(current.totalPrice)}
+              </dd>
+            </div>
+          )}
+          {showPayment && (
+            <div>
+              <dt className="text-muted-readable">Оплата при получении</dt>
+              <dd className="mt-0.5 font-bold tabular-nums">
+                {current.paidAmountKzt === undefined
+                  ? "Заведение ещё не записало оплату"
+                  : "Заведение записало " + formatPrice(current.paidAmountKzt)}
+              </dd>
+            </div>
+          )}
           {current.pickupInstructions && (
             <div>
               <dt className="text-muted-readable">Как забрать</dt>

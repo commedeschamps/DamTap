@@ -37,7 +37,9 @@ public class Reservation {
   private Integer expectedUnitPrice;
 
   private int quantity;
+
   // Snapshot the server's price when the reservation is made (whole KZT).
+  @Column(updatable = false)
   private int unitPrice;
 
   @Column(nullable = false)
@@ -50,6 +52,9 @@ public class Reservation {
   @Nullable private Instant cancelledAt;
   @Nullable private Instant pickedUpAt;
   @Nullable private Instant noShowAt;
+  @Nullable private Integer paidAmountKzt;
+  @Nullable private Instant paidRecordedAt;
+  @Nullable private Integer paymentRevision;
 
   @Column(length = 64)
   @Nullable
@@ -106,6 +111,26 @@ public class Reservation {
 
   public Instant createdAt() {
     return createdAt;
+  }
+
+  @Nullable
+  Integer paidAmountKzt() {
+    return paidAmountKzt;
+  }
+
+  @Nullable
+  Instant paidRecordedAt() {
+    return paidRecordedAt;
+  }
+
+  int paymentRevision() {
+    return paymentRevision == null ? 0 : paymentRevision;
+  }
+
+  void recordPayment(ReservationModels.PaymentRevision change) {
+    paidAmountKzt = change.amountKzt();
+    paidRecordedAt = change.recordedAt();
+    paymentRevision = change.revision();
   }
 
   public ReservationStatus status() {

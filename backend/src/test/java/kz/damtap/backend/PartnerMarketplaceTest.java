@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.time.*;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.*;
 import javax.imageio.ImageIO;
 import kz.damtap.backend.offer.OfferPhotos;
@@ -73,6 +74,7 @@ class PartnerMarketplaceTest {
   @AfterEach
   void cleanup() {
     jdbc.update("delete from reservation_disputes");
+    jdbc.update("delete from reservation_payment_events");
     var managedOffers = "select id from offers where restaurant_id is not null";
     for (String table : List.of("reservations", "offer_price_history", "offer_allergens")) {
       jdbc.update("delete from " + table + " where offer_id in (" + managedOffers + ")");
@@ -170,6 +172,85 @@ class PartnerMarketplaceTest {
             .with(jwt().jwt(token -> token.subject(actor)))
             .contentType("image/png")
             .content(bytes));
+  }
+
+  @Test
+  void pickupPaymentRemainsSeparateFromHandoffAndKeepsEveryCorrection() throws Exception {
+    String owner = "payment-owner";
+    String staff = "payment-staff";
+    String buyer = "payment-buyer";
+    var restaurant = tenant(owner);
+    var other = tenant("payment-other");
+    member(restaurant, owner, staff).andExpect(status().isOk());
+    String order = publishAndBook(restaurant, draft(restaurant, owner), owner, buyer);
+    String receipt = "/api/reservations/" + order;
+    String payment = ROOT + restaurant.id() + "/reservations/" + order + "/payment";
+    var input = paymentInput(0, 0);
+    send(post(payment), staff, input).andExpect(status().isConflict());
+    send(get(ROOT + other.id() + "/reservations/" + order + "/payment"), "payment-other", null)
+        .andExpect(status().isNotFound());
+
+    clock.current = START;
+    String code = json(issue(order, buyer)).path("code").asText();
+    pickup(restaurant, order, staff, code)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.paidAmountKzt").doesNotExist());
+    var workers = Executors.newFixedThreadPool(2);
+    try {
+      var first =
+          workers.submit(() -> send(post(payment), staff, input).andExpect(status().isOk()));
+      var second =
+          workers.submit(() -> send(post(payment), staff, input).andExpect(status().isOk()));
+      assertThat(json(first.get(10, TimeUnit.SECONDS)))
+          .isEqualTo(json(second.get(10, TimeUnit.SECONDS)));
+    } finally {
+      workers.shutdownNow();
+      assertThat(workers.awaitTermination(5, TimeUnit.SECONDS)).isTrue();
+    }
+
+    send(get(receipt), buyer, null)
+        .andExpect(jsonPath("$.totalPrice").value(700))
+        .andExpect(jsonPath("$.paidAmountKzt").value(0));
+    var mismatch = new java.util.HashMap<>(input);
+    mismatch.put("amountKzt", 1);
+    send(post(payment), staff, mismatch).andExpect(status().isConflict());
+    send(post(payment), owner, paymentInput(0, 650)).andExpect(status().isConflict());
+    var correction = paymentInput(1, 650);
+    send(post(payment), owner, correction).andExpect(status().isBadRequest());
+    correction.put("reason", "Corrected register entry");
+    clock.current = START.plusSeconds(30);
+    send(
+            post("/api/administration/restaurants/" + restaurant.id() + "/suspend"),
+            "marketplace-admin",
+            Map.of("reason", "Paused marketplace"))
+        .andExpect(status().isNoContent());
+    send(post(payment), owner, correction).andExpect(status().isOk());
+    send(post(payment), staff, input).andExpect(jsonPath("$.amountKzt").value(0));
+    send(get(payment), staff, null)
+        .andExpect(jsonPath("$.totalElements").value(2))
+        .andExpect(jsonPath("$.items[0].amountKzt").value(650))
+        .andExpect(jsonPath("$.items[0].recordedAt").value(clock.instant().toString()))
+        .andExpect(jsonPath("$.items[0].reason").value("Corrected register entry"))
+        .andExpect(jsonPath("$.items[0].actor").doesNotExist())
+        .andExpect(jsonPath("$.items[1].amountKzt").value(0));
+    assertThat(
+            jdbc.queryForList(
+                "select actor from reservation_payment_events where reservation_id = ? order by revision",
+                String.class,
+                UUID.fromString(order)))
+        .containsExactly(staff, owner);
+    send(get(receipt), buyer, null)
+        .andExpect(jsonPath("$.totalPrice").value(700))
+        .andExpect(jsonPath("$.paidAmountKzt").value(650))
+        .andExpect(jsonPath("$.reason").doesNotExist());
+    send(get("/api/administration/directory/RESERVATIONS/" + order), "marketplace-admin", null)
+        .andExpect(jsonPath("$.confirmed_value_kzt").value(700))
+        .andExpect(jsonPath("$.paid_amount_kzt").value(650));
+  }
+
+  private static Map<String, Object> paymentInput(int revision, int amount) {
+    return new java.util.HashMap<>(
+        Map.of("requestId", UUID.randomUUID(), "expectedRevision", revision, "amountKzt", amount));
   }
 
   @Test
