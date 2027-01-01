@@ -88,6 +88,22 @@ public class RestaurantService implements RestaurantAvailability {
         suspend ? "ACTIVE → SUSPENDED" : "SUSPENDED → ACTIVE");
   }
 
+  public String publicName(UUID id) {
+    return restaurants
+        .findById(id)
+        .filter(restaurant -> !restaurant.suspended())
+        .orElseThrow(RestaurantService::missing)
+        .name();
+  }
+
+  public PageResponse<LocationView> publicLocations(UUID restaurant, int page, int size) {
+    publicName(restaurant);
+    return response(
+        locations
+            .findByRestaurantIdOrderByNameAscIdAsc(restaurant, PageRequest.of(page, size))
+            .map(RestaurantLocation::view));
+  }
+
   public PageResponse<RestaurantView> list(String subject, int page, int size) {
     requireCustomer(subject);
     return response(restaurants.findOwned(subject, PageRequest.of(page, size)));

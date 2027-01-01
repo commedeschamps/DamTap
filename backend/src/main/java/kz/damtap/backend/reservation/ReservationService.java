@@ -8,6 +8,8 @@ import java.util.*;
 import kz.damtap.backend.offer.Offer;
 import kz.damtap.backend.offer.OfferService;
 import kz.damtap.backend.reservation.ReservationModels.*;
+import kz.damtap.backend.shared.CustomerActivity;
+import kz.damtap.backend.shared.CustomerActivity.Type;
 import kz.damtap.backend.shared.PageResponse;
 import kz.damtap.backend.shared.audit.AuditLog;
 import org.springframework.data.domain.PageRequest;
@@ -25,6 +27,7 @@ public class ReservationService {
   private final Clock clock;
   private final ReservationMetrics metrics;
   private final AuditLog audit;
+  private final CustomerActivity activity;
   private final kz.damtap.backend.pricing.PricingService pricing;
 
   public ReservationService(
@@ -33,13 +36,15 @@ public class ReservationService {
       Clock clock,
       kz.damtap.backend.pricing.PricingService pricing,
       ReservationMetrics metrics,
-      AuditLog audit) {
+      AuditLog audit,
+      CustomerActivity activity) {
     this.offers = offers;
     this.reservations = reservations;
     this.clock = clock;
     this.pricing = pricing;
     this.metrics = metrics;
     this.audit = audit;
+    this.activity = activity;
   }
 
   @Transactional
@@ -84,11 +89,15 @@ public class ReservationService {
       throw changed;
     }
     offer.reserve(input.quantity(), quote.evaluatedAt());
-    return ReservationView.from(
+    var reservation =
         reservations.save(
             new Reservation(
-                offer, input.quantity(), quote.unitPrice(), now, customerId, key, expected)),
-        now);
+                offer, input.quantity(), quote.unitPrice(), now, customerId, key, expected));
+    activity.reservation(Type.CONFIRMED, reservation.id(), now, now);
+    Instant reminder = offer.pickupStartsAt().isAfter(now) ? offer.pickupStartsAt() : now;
+    activity.reservation(Type.PICKUP_REMINDER, reservation.id(), now, reminder);
+    activity.reservation(Type.EXPIRED, reservation.id(), now, offer.endsAt());
+    return ReservationView.from(reservation, now);
   }
 
   Optional<ReservationView> replay(ReservationInput input, String customerId, String key) {
@@ -147,6 +156,7 @@ public class ReservationService {
     }
     reservation.cancel(now);
     offer.restore(reservation.quantity());
+    activity.reservation(Type.CANCELLED, id, now, now);
     return ReservationView.from(reservation, now);
   }
 
@@ -160,6 +170,7 @@ public class ReservationService {
         reservations.findWithOffer(id).orElseThrow(ReservationService::notFound);
     Instant now = clock.instant();
     reservation.markPickedUp(now);
+    activity.reservation(Type.PICKED_UP, id, now, now);
     audit.record(
         AuditLog.LEGACY_ACTOR,
         "LEGACY_PICKUP",

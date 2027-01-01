@@ -86,8 +86,8 @@ async function readBytes(request: NextRequest, limit: number) {
   }
 }
 
-async function readBody(request: NextRequest) {
-  const bytes = await readBytes(request, 1024);
+async function readBody(request: NextRequest, limit = 1024) {
+  const bytes = await readBytes(request, limit);
   if (!bytes) return undefined;
   try {
     const parsed: unknown = JSON.parse(bytes.toString("utf8"));
@@ -201,6 +201,11 @@ export async function spring(
         ? problem(504, "Сервис заявок не ответил вовремя")
         : problem(502, "Не удалось связаться с сервисом заявок");
     }
+    if (path.startsWith("customer/")) {
+      return timeout.aborted
+        ? problem(504, "Сервис аккаунтов не ответил вовремя")
+        : problem(502, "Не удалось связаться с сервисом аккаунтов");
+    }
     if (path.startsWith("partner/")) {
       return timeout.aborted
         ? problem(504, "Сервис партнёров не ответил вовремя")
@@ -270,7 +275,58 @@ function historyPath(params: URLSearchParams) {
   return "v2/reservations?" + new URLSearchParams({ page, size }).toString();
 }
 
+const followingPath =
+  /^customer\/following\/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+const notificationReadPath = /^customer\/notifications\/[1-9]\d{0,18}\/read$/;
+
+function customerPath(method: string, path: string, params: URLSearchParams) {
+  if (method === "GET") {
+    if (path === "customer/following" || path === "customer/notifications") {
+      const allowed =
+        path === "customer/following" ? ["page"] : ["before", "size"];
+      for (const [name, value] of params) {
+        if (
+          !allowed.includes(name) ||
+          params.getAll(name).length !== 1 ||
+          !/^\d{1,19}$/.test(value)
+        )
+          return null;
+      }
+      return params.size ? path + "?" + params.toString() : path;
+    }
+    if (
+      !params.size &&
+      (followingPath.test(path) ||
+        [
+          "customer/profile",
+          "customer/recommendations",
+          "customer/notifications/unread",
+        ].includes(path))
+    )
+      return path;
+  }
+  if (
+    method === "POST" &&
+    !params.size &&
+    (followingPath.test(path) ||
+      notificationReadPath.test(path) ||
+      [
+        "customer/preferences",
+        "customer/favorites",
+        "customer/favorites/import",
+        "customer/notifications/read-all",
+      ].includes(path))
+  )
+    return path;
+  return null;
+}
+
 export async function handleAuth(request: NextRequest, path: string) {
+  const customer = customerPath(
+    request.method,
+    path,
+    request.nextUrl.searchParams,
+  );
   const isRead = request.method === "GET";
   const isStart = !isRead && (path === "login" || path === "register");
   const isReservationAction = !isRead && reservationActionPath.test(path);
@@ -286,7 +342,8 @@ export async function handleAuth(request: NextRequest, path: string) {
     !routes.includes(path) &&
     !isReservationAction &&
     !isPhotoUpload &&
-    !isPhotoPreview
+    !isPhotoPreview &&
+    !customer
   ) {
     return problem(404, "Маршрут не найден");
   }
@@ -315,6 +372,18 @@ export async function handleAuth(request: NextRequest, path: string) {
       if (sessionId) cookie(response, config, "session");
       return response;
     }
+    if (customer) {
+      const authenticated = sessions.get(sessionId, config.sessionSecret);
+      if (
+        authenticated &&
+        request.headers.get("X-DamTap-Customer") !==
+          encodeURIComponent(authenticated.customer.id)
+      ) {
+        return problem(409, "Аккаунт изменился. Обновите страницу.");
+      }
+      if (isRead)
+        return await spring(config, sessionId, customer, { method: "GET" });
+    }
     if (isPhotoPreview) {
       return await spring(config, sessionId, path, {
         method: "GET",
@@ -342,7 +411,15 @@ export async function handleAuth(request: NextRequest, path: string) {
     if (type !== "application/json") {
       return problem(415, "Ожидается JSON");
     }
-    const body = await readBody(request);
+    const body = await readBody(request, customer ? 4096 : undefined);
+    if (customer) {
+      if (!body) return problem(400, "Проверьте параметры запроса");
+      return await spring(config, sessionId, customer, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    }
     if (isReservation) {
       const key = request.headers.get("Idempotency-Key");
       if (!isReservationInput(body) || !isReservationKey(key)) {

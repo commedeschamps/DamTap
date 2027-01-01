@@ -67,6 +67,7 @@ public class CustomerSecurity {
                         "/api/reservations",
                         "/api/reservations/**",
                         "/api/v2/reservations",
+                        "/api/customer/**",
                         "/api/partner/**",
                         "/api/administration/**")
                     .authenticated()

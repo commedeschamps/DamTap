@@ -37,10 +37,16 @@ export function returnPath(value: unknown): string {
     value === "/account/reservations" ||
     value === "/account/settings" ||
     value === "/account/favorites" ||
+    value === "/account/following" ||
+    value === "/account/notifications" ||
     value === "/partner" ||
     value === "/admin" ||
     value === "/#business" ||
-    (typeof value === "string" && /^\/offers\/[\w-]{1,36}$/.test(value))
+    (typeof value === "string" &&
+      (/^\/offers\/[\w-]{1,36}$/.test(value) ||
+        /^\/restaurants\/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(
+          value,
+        )))
   ) {
     return value;
   }

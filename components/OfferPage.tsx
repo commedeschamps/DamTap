@@ -113,7 +113,11 @@ export default function OfferPage({
             </h1>
             <Link
               prefetch={false}
-              href={{ pathname: "/offers", query: { q: offer.venue } }}
+              href={
+                offer.restaurantId
+                  ? "/restaurants/" + offer.restaurantId
+                  : { pathname: "/offers", query: { q: offer.venue } }
+              }
               className="detail-venue min-w-0 text-body font-semibold wrap-anywhere text-primary underline underline-offset-4"
             >
               {offer.venue}

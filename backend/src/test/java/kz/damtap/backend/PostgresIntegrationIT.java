@@ -133,6 +133,11 @@ class PostgresIntegrationIT extends ApiIntegrationTest {
               + schema
               + ".partner_applications(id,venue,email,created_at,applicant_id)"
               + " values (gen_random_uuid(),'Venue','migration@example.invalid',now(),'migration-applicant')");
+      jdbc.execute(
+          "insert into "
+              + schema
+              + ".reservations(id,offer_id,quantity,unit_price,created_at,customer_id)"
+              + " values (gen_random_uuid(),'legacy',1,750,now(),'migration-buyer')");
       var upgraded =
           org.flywaydb.core.Flyway.configure()
               .dataSource(dataSource)
@@ -141,7 +146,7 @@ class PostgresIntegrationIT extends ApiIntegrationTest {
               .locations("classpath:db/migration/postgresql")
               .configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false"))
               .load();
-      assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(14);
+      assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(17);
       upgraded.validate();
       assertThat(
               jdbc.queryForObject(
@@ -149,29 +154,52 @@ class PostgresIntegrationIT extends ApiIntegrationTest {
           .isZero();
 
       assertThat(
-              jdbc.queryForObject(
+              jdbc.queryForList(
                   "select subject from " + schema + ".platform_accounts where not suspended",
                   String.class))
-          .isEqualTo("migration-applicant");
+          .containsExactlyInAnyOrder("migration-applicant", "migration-buyer");
+      assertThat(
+              jdbc.queryForList(
+                  "select event_type from " + schema + ".customer_outbox", String.class))
+          .containsExactlyInAnyOrder("PICKUP_REMINDER", "EXPIRED");
+      assertThat(
+              jdbc.queryForList(
+                  "select distinct r.customer_id from "
+                      + schema
+                      + ".customer_outbox e join "
+                      + schema
+                      + ".reservations r on r.id = e.reservation_id",
+                  String.class))
+          .containsExactly("migration-buyer");
       assertThat(
               jdbc.queryForObject(
                   "select count(*) from " + schema + ".administration_events", Integer.class))
           .isZero();
       assertThat(
               jdbc.queryForObject(
-                  "select paid_amount_kzt from " + schema + ".reservations", Integer.class))
+                  "select paid_amount_kzt from "
+                      + schema
+                      + ".reservations where customer_id is null",
+                  Integer.class))
           .isNull();
       assertThat(
               jdbc.queryForObject(
-                  "select idempotency_key from " + schema + ".reservations", String.class))
+                  "select idempotency_key from "
+                      + schema
+                      + ".reservations where customer_id is null",
+                  String.class))
           .isNull();
       assertThat(
               jdbc.queryForObject(
-                  "select expected_unit_price from " + schema + ".reservations", Integer.class))
+                  "select expected_unit_price from "
+                      + schema
+                      + ".reservations where customer_id is null",
+                  Integer.class))
           .isNull();
       assertThat(
               jdbc.queryForObject(
-                  "select unit_price from " + schema + ".reservations", Integer.class))
+                  "select unit_price from " + schema + ".reservations where customer_id is null",
+                  Integer.class))
           .isEqualTo(750);
       assertThat(
               jdbc.queryForObject(

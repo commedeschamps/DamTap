@@ -2,73 +2,73 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { readFavoriteIds, withFavoriteMembership } from "@/lib/favorites";
+
+import { useSession } from "@/features/auth/Session";
+import { useCustomerData } from "@/features/customer/CustomerData";
+import { readFavoriteIds } from "@/lib/favorites";
 import type { Offer } from "@/features/offers/model/offer";
-
-const key = "damtap-favorites";
-const changed = "damtap-favorites-changed";
-let inMemory: string | null = null;
-
-function subscribe(notify: () => void) {
-  window.addEventListener("storage", notify);
-  window.addEventListener(changed, notify);
-  return () => {
-    window.removeEventListener("storage", notify);
-    window.removeEventListener(changed, notify);
-  };
-}
-
-function snapshot() {
-  if (inMemory !== null) return inMemory;
-  try {
-    return localStorage.getItem(key) || "[]";
-  } catch {
-    return "[]";
-  }
-}
-const serverSnapshot = () => "[]";
-function setFavorite(id: string, selected: boolean) {
-  const next = JSON.stringify(
-    withFavoriteMembership(readFavoriteIds(snapshot()), id, selected),
-  );
-  let persisted = true;
-  try {
-    localStorage.setItem(key, next);
-    inMemory = null;
-  } catch {
-    inMemory = next;
-    persisted = false;
-  }
-  window.dispatchEvent(new Event(changed));
-  return persisted;
-}
+import {
+  guestServerSnapshot,
+  guestSnapshot,
+  setGuestFavorite,
+  subscribeGuest,
+} from "./guest-store";
 
 export default function useFavorites(
   offers: readonly Pick<Offer, "id" | "title">[],
 ): [string[], (id: string) => void] {
-  const raw = useSyncExternalStore(subscribe, snapshot, serverSnapshot);
-  const favorites = useMemo(() => readFavoriteIds(raw), [raw]);
+  const { user, loading, unavailable } = useSession();
+  const account = useCustomerData();
+  const raw = useSyncExternalStore(
+    subscribeGuest,
+    guestSnapshot,
+    guestServerSnapshot,
+  );
+  const guest = useMemo(() => readFavoriteIds(raw), [raw]);
+  const favorites = user ? account.favorites : guest;
+
   function toggle(id: string) {
-    const wasSelected = readFavoriteIds(snapshot()).includes(id);
-    const persisted = setFavorite(id, !wasSelected);
+    if (loading || unavailable) {
+      toast.error("Подождите, пока DamTap проверит вход в аккаунт.");
+      return;
+    }
+    if (user && !account.profile) {
+      account.refresh();
+      toast.error("Избранное загружается. Попробуйте ещё раз.");
+      return;
+    }
+    const wasSelected = (
+      user ? favorites : readFavoriteIds(guestSnapshot())
+    ).includes(id);
     const title =
-      offers.find((offer) => offer.id === id)?.title ??
-      "Недоступное предложение";
-    toast.success(
-      `${title}: ${wasSelected ? "убрано из избранного" : "добавлено в избранное"}`,
-      {
-        id: `favorite-${id}`,
-        description: persisted
-          ? "Избранное обновлено."
-          : "Изменение сохранится только до закрытия страницы.",
-        action: {
-          label: "Отменить",
-          onClick: () => {
-            setFavorite(id, wasSelected);
+      offers.find((offer) => offer.id === id)?.title ?? "Предложение";
+
+    async function save(selected: boolean, undo = false) {
+      try {
+        let persisted = true;
+        if (user) await account.setFavorite(id, selected);
+        else persisted = setGuestFavorite(id, selected);
+        if (undo) return;
+        toast.success(
+          `${title}: ${selected ? "добавлено в избранное" : "убрано из избранного"}`,
+          {
+            id: `favorite-${id}`,
+            description: persisted
+              ? "Избранное обновлено."
+              : "Изменение сохранится только до закрытия страницы.",
+            action: {
+              label: "Отменить",
+              onClick: () => void save(!selected, true),
+            },
           },
-        },
-      },
-    );
+        );
+      } catch {
+        toast.error("Не удалось сохранить избранное. Попробуйте ещё раз.", {
+          id: `favorite-${id}`,
+        });
+      }
+    }
+    void save(!wasSelected);
   }
   return [favorites, toggle];
 }

@@ -20,10 +20,12 @@ test(
     const page = await browser.newPage();
     await page.clock.install();
     try {
+      // React can stage a hidden copy of a streamed Server Component before insertion.
+      const catalogue = page.locator(".catalogue-grid:visible");
       await page.goto(`${origin}/offers?sort=price`);
-      await page.locator(".catalogue-grid").waitFor();
+      await catalogue.waitFor();
       assert.match(
-        await page.locator(".catalogue-grid h3 a").first().innerText(),
+        await catalogue.locator("h3 a").first().innerText(),
         new RegExp(offer.title),
       );
       await page.goto(`${origin}/offers/${offer.id}`);
@@ -41,7 +43,7 @@ test(
         404,
       );
       await page.goto(`${origin}/offers`);
-      await page.locator(".catalogue-grid").waitFor();
+      await catalogue.waitFor();
       // Test the browser trust boundary without pretending this is a real backend update.
       const endsAt = new Date(Date.now() + 2100000).toISOString();
       let requests = 0;
@@ -75,14 +77,11 @@ test(
         .getByRole("heading", { name: "Обновлённая цена сервера", exact: true })
         .waitFor();
       assert.match(
-        await page.locator(".catalogue-grid .prices strong").innerText(),
+        await catalogue.locator(".prices strong").innerText(),
         /450/,
       );
-      assert.match(
-        await page.locator(".catalogue-grid .card-stock").innerText(),
-        /1/,
-      );
-      const card = page.locator(".catalogue-grid .offer-card");
+      assert.match(await catalogue.locator(".card-stock").innerText(), /1/);
+      const card = catalogue.locator(".offer-card");
       const before = await card.boundingBox();
       assert.match(await card.locator(".card-pickup").innerText(), /35 мин/);
       const beforeRefresh = requests;
@@ -123,10 +122,7 @@ test(
         .getByRole("alert")
         .filter({ hasText: "Не удалось загрузить предложения" })
         .waitFor();
-      assert.equal(
-        await page.locator(".catalogue-grid .offer-card").count(),
-        0,
-      );
+      assert.equal(await catalogue.locator(".offer-card").count(), 0);
       await page.unroute("**/api/v2/offers?**");
       await page.clock.resume();
       // Admin credential exists only in this node test process, never in browser code.
@@ -192,11 +188,10 @@ test(
         );
       const paginationPage = await browser.newPage({ reducedMotion: "reduce" });
       await paginationPage.goto(`${origin}/offers?sort=price`);
-      await paginationPage.locator(".catalogue-grid").waitFor();
-      assert.equal(
-        await paginationPage.locator(".catalogue-grid .offer-card").count(),
-        12,
-      );
+      const grid = paginationPage.locator(".catalogue-grid:visible");
+      const cards = grid.locator(".offer-card");
+      await grid.waitFor();
+      assert.equal(await cards.count(), 12);
       const pages = paginationPage.getByRole("navigation", {
         name: "Страницы каталога",
         exact: true,
@@ -210,11 +205,11 @@ test(
       await paginationPage.waitForURL(
         (url) => url.searchParams.get("page") === "1",
       );
-      await paginationPage.waitForFunction(
-        () =>
-          document.querySelectorAll(".catalogue-grid .offer-card").length ===
-          10,
-      );
+      const visibleCardCount = (expected) =>
+        [...document.querySelectorAll(".catalogue-grid .offer-card")].filter(
+          (card) => card.getClientRects().length > 0,
+        ).length === expected;
+      await paginationPage.waitForFunction(visibleCardCount, 10);
       assert.equal(
         new URL(paginationPage.url()).searchParams.get("sort"),
         "price",
@@ -225,19 +220,12 @@ test(
       assert.equal(await pages.locator("[aria-current=page]").innerText(), "2");
       assert.match(await pages.innerText(), /Показано 13–22 из 22 предложений/);
       await paginationPage.goBack();
-      await paginationPage.waitForFunction(
-        () =>
-          document.querySelectorAll(".catalogue-grid .offer-card").length ===
-          12,
-      );
+      await paginationPage.waitForFunction(visibleCardCount, 12);
       await pages.getByRole("button", { name: "Страница 2" }).click();
       await paginationPage.waitForURL(
         (url) => url.searchParams.get("page") === "1",
       );
-      await paginationPage
-        .locator(".catalogue-grid .offer-card")
-        .first()
-        .waitFor();
+      await cards.first().waitFor();
       await paginationPage
         .getByRole("button", { name: /^Выпечка/ })
         .first()
@@ -247,10 +235,7 @@ test(
           url.searchParams.get("category") === "bakery" &&
           !url.searchParams.has("page"),
       );
-      await paginationPage
-        .locator(".catalogue-grid .offer-card")
-        .first()
-        .waitFor();
+      await cards.first().waitFor();
       assert.equal(await pages.count(), 0);
       assert.equal(
         new URL(paginationPage.url()).searchParams.get("sort"),

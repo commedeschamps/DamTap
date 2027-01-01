@@ -3,6 +3,7 @@ package kz.damtap.backend.offer;
 import jakarta.validation.constraints.*;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import kz.damtap.backend.offer.PartnerOfferModels.DraftInput;
 import kz.damtap.backend.restaurant.RestaurantModels.LocationView;
 import org.springframework.lang.Nullable;
@@ -241,7 +242,8 @@ public final class OfferModels {
       @Nullable Double userDistanceKm,
       boolean dynamicPricing,
       @Nullable Instant safeUntil,
-      boolean managed) {
+      boolean managed,
+      @Nullable UUID restaurantId) {
     public OfferView {
       allergens = List.copyOf(allergens);
     }
@@ -283,7 +285,8 @@ public final class OfferModels {
           userDistanceKm,
           dynamicPricing,
           null,
-          false);
+          false,
+          null);
     }
 
     public OfferView(
@@ -351,7 +354,8 @@ public final class OfferModels {
               : origin.distanceTo(latitude, longitude),
           "dynamic-markdown-v1".equals(strategy) && offer.effectiveMinimumPrice() < offer.price(),
           offer.safeUntil(),
-          offer.restaurantId() != null);
+          offer.restaurantId() != null,
+          offer.restaurantId());
     }
   }
 
