@@ -37,7 +37,8 @@ public final class ReservationModels {
       boolean requiresPickupCode,
       String pickupInstructions,
       @Nullable Integer paidAmountKzt,
-      @Nullable Instant paidRecordedAt) {
+      @Nullable Instant paidRecordedAt,
+      @Nullable UUID restaurantId) {
     static ReservationView from(Reservation reservation, Instant now) {
       Offer offer = reservation.offer();
       return new ReservationView(
@@ -59,7 +60,8 @@ public final class ReservationModels {
           offer.restaurantId() != null,
           offer.pickupInstructions(),
           reservation.paidAmountKzt(),
-          reservation.paidRecordedAt());
+          reservation.paidRecordedAt(),
+          offer.restaurantId());
     }
   }
 

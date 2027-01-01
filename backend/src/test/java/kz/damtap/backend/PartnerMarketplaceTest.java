@@ -11,13 +11,17 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Timestamp;
 import java.time.*;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.*;
 import javax.imageio.ImageIO;
+import kz.damtap.backend.customer.NotificationWorker;
 import kz.damtap.backend.offer.OfferPhotos;
+import kz.damtap.backend.shared.CustomerActivity;
+import kz.damtap.backend.shared.CustomerActivity.Type;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +37,8 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @SpringBootTest(
     properties = {
@@ -58,6 +64,7 @@ class PartnerMarketplaceTest {
   @DynamicPropertySource
   static void photoDirectory(DynamicPropertyRegistry registry) {
     registry.add("app.photos.directory", () -> photos.toString());
+    registry.add("app.customer-outbox.delay", () -> "PT1H");
   }
 
   @Autowired MockMvc mvc;
@@ -65,6 +72,9 @@ class PartnerMarketplaceTest {
   @Autowired JdbcTemplate jdbc;
   @Autowired TestClock clock;
   @Autowired OfferPhotos offerPhotos;
+  @Autowired NotificationWorker notificationWorker;
+  @Autowired CustomerActivity customerActivity;
+  @Autowired PlatformTransactionManager customerTransactions;
 
   @BeforeEach
   void start() {
@@ -73,6 +83,9 @@ class PartnerMarketplaceTest {
 
   @AfterEach
   void cleanup() {
+    jdbc.update("delete from customer_notifications");
+    jdbc.update("delete from customer_outbox");
+    jdbc.update("delete from restaurant_followers");
     jdbc.update("delete from reservation_disputes");
     jdbc.update("delete from reservation_payment_events");
     jdbc.update("delete from offer_stock_movements");
@@ -90,6 +103,249 @@ class PartnerMarketplaceTest {
     jdbc.update("delete from restaurant_members");
     jdbc.update("delete from restaurants");
     jdbc.update("delete from partner_applications where venue like 'Kitchen %'");
+  }
+
+  @Test
+  void customerFavoritesAndPreferencesAreOwnedAndImportsRespectRemoval() throws Exception {
+    String root = "/api/customer";
+    String owner = "customer-favorite-owner";
+    String buyer = "customer-favorite-buyer";
+    var restaurant = tenant(owner);
+    String offer = draft(restaurant, owner);
+    action(restaurant, offer, "publish", owner).andExpect(status().isOk());
+
+    mvc.perform(get(root + "/profile")).andExpect(status().isServiceUnavailable());
+    var importInput = Map.of("ids", List.of(offer, offer, "missing-offer"));
+    send(post(root + "/favorites/import"), buyer, importInput)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()").value(1));
+    send(post(root + "/favorites/import"), buyer, importInput)
+        .andExpect(jsonPath("$[0]").value(offer))
+        .andExpect(jsonPath("$.length()").value(1));
+    send(get(root + "/profile"), owner, null).andExpect(jsonPath("$.favorites").isEmpty());
+
+    send(post(root + "/favorites"), buyer, Map.of("id", offer, "selected", false))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$").isEmpty());
+    send(post(root + "/favorites/import"), buyer, importInput).andExpect(jsonPath("$").isEmpty());
+    send(post(root + "/favorites"), buyer, Map.of("id", offer, "selected", true))
+        .andExpect(jsonPath("$[0]").value(offer));
+
+    send(
+            post(root + "/preferences"),
+            buyer,
+            Map.of(
+                "language",
+                "kk",
+                "pickupReminders",
+                false,
+                "newOfferNotifications",
+                true,
+                "categories",
+                List.of("bakery")))
+        .andExpect(status().isOk());
+    send(get(root + "/profile"), buyer, null)
+        .andExpect(header().string("Cache-Control", "no-store"))
+        .andExpect(jsonPath("$.preferences.language").value("kk"))
+        .andExpect(jsonPath("$.preferences.pickupReminders").value(false))
+        .andExpect(jsonPath("$.favorites[0]").value(offer));
+    send(get(root + "/profile"), owner, null)
+        .andExpect(jsonPath("$.preferences.language").value("ru"));
+    send(get(root + "/recommendations"), buyer, null).andExpect(jsonPath("$[0].id").value(offer));
+  }
+
+  @Test
+  void notificationsSurviveAClaimAndRespectReservationStateAndInboxOwnership() throws Exception {
+    String owner = "customer-notice-owner";
+    String buyer = "customer-notice-buyer";
+    String late = "customer-notice-late";
+    String permanent = "customer-notice-active";
+    String disabled = "customer-notice-disabled";
+    var restaurant = tenant(owner);
+    String offer = draft(restaurant, owner);
+    String booking = publishAndBook(restaurant, offer, owner, buyer);
+    book(offer, late).andExpect(status().isCreated());
+    book(offer, permanent).andExpect(status().isCreated());
+
+    String notices = "/api/customer/notifications";
+    String key = "CONFIRMED/" + booking;
+    jdbc.update(
+        """
+        update customer_outbox set attempts = 1, available_at = ?, lease = ? where event_key = ?
+        """,
+        Timestamp.from(clock.instant().plusSeconds(120)),
+        UUID.randomUUID(),
+        key);
+    notificationWorker.runBatch();
+    send(get(notices), buyer, null).andExpect(jsonPath("$.unread").value(0));
+
+    clock.current = clock.instant().plusSeconds(121);
+    notificationWorker.runBatch();
+    String notice =
+        json(send(get(notices), buyer, null)
+                .andExpect(jsonPath("$.unread").value(1))
+                .andExpect(jsonPath("$.items[0].type").value("CONFIRMED"))
+                .andExpect(jsonPath("$.items[0].reservationId").value(booking)))
+            .path("items")
+            .get(0)
+            .path("id")
+            .asText();
+    send(post(notices + "/" + notice + "/read"), late, Map.of("selected", true))
+        .andExpect(jsonPath("$.unread").value(1));
+    send(get(notices + "/unread"), buyer, null).andExpect(jsonPath("$.unread").value(1));
+    send(post(notices + "/read-all"), buyer, Map.of("through", Long.parseLong(notice)))
+        .andExpect(jsonPath("$.unread").value(0));
+    send(post(notices + "/" + notice + "/read"), buyer, Map.of("selected", false))
+        .andExpect(jsonPath("$.unread").value(1));
+
+    jdbc.update(
+        """
+        update customer_outbox set state = 'PENDING', available_at = ?, attempts = 0
+        where event_key = ?
+        """,
+        Timestamp.from(clock.instant()),
+        key);
+    send(post("/api/reservations/" + booking + "/cancel"), buyer, null).andExpect(status().isOk());
+    send(
+            post("/api/customer/preferences"),
+            late,
+            Map.of(
+                "language",
+                "ru",
+                "pickupReminders",
+                false,
+                "newOfferNotifications",
+                false,
+                "categories",
+                List.of()))
+        .andExpect(status().isOk());
+    // Re-use the freed portion for a customer who will pick up before the scheduled reminder runs.
+    String extra = json(book(offer, disabled).andExpect(status().isCreated())).path("id").asText();
+    clock.current = START;
+    String code = json(issue(extra, disabled).andExpect(status().isOk())).path("code").asText();
+    pickup(restaurant, extra, owner, code).andExpect(status().isOk());
+    notificationWorker.runBatch();
+
+    send(get(notices).param("size", "1"), buyer, null)
+        .andExpect(jsonPath("$.unread").value(2))
+        .andExpect(jsonPath("$.items[0].type").value("CANCELLED"))
+        .andExpect(jsonPath("$.nextBefore").isString());
+    send(get(notices), late, null).andExpect(jsonPath("$.unread").value(1));
+    send(get(notices), permanent, null)
+        .andExpect(jsonPath("$.items[0].type").value("PICKUP_REMINDER"));
+    send(get(notices), disabled, null)
+        .andExpect(jsonPath("$.unread").value(2))
+        .andExpect(jsonPath("$.items[0].type").value("PICKED_UP"));
+
+    String stale = "customer-notice-after-deadline";
+    String newOffer = draft(restaurant, owner);
+    publishAndBook(restaurant, newOffer, owner, stale);
+    clock.current = END;
+    notificationWorker.runBatch();
+    send(get(notices), late, null).andExpect(jsonPath("$.items[0].type").value("EXPIRED"));
+
+    send(get(notices), stale, null)
+        .andExpect(jsonPath("$.unread").value(2))
+        .andExpect(jsonPath("$.items[0].type").value("EXPIRED"));
+
+    UUID rolledBack = UUID.randomUUID();
+    new TransactionTemplate(customerTransactions)
+        .executeWithoutResult(
+            transaction -> {
+              customerActivity.reservation(Type.CONFIRMED, rolledBack, START, START);
+              transaction.setRollbackOnly();
+            });
+    assertThat(
+            jdbc.queryForObject(
+                "select count(*) from customer_outbox where reservation_id = ?",
+                Integer.class,
+                rolledBack))
+        .isZero();
+
+    UUID exhausted = UUID.randomUUID();
+    new TransactionTemplate(customerTransactions)
+        .executeWithoutResult(
+            transaction -> customerActivity.reservation(Type.CONFIRMED, exhausted, END, END));
+    jdbc.update("update customer_outbox set attempts = 5 where reservation_id = ?", exhausted);
+    notificationWorker.runBatch();
+    assertThat(
+            jdbc.queryForObject(
+                "select state from customer_outbox where reservation_id = ?",
+                String.class,
+                exhausted))
+        .isEqualTo("FAILED");
+  }
+
+  @Test
+  void publicRestaurantAndFollowNotificationsRespectVisibilityAndAggregatePublications()
+      throws Exception {
+    String owner = "customer-follow-owner";
+    String buyer = "customer-follow-buyer";
+    String silent = "customer-follow-silent";
+    String paused = "customer-follow-paused";
+    var restaurant = tenant(owner);
+    String detail = "/api/restaurants/" + restaurant.id();
+    String follow = "/api/customer/following/" + restaurant.id();
+    for (String subject : List.of(buyer, silent, paused)) {
+      send(post(follow), subject, Map.of("selected", true))
+          .andExpect(jsonPath("$.following").value(true));
+      send(
+              post("/api/customer/preferences"),
+              subject,
+              Map.of(
+                  "language",
+                  "ru",
+                  "pickupReminders",
+                  true,
+                  "newOfferNotifications",
+                  !subject.equals(silent),
+                  "categories",
+                  List.of()))
+          .andExpect(status().isOk());
+    }
+    send(post(follow), buyer, Map.of("selected", true)).andExpect(status().isOk());
+    send(get("/api/customer/following"), buyer, null)
+        .andExpect(jsonPath("$.totalElements").value(1));
+    jdbc.update("update platform_accounts set suspended = true where subject = ?", paused);
+    String first = draft(restaurant, owner);
+    String second = draft(restaurant, owner);
+    String hidden = draft(restaurant, owner);
+    action(restaurant, first, "publish", owner).andExpect(status().isOk());
+    action(restaurant, second, "publish", owner).andExpect(status().isOk());
+
+    mvc.perform(get(detail))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.locations.items[0].hours.length()").value(1))
+        .andExpect(jsonPath("$.offers.totalElements").value(2));
+    mvc.perform(get("/api/offers/" + hidden)).andExpect(status().isNotFound());
+
+    ExecutorService workers = Executors.newFixedThreadPool(2);
+    try {
+      var firstWorker = workers.submit(notificationWorker::runBatch);
+      var secondWorker = workers.submit(notificationWorker::runBatch);
+      firstWorker.get(10, TimeUnit.SECONDS);
+      secondWorker.get(10, TimeUnit.SECONDS);
+    } finally {
+      workers.shutdownNow();
+    }
+    String notices = "/api/customer/notifications";
+    send(get(notices), buyer, null)
+        .andExpect(jsonPath("$.unread").value(1))
+        .andExpect(jsonPath("$.items[0].type").value("NEW_OFFERS"));
+    send(get(notices), silent, null).andExpect(jsonPath("$.unread").value(0));
+    send(get(notices), paused, null).andExpect(status().isForbidden());
+    jdbc.update("update platform_accounts set suspended = false where subject = ?", paused);
+    send(get(notices), paused, null).andExpect(jsonPath("$.unread").value(0));
+
+    send(
+            post("/api/administration/restaurants/" + restaurant.id() + "/suspend"),
+            "marketplace-admin",
+            Map.of("reason", "Customer visibility test"))
+        .andExpect(status().isNoContent());
+    mvc.perform(get(detail)).andExpect(status().isNotFound());
+    send(post(follow), buyer, Map.of("selected", false))
+        .andExpect(jsonPath("$.following").value(false));
+    send(post(follow), buyer, Map.of("selected", true)).andExpect(status().isNotFound());
   }
 
   @Test

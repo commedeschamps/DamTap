@@ -8,7 +8,7 @@ import java.util.Set;
 
 final class CustomerModels {
   static final String OFFER_ID = "[a-zA-Z0-9_-]{1,36}";
-  private static final String CATEGORY = "ready|bakery|fruits|dairy|meat|groceries|drinks|desserts";
+  private static final String CATEGORY = "ready|bakery|fruits|dairy|meat|groceries|drinks";
 
   private CustomerModels() {}
 
@@ -16,7 +16,7 @@ final class CustomerModels {
       @NotNull @Pattern(regexp = "ru|kk|en") String language,
       @NotNull Boolean pickupReminders,
       @NotNull Boolean newOfferNotifications,
-      @NotNull @Size(max = 8) Set<@NotNull @Pattern(regexp = CATEGORY) String> categories) {
+      @NotNull @Size(max = 7) Set<@NotNull @Pattern(regexp = CATEGORY) String> categories) {
     static Preferences defaults() {
       return new Preferences("ru", true, false, Set.of());
     }

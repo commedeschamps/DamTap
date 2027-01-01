@@ -14,6 +14,7 @@ import kz.damtap.backend.pricing.PricingMode;
 import kz.damtap.backend.pricing.PricingService;
 import kz.damtap.backend.restaurant.RestaurantModels.LocationView;
 import kz.damtap.backend.restaurant.RestaurantService;
+import kz.damtap.backend.shared.CustomerActivity;
 import kz.damtap.backend.shared.PageResponse;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -34,6 +35,7 @@ class PartnerOfferService {
   private final OfferPhotos photos;
   private final RestaurantOperations operations;
   private final OfferPriceHistoryRepository history;
+  private final CustomerActivity activity;
 
   PartnerOfferService(
       RestaurantService restaurants,
@@ -43,7 +45,8 @@ class PartnerOfferService {
       Clock clock,
       OfferPhotos photos,
       RestaurantOperations operations,
-      OfferPriceHistoryRepository history) {
+      OfferPriceHistoryRepository history,
+      CustomerActivity activity) {
     this.restaurants = restaurants;
     this.repository = repository;
     this.offers = offers;
@@ -52,6 +55,7 @@ class PartnerOfferService {
     this.photos = photos;
     this.operations = operations;
     this.history = history;
+    this.activity = activity;
   }
 
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -119,13 +123,15 @@ class PartnerOfferService {
     var location = restaurants.location(restaurant, offer.locationId());
     requireWindow(location, offer.pickupStartsAt(), offer.endsAt());
     operations.requireOpen(restaurant, offer.pickupStartsAt());
-    offer.publish(clock.instant());
+    var publishedAt = clock.instant();
+    offer.publish(publishedAt);
     offer.refreshLocation(
         location.name(),
         location.district(),
         location.address(),
         location.latitude(),
         location.longitude());
+    activity.publication(restaurant, id, publishedAt);
     return view(offer);
   }
 

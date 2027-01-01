@@ -126,4 +126,18 @@
     />
     <Bug pattern="SPRING_ENDPOINT"/>
   </Match>
+  <!-- Endpoint inventory for the reviewed customer API; Jwt subject, input bounds and ownership remain checked. -->
+  <Match>
+    <Class name="kz.damtap.backend.customer.CustomerController"/>
+    <Method
+      name="~(profile|preferences|favorite|importFavorites|followed|following|follow|recommendations|notifications|unread|setRead|markAll)"
+    />
+    <Bug pattern="SPRING_ENDPOINT"/>
+  </Match>
+  <!-- Intentional anonymous read of published offers and available restaurant data. -->
+  <Match>
+    <Class name="kz.damtap.backend.customer.PublicRestaurantController"/>
+    <Method name="restaurant"/>
+    <Bug pattern="SPRING_ENDPOINT"/>
+  </Match>
 </FindBugsFilter>

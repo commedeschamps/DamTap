@@ -38,7 +38,7 @@ class CustomerProfile {
     return new Profile(preferences(id), favorites(id));
   }
 
-  private Preferences preferences(UUID account) {
+  Preferences preferences(UUID account) {
     return jdbc
         .query(
             """

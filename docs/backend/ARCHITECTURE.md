@@ -8,6 +8,7 @@ DamTap is one Spring Boot 3.5 application and one relational database. Feature p
 | ----------- | ----------------------------------------------------------------------------------------- | --------------------------------------------- |
 | offer       | Catalogue SQL, offer creation, eligibility/inventory, demo seeding                        | pricing context, shared                       |
 | reservation | Owner-only receipts, quotas, stock transaction, confirmed price snapshot, outcome metrics | offer service/entity, pricing service, shared |
+| customer    | Favorites, preferences, follows, public restaurant composition and in-app inbox           | restaurant and offer services, shared         |
 | partner     | Verified-email onboarding applications and admin views                                    | shared                                        |
 | analytics   | Restaurant-scoped reporting over current reservation outcomes and confirmed prices        | restaurant service, shared                    |
 | pricing     | Server-owned context, strategy contract, static quote and price/eligibility guards        | shared                                        |

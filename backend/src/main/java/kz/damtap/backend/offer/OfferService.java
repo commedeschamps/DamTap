@@ -7,6 +7,7 @@ import java.util.*;
 import kz.damtap.backend.offer.OfferModels.*;
 import kz.damtap.backend.pricing.PricingService;
 import kz.damtap.backend.restaurant.RestaurantAvailability;
+import kz.damtap.backend.shared.PageResponse;
 import kz.damtap.backend.shared.audit.AuditLog;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -127,6 +128,32 @@ public class OfferService {
       throw error(HttpStatus.BAD_REQUEST, "Неизвестная категория.");
     if (!Set.of("recommended", "distance", "price", "ending", "discount").contains(sort))
       throw error(HttpStatus.BAD_REQUEST, "Неизвестная сортировка.");
+  }
+
+  public PageResponse<OfferView> restaurantOffers(UUID restaurant, int page, int size) {
+    if (!restaurants.isActive(restaurant))
+      throw error(HttpStatus.NOT_FOUND, "Заведение не найдено.");
+    var listing = offers.currentRestaurant(restaurant, clock.instant(), PageRequest.of(page, size));
+    return new PageResponse<>(
+        listing.map(this::toView).getContent(), page, size, listing.getTotalElements());
+  }
+
+  public List<String> restaurantPhotos(UUID restaurant) {
+    if (!restaurants.isActive(restaurant))
+      throw error(HttpStatus.NOT_FOUND, "Заведение не найдено.");
+    return offers.restaurantPhotos(restaurant, PageRequest.of(0, 3));
+  }
+
+  public List<OfferView> currentSelection(List<String> ids) {
+    var now = clock.instant();
+    var available = new HashMap<String, Offer>();
+    for (var offer : offers.findAllById(ids)) {
+      if (offer.publiclyVisible()
+          && offer.quantityLeft() > 0
+          && offer.endsAt().isAfter(now)
+          && restaurants.isActive(offer.restaurantId())) available.put(offer.id(), offer);
+    }
+    return ids.stream().map(available::get).filter(Objects::nonNull).map(this::toView).toList();
   }
 
   public OfferView offer(String id) {

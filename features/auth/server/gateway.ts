@@ -275,17 +275,47 @@ function historyPath(params: URLSearchParams) {
   return "v2/reservations?" + new URLSearchParams({ page, size }).toString();
 }
 
+const followingPath =
+  /^customer\/following\/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+const notificationReadPath = /^customer\/notifications\/[1-9]\d{0,18}\/read$/;
+
 function customerPath(method: string, path: string, params: URLSearchParams) {
-  if (method === "GET" && path === "customer/profile" && !params.size)
-    return path;
+  if (method === "GET") {
+    if (path === "customer/following" || path === "customer/notifications") {
+      const allowed =
+        path === "customer/following" ? ["page"] : ["before", "size"];
+      for (const [name, value] of params) {
+        if (
+          !allowed.includes(name) ||
+          params.getAll(name).length !== 1 ||
+          !/^\d{1,19}$/.test(value)
+        )
+          return null;
+      }
+      return params.size ? path + "?" + params.toString() : path;
+    }
+    if (
+      !params.size &&
+      (followingPath.test(path) ||
+        [
+          "customer/profile",
+          "customer/recommendations",
+          "customer/notifications/unread",
+        ].includes(path))
+    )
+      return path;
+  }
   if (
     method === "POST" &&
     !params.size &&
-    [
-      "customer/preferences",
-      "customer/favorites",
-      "customer/favorites/import",
-    ].includes(path)
+    (followingPath.test(path) ||
+      notificationReadPath.test(path) ||
+      [
+        "customer/preferences",
+        "customer/favorites",
+        "customer/favorites/import",
+        "customer/notifications/read-all",
+      ].includes(path))
   )
     return path;
   return null;

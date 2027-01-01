@@ -1,6 +1,8 @@
 package kz.damtap.backend.offer;
 
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -34,6 +36,23 @@ public interface OfferRepository extends JpaRepository<Offer, String> {
       order by o.createdAt desc, o.id desc
       """)
   Page<Offer> pageRestaurant(UUID restaurant, @Nullable UUID locationId, Pageable pageable);
+
+  @Query(
+      """
+      select o from Offer o where o.restaurantId = :restaurant
+        and o.publicationState = kz.damtap.backend.offer.Offer.PublicationState.PUBLISHED
+        and o.quantityLeft > 0 and o.endsAt > :now order by o.endsAt, o.id
+      """)
+  Page<Offer> currentRestaurant(UUID restaurant, Instant now, Pageable pageable);
+
+  @Query(
+      """
+      select o.image from Offer o where o.restaurantId = :restaurant
+        and o.publicationState = kz.damtap.backend.offer.Offer.PublicationState.PUBLISHED
+        and o.image like '/api/offer-photos/%'
+      group by o.image order by max(o.publishedAt) desc, o.image
+      """)
+  List<String> restaurantPhotos(UUID restaurant, Pageable pageable);
 
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select o from Offer o where o.restaurantId = :restaurant and o.id = :id")

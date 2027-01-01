@@ -9,6 +9,8 @@ import kz.damtap.backend.operations.RestaurantOperations;
 import kz.damtap.backend.reservation.ReservationModels.PartnerReservation;
 import kz.damtap.backend.reservation.ReservationModels.PartnerStatus;
 import kz.damtap.backend.restaurant.RestaurantService;
+import kz.damtap.backend.shared.CustomerActivity;
+import kz.damtap.backend.shared.CustomerActivity.Type;
 import kz.damtap.backend.shared.PageResponse;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -26,6 +28,7 @@ class FulfillmentService {
   private final ReservationMetrics metrics;
   private final Clock clock;
   private final RestaurantOperations operations;
+  private final CustomerActivity activity;
 
   FulfillmentService(
       RestaurantService restaurants,
@@ -33,13 +36,15 @@ class FulfillmentService {
       ReservationRepository reservations,
       ReservationMetrics metrics,
       Clock clock,
-      RestaurantOperations operations) {
+      RestaurantOperations operations,
+      CustomerActivity activity) {
     this.restaurants = restaurants;
     this.offers = offers;
     this.reservations = reservations;
     this.metrics = metrics;
     this.clock = clock;
     this.operations = operations;
+    this.activity = activity;
   }
 
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -81,6 +86,7 @@ class FulfillmentService {
     metrics.track(ReservationMetrics.Operation.PICKUP);
     var now = clock.instant();
     reservation.confirmPickup(now, code);
+    activity.reservation(Type.PICKED_UP, id, now, now);
     return PartnerReservation.from(reservation, now);
   }
 
