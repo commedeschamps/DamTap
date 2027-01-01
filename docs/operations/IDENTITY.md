@@ -34,12 +34,19 @@ both runtimes. Use that same issuer in discovery, token claims and both app conf
 
 ## Hosted deployment
 
-Deploy Next.js on a persistent runtime for a single-instance pilot. The current OIDC flow and session store are process-local. Multiple instances require a shared TTL-backed session store. Configure verified TLS, a trusted issuer and the exact callback URI.
+Configure verified TLS, a trusted issuer and the exact callback URI.
+
+For serverless or multi-instance deployments, set the same `AUTH_SESSION_SECRET`
+on every Next.js instance serving the deployment. The gateway stores the OIDC
+flow and session in AES-256-GCM encrypted `HttpOnly` cookies, so
+`/api/auth/*`, `/partner` and `/admin` can run on separate instances.
+Omit the secret only on a single persistent Next.js instance. In that mode,
+flow and session state are held in memory and are lost on restart.
 
 ### Environment variables
 
 - **Backend:** `SPRING_PROFILES_ACTIVE=prod`, `DB_URL` (Neon JDBC URL: `jdbc:postgresql://<host>/neondb?sslmode=require&channel_binding=require`), `DB_USER`, `DB_PASSWORD`, `CUSTOMER_JWT_ISSUER` (`https://...`), `CUSTOMER_JWT_AUDIENCE` (e.g. `https://api.damtap.kz` or `damtap-api`), `ADMIN_OIDC_SUBJECTS`, `PRICING_STRATEGY=dynamic`.
-- **Frontend:** `BACKEND_URL` (`https://<backend-host>`), `NEXT_PUBLIC_AUTH_ENABLED=true`, `AUTH_ORIGIN` (`https://<vercel-domain>`), `CUSTOMER_JWT_ISSUER`, `CUSTOMER_JWT_AUDIENCE`, `AUTH_OIDC_AUDIENCE_PARAMETER` (`resource` for Logto / RFC 8707, `audience` for Auth0), `AUTH_OIDC_CLIENT_ID`, `AUTH_OIDC_CLIENT_SECRET`, and optional `AUTH_UPSTREAM_TIMEOUT_MS` (`1000`–`30000`, default `5000`).
+- **Frontend:** `BACKEND_URL` (`https://<backend-host>`), `NEXT_PUBLIC_AUTH_ENABLED=true`, `AUTH_ORIGIN` (`https://<vercel-domain>`), `CUSTOMER_JWT_ISSUER`, `CUSTOMER_JWT_AUDIENCE`, `AUTH_OIDC_AUDIENCE_PARAMETER` (`resource` for Logto / RFC 8707, `audience` for Auth0), `AUTH_OIDC_CLIENT_ID`, `AUTH_OIDC_CLIENT_SECRET`, optional `AUTH_UPSTREAM_TIMEOUT_MS` (`1000`–`30000`, default `5000`; use `15000` on cold-starting free tiers), and `AUTH_SESSION_SECRET` (at least 32 random characters, required for serverless and multi-instance deployments).
 - **OIDC Provider callback URL:** `https://<vercel-domain>/api/auth/callback`.
 
 > **Logto compatibility:** Default Logto Cloud tenants sign tokens with `ES384` (ECDSA P-384) and use RFC 8707 `resource` indicators on both `/auth` and `/token`. Both the Next.js OIDC gateway (`features/auth/server/oidc.ts`) and Spring Security (`CustomerSecurity.buildJwkSetDecoder`) accept `RS256`, `ES256`, and `ES384` asymmetric tokens, and the gateway forwards `resource` on token exchange when `AUTH_OIDC_AUDIENCE_PARAMETER=resource`. For registration with `AUTH_OIDC_AUDIENCE_PARAMETER=resource`, the gateway sends `prompt=login&first_screen=register` instead of `prompt=create` (which Logto Cloud rejects as unsupported).

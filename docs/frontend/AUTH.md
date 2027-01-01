@@ -4,20 +4,24 @@ Next.js обслуживает `/api/auth/*`. Публичный каталог 
 
 ## Подключение провайдера
 
+Настройки окружения и развёртывания описаны в [руководстве по OIDC](../operations/IDENTITY.md).
+
 Конкретный OIDC-провайдер в проекте не выбран. Зарегистрируйте конфиденциальный веб-клиент. Нужны HTTPS discovery и JWKS, Authorization Code с PKCE S256, клиентская аутентификация `client_secret_basic` и scopes `openid profile email`. Провайдер должен поддерживать регистрацию через `prompt=create` и управлять паролями, подтверждением почты и восстановлением доступа. Если нужен Google, подключите его в выбранном провайдере.
 
 Зарегистрируйте точный redirect URI `<AUTH_ORIGIN>/api/auth/callback`, например `http://127.0.0.1:3000/api/auth/callback` локально. Для боевого домена используйте HTTPS. Открывайте сайт по тому же адресу, включая имя хоста и порт. Провайдер должен выдавать **RS256 JWT access token** с `iss` выбранного realm, `aud` API DamTap, `exp` и тем же `sub`, что в ID token. Spring проверяет токен по тем же issuer и audience. Чтобы заявки партнёров работали, настройте в access token claims `email` и `email_verified`.
 
-| Переменная                     | Где задать           | Значение                                                               |
-| ------------------------------ | -------------------- | ---------------------------------------------------------------------- |
-| `NEXT_PUBLIC_AUTH_ENABLED`     | Next.js, до сборки   | `true`; по умолчанию авторизация выключена                             |
-| `AUTH_ORIGIN`                  | Next.js              | Origin сайта, например `https://damtap.example`                        |
-| `CUSTOMER_JWT_ISSUER`          | Next.js и Spring     | HTTPS issuer из discovery                                              |
-| `CUSTOMER_JWT_AUDIENCE`        | Next.js и Spring     | Audience Spring API                                                    |
-| `AUTH_OIDC_CLIENT_ID`          | Next.js              | ID веб-клиента                                                         |
-| `AUTH_OIDC_CLIENT_SECRET`      | Next.js, секрет      | Секрет веб-клиента                                                     |
-| `AUTH_OIDC_AUDIENCE_PARAMETER` | Next.js, опционально | `audience` или `resource`, если провайдер требует одноимённый параметр |
-| `BACKEND_URL`                  | Next.js              | Доверенный origin Spring                                               |
+| Переменная                     | Где задать           | Значение                                                                                               |
+| ------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------ |
+| `NEXT_PUBLIC_AUTH_ENABLED`     | Next.js, до сборки   | `true`; по умолчанию авторизация выключена                                                             |
+| `AUTH_ORIGIN`                  | Next.js              | Origin сайта, например `https://damtap.example`                                                        |
+| `CUSTOMER_JWT_ISSUER`          | Next.js и Spring     | HTTPS issuer из discovery                                                                              |
+| `CUSTOMER_JWT_AUDIENCE`        | Next.js и Spring     | Audience Spring API                                                                                    |
+| `AUTH_OIDC_CLIENT_ID`          | Next.js              | ID веб-клиента                                                                                         |
+| `AUTH_OIDC_CLIENT_SECRET`      | Next.js, секрет      | Секрет веб-клиента                                                                                     |
+| `AUTH_OIDC_AUDIENCE_PARAMETER` | Next.js, опционально | `audience` или `resource`, если провайдер требует одноимённый параметр                                 |
+| `AUTH_UPSTREAM_TIMEOUT_MS`     | Next.js, опционально | Таймаут запросов к Spring (`1000`–`30000` мс, по умолчанию `5000`)                                     |
+| `AUTH_SESSION_SECRET`          | Next.js, секрет      | Минимум 32 символа; включает шифрованные `AES-256-GCM` `HttpOnly`-cookie для serverless (Vercel и др.) |
+| `BACKEND_URL`                  | Next.js              | Доверенный origin Spring                                                                               |
 
 В разработке задайте переменные Next.js в `.env.local` и запустите `npm run dev -- --hostname 127.0.0.1`. Для Spring передайте issuer и audience через окружение процесса Maven или Compose. Запустите production-сборку с тем же `NEXT_PUBLIC_AUTH_ENABLED=true`. Реальные credentials не храните в репозитории.
 
@@ -31,7 +35,7 @@ Next.js обслуживает `/api/auth/*`. Публичный каталог 
 
 Ответы шлюза не кэшируются. Каждый POST требует точный `Origin`, JSON и `X-DamTap-Request: auth`. На входе действует лимит тела 1 КиБ. Ограничьте частоту запросов к auth-маршрутам на ingress при публичном запуске.
 
-Хранилище MVP работает в памяти **одного постоянно запущенного процесса Next.js**. Перезапуск завершает сессии. Для нескольких реплик потребуется общее хранилище с TTL и атомарным потреблением одноразовых состояний. В браузере токены не сохраняются. На ingress исключите query callback из журналов.
+Без `AUTH_SESSION_SECRET` хранилище работает в памяти **одного постоянно запущенного процесса Next.js** (перезапуск завершает сессии). При заданном `AUTH_SESSION_SECRET` (минимум 32 случайных символа) flow и сессия шифруются в `AES-256-GCM` внутри `HttpOnly`-cookie с раздельным ключом HKDF для `flow` и `session`, поэтому `/api/auth/*`, `/partner` и `/admin` работают в разных serverless-инстансах. В браузере токены не открываются JS. На ingress исключите query callback из журналов.
 
 ## Ручная проверка
 

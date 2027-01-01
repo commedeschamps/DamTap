@@ -333,12 +333,15 @@ test(
       409,
     );
     await admin.goto(web + "/admin?section=restaurants&id=" + restaurant);
-    await admin
-      .locator("dl")
+    const restaurantDetails = admin.locator("section").filter({
+      has: admin.getByRole("heading", { name: venue, exact: true }),
+    });
+    const restaurantStatus = restaurantDetails.locator("dl dd");
+    await restaurantStatus
       .getByText("Приостановлено", { exact: true })
       .waitFor();
     await confirmAdmin(admin, "Восстановить");
-    await admin.locator("dl").getByText("Активно", { exact: true }).waitFor();
+    await restaurantStatus.getByText("Активно", { exact: true }).waitFor();
     assert.equal((await fetch(backend + "/api/offers/" + offer)).status, 200);
     assert.equal(db.query("SELECT quantity_left" + offerRow), "2");
 

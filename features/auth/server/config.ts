@@ -43,7 +43,17 @@ export function readConfig() {
     clientSecret: required("AUTH_OIDC_CLIENT_SECRET"),
     callback: new URL("/api/auth/callback", origin).href,
     upstreamTimeoutMs: readUpstreamTimeoutMs(),
+    sessionSecret: readSessionSecret(),
   };
+}
+
+function readSessionSecret() {
+  const raw = process.env.AUTH_SESSION_SECRET?.trim();
+  if (!raw) return undefined;
+  if (raw.length < 32) {
+    throw new Error("Invalid AUTH_SESSION_SECRET");
+  }
+  return raw;
 }
 
 function readUpstreamTimeoutMs() {

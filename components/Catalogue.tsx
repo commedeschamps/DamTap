@@ -38,6 +38,7 @@ import useCatalogue from "@/features/catalogue/api/useCatalogue";
 import { catalogueQuery } from "@/features/catalogue/api/query";
 import { normalizePriceRange } from "@/features/catalogue/model/filters";
 import type { OfferPageData } from "@/features/offers/api/decoder";
+import { useSession } from "@/features/auth/Session";
 
 const grid =
   "catalogue-grid relative grid grid-cols-3 gap-x-4 laptop:grid-cols-2 single-column:grid-cols-1";
@@ -51,6 +52,7 @@ export default function Catalogue({
   initialQuery: string;
   initialNow: number;
 }) {
+  const { enabled: authEnabled } = useSession();
   const [urlFilters, setFilters] = useQueryStates(catalogueParsers, {
     history: "push",
     shallow: true,
@@ -466,7 +468,9 @@ export default function Catalogue({
           )}
           {!firstFavorite && (
             <p className="demo-note catalogue-demo-note text-caption leading-(--leading-meta) text-muted-readable">
-              Заведения, цены и остатки не проверены. Бронирование недоступно.
+              {authEnabled
+                ? "Демонстрационный каталог Астаны. Бронирование доступно после входа."
+                : "Заведения, цены и остатки не проверены. Бронирование недоступно."}
             </p>
           )}
           {filters.favorites && (
