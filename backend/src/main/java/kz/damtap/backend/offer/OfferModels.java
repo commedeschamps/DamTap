@@ -240,7 +240,8 @@ public final class OfferModels {
       List<String> allergens,
       @Nullable Double userDistanceKm,
       boolean dynamicPricing,
-      @Nullable Instant safeUntil) {
+      @Nullable Instant safeUntil,
+      boolean managed) {
     public OfferView {
       allergens = List.copyOf(allergens);
     }
@@ -281,7 +282,8 @@ public final class OfferModels {
           allergens,
           userDistanceKm,
           dynamicPricing,
-          null);
+          null,
+          false);
     }
 
     public OfferView(
@@ -348,7 +350,8 @@ public final class OfferModels {
               ? null
               : origin.distanceTo(latitude, longitude),
           "dynamic-markdown-v1".equals(strategy) && offer.effectiveMinimumPrice() < offer.price(),
-          offer.safeUntil());
+          offer.safeUntil(),
+          offer.restaurantId() != null);
     }
   }
 

@@ -49,25 +49,38 @@ sequenceDiagram
   participant P as PricingService
   C->>S: reserve(offerId, quantity), verified subject
   S->>D: begin transaction
+  S->>D: lock restaurant for managed offers
   S->>O: lockForReservation (MANDATORY)
   O->>D: SELECT offer FOR UPDATE
   S->>S: expiry + inventory checks
   S->>D: SUM(quantity) for offer and subject
   S->>S: enforce quota <= 3
   S->>P: quote(server context)
-  P-->>S: guarded static unit price + Clock instant
+  P-->>S: guarded unit price + Clock instant
   S->>D: update stock, insert price snapshot
   D-->>S: commit or rollback (release lock)
   S-->>C: 201 receipt / sanitized problem
 ```
 
-No optimistic version field or distributed lock competes with the row lock. All future price/stock writers must take the same lock. Partner application deduplication uses unique applicant/email keys; a concurrent loser receives a sanitized 409 and may retry to retrieve the original receipt. Reservation creation is not idempotent: retries can create a second reservation within quota. Add a scoped idempotency key before payment integration; do not claim payment/order semantics today.
+Booking with an idempotency key is scoped to the verified customer and the
+request body. Replaying a successful request returns the existing reservation.
+A mismatched body conflicts. Managed bookings and merchant writes lock the
+restaurant before the offer. Suspension and new bookings serialize at that
+restaurant lock. The offer lock protects stock, per-customer quota and the
+price quote. A stale confirmed price conflicts before stock is written.
 
-## Pricing roadmap
+Partner application deduplication uses unique applicant/email keys. A concurrent
+loser may retry to retrieve the original receipt. Administrative mutations share
+a transaction with their audit event. See [administration](ADMINISTRATION.md).
 
-Current strategy always returns current server price. New offers persist actual initial price/inventory and a conservative minimum equal to that initial price. Legacy historical values remain absent. Whole-KZT integers avoid floating-point money errors; current limits keep totals within int range. If fractional currencies are introduced, migrate explicitly to minor-unit long or BigDecimal with a rounding policy.
+## Pricing
 
-A future validated strategy implements PricingStrategy; PricingService retains eligibility/minimum/retail bounds. Do not let an experiment select its own safety rules. Introduce partner-approved floor updates, audit/history and policy versioning before enabling dynamic prices. Compute inventory/time rules first with Clock; add genuine sales/demand data only after collection, consent/retention decisions and evaluation. No pricing scheduler, fabricated demand, ML or arbitrary discount curve is implemented. Persist price history with effective time and strategy version in a future migration; use reservation snapshots as immutable realized prices. Compare candidate strategies offline or in shadow mode before controlled rollout.
+The deployment defaults to static pricing. Managed offers configured for
+dynamic mode can use the time/inventory strategy when `PRICING_STRATEGY=dynamic`.
+The rules enforce whole-KZT calculations, a minimum price and an injected clock.
+Catalogue queries and reservation confirmation evaluate prices on the server.
+The reservation stores an immutable unit-price snapshot. Merchant price changes
+have their own history. See [research and policy](../research/DYNAMIC_PRICING.md).
 
 ## Observability
 

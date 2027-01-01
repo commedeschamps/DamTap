@@ -18,7 +18,7 @@ public final class DependencyMetrics {
     identity.increment();
   }
 
-  void databaseUnavailable() {
+  public void databaseUnavailable() {
     database.increment();
   }
 }

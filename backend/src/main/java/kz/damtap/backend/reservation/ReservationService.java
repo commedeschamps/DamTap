@@ -9,6 +9,7 @@ import kz.damtap.backend.offer.Offer;
 import kz.damtap.backend.offer.OfferService;
 import kz.damtap.backend.reservation.ReservationModels.*;
 import kz.damtap.backend.shared.PageResponse;
+import kz.damtap.backend.shared.audit.AuditLog;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.lang.Nullable;
@@ -23,6 +24,7 @@ public class ReservationService {
   private final ReservationRepository reservations;
   private final Clock clock;
   private final ReservationMetrics metrics;
+  private final AuditLog audit;
   private final kz.damtap.backend.pricing.PricingService pricing;
 
   public ReservationService(
@@ -30,12 +32,14 @@ public class ReservationService {
       ReservationRepository reservations,
       Clock clock,
       kz.damtap.backend.pricing.PricingService pricing,
-      ReservationMetrics metrics) {
+      ReservationMetrics metrics,
+      AuditLog audit) {
     this.offers = offers;
     this.reservations = reservations;
     this.clock = clock;
     this.pricing = pricing;
     this.metrics = metrics;
+    this.audit = audit;
   }
 
   @Transactional
@@ -54,11 +58,16 @@ public class ReservationService {
       ReservationInput input, String customerId, @Nullable String key) {
     metrics.track(ReservationMetrics.Operation.BOOK);
     requireCustomer(customerId);
+    // Merchant mutations use the same restaurant → offer lock order.
+    boolean restaurantAvailable = offers.lockRestaurantForReservation(input.offerId());
     // The row lock protects stock, quota and the current price.
     Offer offer = offers.lockForReservation(input.offerId());
     if (key != null) {
       var previous = replay(input, customerId, key);
       if (previous.isPresent()) return previous.get();
+    }
+    if (!restaurantAvailable) {
+      throw error(HttpStatus.CONFLICT, "Заведение временно недоступно.");
     }
     Instant now = clock.instant();
     offer.requireAvailable(input.quantity(), now);
@@ -151,6 +160,13 @@ public class ReservationService {
         reservations.findWithOffer(id).orElseThrow(ReservationService::notFound);
     Instant now = clock.instant();
     reservation.markPickedUp(now);
+    audit.record(
+        AuditLog.LEGACY_ACTOR,
+        "LEGACY_PICKUP",
+        "RESERVATION",
+        id.toString(),
+        null,
+        "ACTIVE → PICKED_UP");
     return ReservationView.from(reservation, now);
   }
 

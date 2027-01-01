@@ -6,6 +6,8 @@ import java.time.Clock;
 import java.util.*;
 import kz.damtap.backend.offer.OfferModels.*;
 import kz.damtap.backend.pricing.PricingService;
+import kz.damtap.backend.restaurant.RestaurantAvailability;
+import kz.damtap.backend.shared.audit.AuditLog;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -24,17 +26,24 @@ public class OfferService {
   private final Clock clock;
   private final OfferCatalogue catalogue;
 
+  private final RestaurantAvailability restaurants;
+  private final AuditLog audit;
+
   public OfferService(
+      RestaurantAvailability restaurants,
       OfferRepository offers,
       OfferPriceHistoryRepository priceHistory,
       PricingService pricing,
       Clock clock,
-      OfferCatalogue catalogue) {
+      OfferCatalogue catalogue,
+      AuditLog audit) {
     this.offers = offers;
+    this.restaurants = restaurants;
     this.priceHistory = priceHistory;
     this.pricing = pricing;
     this.clock = clock;
     this.catalogue = catalogue;
+    this.audit = audit;
   }
 
   public List<OfferView> offers(String query, String category, String sort) {
@@ -125,6 +134,7 @@ public class OfferService {
         offers
             .findById(id)
             .filter(Offer::publiclyVisible)
+            .filter(offer -> restaurants.isActive(offer.restaurantId()))
             .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Предложение не найдено.")));
   }
 
@@ -147,7 +157,10 @@ public class OfferService {
           HttpStatus.BAD_REQUEST,
           "Срок безопасного употребления не может быть раньше окончания выдачи.");
     }
-    return toView(offers.save(new Offer(UUID.randomUUID().toString(), input, clock.instant())));
+    var offer = offers.save(new Offer(UUID.randomUUID().toString(), input, clock.instant()));
+    audit.record(
+        AuditLog.LEGACY_ACTOR, "CREATE_OFFER", "OFFER", offer.id(), null, "Создано предложение");
+    return toView(offer);
   }
 
   @Transactional
@@ -156,7 +169,20 @@ public class OfferService {
         offers
             .findForReservation(id)
             .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Предложение не найдено."));
-    return updatePricing(offer, input);
+    int oldPrice = offer.price();
+    int oldFloor = offer.effectiveMinimumPrice();
+    var response = updatePricing(offer, input);
+    String change =
+        oldPrice
+            + " → "
+            + offer.price()
+            + " KZT / "
+            + oldFloor
+            + " → "
+            + offer.effectiveMinimumPrice()
+            + " KZT";
+    audit.record(AuditLog.LEGACY_ACTOR, "SET_PRICE", "OFFER", id, input.reason().strip(), change);
+    return response;
   }
 
   OfferView updatePricing(Offer offer, OfferPriceUpdate input) {
@@ -203,6 +229,10 @@ public class OfferService {
 
   // Requires the caller's write transaction; lock lives until its commit/rollback.
   @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+  public boolean lockRestaurantForReservation(String offerId) {
+    return restaurants.lockForNewReservation(offers.restaurantForOffer(offerId).orElse(null));
+  }
+
   public Offer lockForReservation(String id) {
     return offers
         .findForReservation(id)

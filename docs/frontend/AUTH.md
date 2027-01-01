@@ -4,6 +4,8 @@ Next.js обслуживает `/api/auth/*`. Публичный каталог 
 
 ## Подключение провайдера
 
+Настройки окружения и развёртывания описаны в [руководстве по OIDC](../operations/IDENTITY.md).
+
 Конкретный OIDC-провайдер в проекте не выбран. Зарегистрируйте конфиденциальный веб-клиент. Нужны HTTPS discovery и JWKS, Authorization Code с PKCE S256, клиентская аутентификация `client_secret_basic` и scopes `openid profile email`. Провайдер должен поддерживать регистрацию через `prompt=create` и управлять паролями, подтверждением почты и восстановлением доступа. Если нужен Google, подключите его в выбранном провайдере.
 
 Зарегистрируйте точный redirect URI `<AUTH_ORIGIN>/api/auth/callback`, например `http://127.0.0.1:3000/api/auth/callback` локально. Для боевого домена используйте HTTPS. Открывайте сайт по тому же адресу, включая имя хоста и порт. Провайдер должен выдавать **RS256 JWT access token** с `iss` выбранного realm, `aud` API DamTap, `exp` и тем же `sub`, что в ID token. Spring проверяет токен по тем же issuer и audience. Чтобы заявки партнёров работали, настройте в access token claims `email` и `email_verified`.

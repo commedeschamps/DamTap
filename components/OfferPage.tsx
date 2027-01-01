@@ -252,10 +252,12 @@ export default function OfferPage({
               </p>
               <p>{offer.district}, Астана</p>
               <p>{offer.pickupInstructions}</p>
-              <p className="demo-note text-label leading-(--leading-meta) text-muted-readable">
-                Адрес и правила выдачи приведены для примера и не подтверждены
-                заведением.
-              </p>
+              {!offer.managed && (
+                <p className="demo-note text-label leading-(--leading-meta) text-muted-readable">
+                  Адрес и правила выдачи приведены для примера и не подтверждены
+                  заведением.
+                </p>
+              )}
             </section>
             <section aria-labelledby="allergens-title">
               <h2 id="allergens-title">Аллергены</h2>
@@ -270,8 +272,8 @@ export default function OfferPage({
                 ))}
               </ul>
               <p className="demo-note text-label leading-(--leading-meta) text-muted-readable">
-                Состав указан для демонстрации. Перед покупкой уточните его у
-                заведения.
+                {!offer.managed && "Состав указан для демонстрации. "}
+                Перед покупкой уточните состав у заведения.
               </p>
               <Link
                 href="/offers"

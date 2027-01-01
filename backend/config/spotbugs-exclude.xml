@@ -62,7 +62,7 @@
   <Match>
     <Class name="kz.damtap.backend.partner.PartnerController"/>
     <Method
-      name="~(apply|approve|approveAsAdministrator|applicationsForAdministrator|partnerApplications|page)"
+      name="~(apply|approve|approveAsAdministrator|applicationsForAdministrator|partnerApplications|page|applicationStatus)"
     />
     <Bug pattern="SPRING_ENDPOINT"/>
   </Match>
@@ -102,6 +102,14 @@
   <Match>
     <Class name="kz.damtap.backend.analytics.AnalyticsController"/>
     <Method name="~(summary|daily|offers|locations)"/>
+    <Bug pattern="SPRING_ENDPOINT"/>
+  </Match>
+  <!-- Route inventory for the OIDC administration workspace. Services enforce the allowlist. -->
+  <Match>
+    <Class name="kz.damtap.backend.administration.AdministrationController"/>
+    <Method
+      name="~(overview|page|detail|reject|suspendRestaurant|restoreRestaurant|suspendUser|restoreUser|support)"
+    />
     <Bug pattern="SPRING_ENDPOINT"/>
   </Match>
 </FindBugsFilter>

@@ -37,7 +37,7 @@ Errors use RFC 9457 Problem Details with type/title/status/detail and a top-leve
 
 Development OpenAPI: `/v3/api-docs`, Swagger UI `/swagger-ui/index.html`. They are disabled in postgres/prod by default and intentionally describe separate customer bearer/admin-key schemes. OpenAPI is generated from actual DTOs/routes; business errors and provider claims are additionally described here. `/actuator/health`, `/actuator/health/liveness`, `/actuator/health/readiness` are public, detail-free probes outside `/api`. `/api/health` stays a compatibility liveness response and is not a DB readiness test.
 
-## Frontend integration extension — 2026-12-09
+## Catalogue v2 filters and pricing
 
 V2 adds optional district (exact, <=100 chars), maxPrice (0..1000000 integer KZT),
 soon (end within 7200s), ids (CSV, <=100 entries of <=36 chars), includeUnavailable
@@ -54,17 +54,14 @@ DEMO_MINIMUM_DURATION_HOURS defaults to zero and adds an optional test offset.
 endsAt closes pickup and booking. It does not establish a product use-by date.
 
 Active prices come through PricingService; unavailable details retain stored price.
-StaticPricingStrategy remains the default; main also provides the opt-in dynamic
+StaticPricingStrategy remains the default; the API also provides the opt-in dynamic
 strategy via PRICING_STRATEGY=dynamic. Catalogue price bounds, budgets, category counts
 and price or discount order use the same effective prices as the returned page.
 The dynamic strategy evaluates variable-price candidates at a single instant per
 request. Only changed prices enter the SQL CASE expression before pagination.
 This adds a candidate query and SQL size proportional to the markdown count.
 The static strategy continues to use the price column directly.
-Frontend integration introduces no additional pricing algorithm or schema migrations.
-The main-branch V3/V4 migrations add price history and reservation lifecycle; preserve
-them when integrating the branches. Existing production security remains intact. Unverified development seed expands to the established 20 examples
-only in an empty explicitly seeded development database, never in postgres/prod.
+Development fixtures seed only an empty database with demo seeding enabled. PostgreSQL and production profiles disable demo seeding.
 
 V2 also includes `districts`: distinct districts across all currently active offers,
 independent of the current result page or selected filters. District controls use
@@ -90,6 +87,9 @@ Locations accept `name`, `district`, `address`, an optional coordinate pair, and
 OIDC administrators use bounded `GET /api/administration/partner-applications` and `POST /api/administration/partner-applications/{id}/approve`. Both require a valid Bearer JWT from the configured issuer and an allowlisted subject.
 
 ### Managed offers
+
+The public offer payload includes a `managed` boolean for partner-managed pickup
+information. Consumers can treat an absent field as false when calling older backends.
 
 Use `/api/partner/restaurants/{restaurant}/offers`. Both owner and staff can manage offers for that restaurant. GET returns paged items with `offer`, `locationId`, `status`, `basePrice`, `minimumPrice` and `pricingMode`. An optional `locationId` filters the page and its total. Use `basePrice` to edit pricing and `offer.price` for the live quote. POST creates a draft. PUT `/{id}` edits a draft. Both write inputs contain `locationId`, `title`, `category`, `image`, `price`, `oldPrice`, `minimumPrice` (optional), `quantity`, `pickupStartsAt`, `endsAt`, `pickupInstructions`, `allergens` and `pricingMode` (`STATIC` or `DYNAMIC`). The API resolves location details and validates the pickup window against opening hours.
 
@@ -143,3 +143,8 @@ The public catalogue starts independently of OIDC discovery. Identity discovery 
 retrieval have bounded connection and read timeouts. Protected endpoints return 503 if
 verification is temporarily unavailable and keep invalid credentials at 401. The client can
 retry an unavailable request without treating it as logout. [Spring Security JWT reference](https://docs.spring.io/spring-security/reference/6.5/servlet/oauth2/resource-server/jwt.html)
+
+## Platform administration
+
+See the [administration API and transaction policies](ADMINISTRATION.md) for the
+OIDC workspace, directory filters, moderation, access suspension, and support.

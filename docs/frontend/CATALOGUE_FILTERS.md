@@ -1,23 +1,11 @@
-# Каталог: layout и боковые фильтры
-
-Уточнение от 12 декабря 2026 сохраняет двухколоночный каталог. Этот документ
-описывает итоговую версию с sidebar вместо промежуточного горизонтального toolbar.
-
-## Проблемы и изменения
-
-Шапка и каталог имели разные ограничения ширины, а на главной карточки начинались
-ниже первого экрана. Теперь общий CSS primitive `.page-container` и контейнеры
-шапки/Hero используют токен `--content-width: 1280px`, центрирование и поля
-24 px (16 px на телефоне). Максимум относится к контенту; на viewport 1280 px
-с полями доступно 1232 px. Поиск и категории занимают ширину общего контейнера.
+# Каталог и фильтры
 
 `catalogue-layout` содержит sidebar 256 px и гибкие результаты с gap 24 px.
 От 1200 px — три колонки карточек; 1024–1199 — две вместе с sidebar. Ниже
 1024 px фильтры доступны в bottom sheet; до 640 px — одна колонка карточек,
 на более широком планшете — две. На 1920 px сохраняются поля по 320 px.
-Карточки, логотип, Manrope и готовые изображения сохранены.
 
-Hero стал компактнее, категории на desktop используют фото 64 px с подписью
+Категории на desktop используют фото 64 px с подписью
 рядом. Заголовок, сортировка и счётчик подборки сгруппированы. Общая сетка
 выравнивает начало секций, без отдельного внутреннего поля вокруг карточек.
 
@@ -44,9 +32,9 @@ Hero стал компактнее, категории на desktop исполь
 
 `Catalogue.tsx` сохраняет nuqs как источник применённого URL-состояния и
 серверную фильтрацию до пагинации. Поиск, категории, сортировка, chips, избранное,
-возврат из деталей и API refresh/retry сохранены. Backend в этой задаче не изменялся.
+возврат из деталей и API refresh/retry сохранены.
 
-`CatalogueFilters.tsx` заменяет `CatalogueFilterToolbar.tsx` и содержит sidebar
+`CatalogueFilters.tsx` содержит sidebar
 и мобильный sheet. `CatalogueFilterFields.tsx` переиспользует поля цены,
 местоположения, самовывоза и радиуса. Чистые функции draft/валидации/шкалы находятся
 в `features/catalogue/model/price-range.ts`. Новых зависимостей не добавлено.
@@ -62,52 +50,6 @@ X-User-Latitude/X-User-Longitude; они не записываются в URL и
 до count/facets/pagination. Предложения без координат исключаются из nearby,
 их количество сообщается отдельно. Сохранённое distanceKm не используется как
 расстояние от посетителя. Runtime не содержит подстановки позиции или расстояний.
-
-## Проверки и скриншоты
-
-Проверки завершены успешно:
-
-- `BACKEND_URL=http://127.0.0.1:18080 make check`: repository gate, backend verify
-  (86 тестов, Spotless/SpotBugs/PMD/ArchUnit/coverage), frontend lint/types/tests/build.
-- После последнего исправления nearby повторён `make frontend` с тем же BACKEND_URL:
-  lint, typecheck, 40 unit-тестов и production build — успешно.
-- `npm run test:integration`: 20 responsive-проверок и отдельные API, geo и outage
-  сценарии — успешно. Приложение запускалось из production build с одноразовым
-  backend, пользовательская БД не использовалась.
-- Проверены 320/360/375/390/430/768/1024/1280/1440/1920 px; совпадение границ
-  header/content, максимум контейнера, три desktop-колонки, responsive sidebar,
-  отсутствие overflow и browser runtime errors.
-- Проверены keyboard/input/drag синхронизация цены, совпадающие границы,
-  геометрия ползунков, применение без запросов во время draft, chips/reset,
-  район/самовывоз, sort, URL back/forward, loading/empty/error и mobile focus/scroll lock.
-- Geo suite проверила SQL расстояния, радиусы, сортировку, исключение записей
-  без координат, разрешение/отказ браузера, timeout/unavailable, отсутствие
-  автоматического запроса после reload и отсутствие позиции в URL/storage.
-- Impeccable detector: `[]`; `git diff --check`: успешно.
-
-На desktop 1440/1920 px контейнер имеет ширину 1280 px, sidebar — 256 px,
-промежуток — 24 px, карточки — по 320 px. На 1280 px контейнер с полями —
-1232 px, карточки — по 304 px. Сетка на 768 px двухколоночная, на 390/320 — одна.
-Финальные измерения главной: Hero 328–342 px на desktop; начало первой карточки
-примерно 761–775 px (до рефакторинга на 1440 px сама секция начиналась на 1036 px).
-
-Скриншоты в игнорируемом `output/playwright/`:
-
-- `layout-before-home-1440.png`, `layout-before-offers-1440.png`,
-  `layout-before-price-1440.png` — исходная реализация рабочего дерева.
-- `after-home-{width}-viewport.png`, `after-offers-{width}-viewport.png` —
-  итоговые страницы на 320/360/375/390/430/768/1024/1280/1440/1920 px.
-- `catalogue-price-desktop.png` — sidebar с ценовым draft.
-- `after-filters-320-viewport.png`, `after-filters-768-viewport.png` — sheet.
-- `catalogue-loading.png` — ожидание настоящего API-ответа, задержанного тестом.
-- `catalogue-nearby-desktop.png`, `catalogue-nearby-mobile.png` — проверка
-  SQL расстояний на явно тестовых координатах в одноразовой БД.
-
-[До](../../output/playwright/layout-before-offers-1440.png) ·
-[Desktop](../../output/playwright/after-offers-1440-viewport.png) ·
-[1920 px](../../output/playwright/after-offers-1920-viewport.png) ·
-[Mobile](../../output/playwright/after-offers-390-viewport.png) ·
-[Sheet](../../output/playwright/after-filters-320-viewport.png).
 
 ## Ограничения
 
@@ -137,12 +79,4 @@ API. Геолокация требует HTTPS/localhost и разрешения
 Сетка переключается на две колонки ниже 1200 px и на одну ниже 640 px.
 Ниже 1024 px фильтры открываются в выдвижной панели.
 
-Браузерные сценарии проверены в Chromium. Тесты API прошли на одноразовой
-PostgreSQL 17 с локалью ru_RU.UTF-8. Реальный скринридер, Safari и Firefox
-отдельно не проверялись.
-
-Локальные снимки хранятся в игнорируемом каталоге `output/playwright/discovery/`.
-[Сравнение 14 пар снимков](../../output/playwright/discovery/compare.html) ·
-[Десктоп](../../output/playwright/discovery/verified-1440.png) ·
-[Планшет](../../output/playwright/discovery/verified-768.png) ·
-[Телефон](../../output/playwright/discovery/verified-390.png).
+Браузерные проверки описаны в [руководстве](TESTING.md).

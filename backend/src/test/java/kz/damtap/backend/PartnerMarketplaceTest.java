@@ -55,16 +55,203 @@ class PartnerMarketplaceTest {
 
   @AfterEach
   void cleanup() {
+    jdbc.update("delete from reservation_disputes");
     var managedOffers = "select id from offers where restaurant_id is not null";
     for (String table : List.of("reservations", "offer_price_history", "offer_allergens")) {
       jdbc.update("delete from " + table + " where offer_id in (" + managedOffers + ")");
     }
     jdbc.update("delete from offers where restaurant_id is not null");
+    jdbc.update("delete from administration_events");
     jdbc.update("delete from location_hours");
     jdbc.update("delete from restaurant_locations");
     jdbc.update("delete from restaurant_members");
     jdbc.update("delete from restaurants");
     jdbc.update("delete from partner_applications where venue like 'Kitchen %'");
+  }
+
+  @Test
+  void suspensionSerializesWithBooking_andPreservesAcceptedOrders() throws Exception {
+    String owner = "pause-owner";
+    var restaurant = tenant(owner);
+    String offer = draft(restaurant, owner);
+    String existing = publishAndBook(restaurant, offer, owner, "pause-existing");
+    String path = "/api/administration/restaurants/" + restaurant.id();
+    var workers = Executors.newFixedThreadPool(2);
+    var ready = new CountDownLatch(1);
+    try {
+      var booking =
+          workers.submit(
+              () -> {
+                assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+                return book(offer, "pause-racer").andReturn().getResponse().getStatus();
+              });
+      var suspension =
+          workers.submit(
+              () -> {
+                assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+                return send(
+                        post(path + "/suspend"), "marketplace-admin", Map.of("reason", "Review"))
+                    .andReturn()
+                    .getResponse()
+                    .getStatus();
+              });
+      ready.countDown();
+      assertThat(suspension.get(10, TimeUnit.SECONDS)).isEqualTo(204);
+      assertThat(booking.get(10, TimeUnit.SECONDS)).isIn(201, 409);
+    } finally {
+      workers.shutdownNow();
+      assertThat(workers.awaitTermination(5, TimeUnit.SECONDS)).isTrue();
+    }
+    book(offer, "pause-new").andExpect(status().isConflict());
+    mvc.perform(get("/api/offers/" + offer)).andExpect(status().isNotFound());
+    mvc.perform(get("/api/v2/offers").param("q", "Surplus bread"))
+        .andExpect(jsonPath("$.items").isEmpty());
+    clock.current = START;
+    String code = json(issue(existing, "pause-existing")).path("code").asText();
+    pickup(restaurant, existing, owner, code).andExpect(status().isOk());
+    send(post(path + "/restore"), "marketplace-admin", null).andExpect(status().isNoContent());
+    mvc.perform(get("/api/offers/" + offer)).andExpect(status().isOk());
+    assertThat(
+            jdbc.queryForObject(
+                """
+        select count(*) from administration_events
+        where target_id = ? and action in ('SUSPEND', 'RESTORE')
+        """,
+                Integer.class,
+                restaurant.id()))
+        .isEqualTo(2);
+  }
+
+  @Test
+  void platformAccessChecksEachRequestAndProtectsAdministrators() throws Exception {
+    String actor = "access-test";
+    String staff = "marketplace-admin";
+    send(get("/api/v2/reservations"), actor, null).andExpect(status().isOk());
+    send(get("/api/administration/overview"), actor, null).andExpect(status().isForbidden());
+    send(get("/api/administration/overview"), staff, null).andExpect(status().isOk());
+    String target =
+        jdbc.queryForObject(
+            "select cast(id as varchar) from platform_accounts where subject = ?",
+            String.class,
+            actor);
+    String administrator =
+        jdbc.queryForObject(
+            "select cast(id as varchar) from platform_accounts where subject = ?",
+            String.class,
+            staff);
+    String path = "/api/administration/users/";
+    Map<String, String> reason = Map.of("reason", "Review");
+    send(post(path + administrator + "/suspend"), staff, reason).andExpect(status().isConflict());
+    send(post(path + target + "/suspend"), actor, reason).andExpect(status().isForbidden());
+    send(post(path + target + "/suspend"), staff, Map.of("reason", " "))
+        .andExpect(status().isBadRequest());
+    send(post(path + target + "/suspend"), staff, reason).andExpect(status().isNoContent());
+    send(get("/api/v2/reservations"), actor, null).andExpect(status().isForbidden());
+    send(post(path + target + "/restore"), staff, null).andExpect(status().isNoContent());
+    send(get("/api/v2/reservations"), actor, null).andExpect(status().isOk());
+  }
+
+  @Test
+  void administratorReadsFilteredDirectoriesAndRecordsDisputesWithoutPickupSecrets()
+      throws Exception {
+    String admin = "marketplace-admin";
+    var tenant = tenant("support-owner");
+    String order =
+        publishAndBook(tenant, draft(tenant, "support-owner"), "support-owner", "support-buyer");
+    String root = "/api/administration/";
+    String directory = root + "directory/";
+    clock.current = START;
+    String code =
+        json(issue(order, "support-buyer").andExpect(status().isOk())).path("code").asText();
+
+    send(get(directory + "RESTAURANTS/" + tenant.id()), admin, null)
+        .andExpect(jsonPath("$.members[0].role").value("OWNER"))
+        .andExpect(jsonPath("$.locations[0].name").value("Location"))
+        .andExpect(jsonPath("$.active_reservations[0].id").value(order));
+    send(
+            get(directory + "RESERVATIONS")
+                .param("restaurantId", tenant.id())
+                .param("customerId", "support-buyer")
+                .param("status", "ACTIVE")
+                .param("from", BEFORE.minusSeconds(1).toString())
+                .param("to", START.toString()),
+            admin,
+            null)
+        .andExpect(jsonPath("$.items[0].id").value(order))
+        .andExpect(jsonPath("$.totalElements").value(1));
+    send(get(directory + "USERS").param("q", "support-buyer"), admin, null)
+        .andExpect(jsonPath("$.items[0].role").value("CUSTOMER"));
+
+    String support = root + "reservations/" + order + "/";
+    Map<String, String> reason = Map.of("reason", "Pickup under review");
+    send(post(support + "COMMENT"), "support-owner", reason).andExpect(status().isForbidden());
+    send(post(support + "RESOLVE_DISPUTE"), admin, reason).andExpect(status().isConflict());
+    send(post(support + "OPEN_DISPUTE"), admin, reason).andExpect(status().isNoContent());
+    send(post(support + "OPEN_DISPUTE"), admin, reason).andExpect(status().isConflict());
+    send(post(support + "COMMENT"), admin, reason).andExpect(status().isNoContent());
+    send(post(support + "RESOLVE_DISPUTE"), admin, reason).andExpect(status().isNoContent());
+    var response =
+        send(get(directory + "RESERVATIONS/" + order), admin, null)
+            .andExpect(jsonPath("$.unit_price").value(700))
+            .andExpect(jsonPath("$.quantity").value(1))
+            .andExpect(jsonPath("$.status").value("ACTIVE"))
+            .andExpect(jsonPath("$.dispute_status").value("RESOLVED"))
+            .andExpect(jsonPath("$.history.length()").value(3));
+    assertThat(response.andReturn().getResponse().getContentAsString())
+        .doesNotContain(code, "pickup_code", "pickup_token");
+
+    String event =
+        json(send(get(directory + "AUDIT").param("status", "OPEN_DISPUTE"), admin, null)
+                .andExpect(jsonPath("$.totalElements").value(1)))
+            .path("items")
+            .get(0)
+            .path("id")
+            .asText();
+    send(get(directory + "AUDIT/" + event), admin, null)
+        .andExpect(jsonPath("$.target_id").value(order))
+        .andExpect(jsonPath("$.correlation_id").isString());
+    send(get(directory + "AUDIT/" + event), "support-owner", null)
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void applicantSeesOwnRejectionAndARejectedApplicationCannotBeApproved() throws Exception {
+    String admin = "marketplace-admin";
+    String applicant = "review-applicant";
+    String email = applicant + "@example.invalid";
+    var receipt =
+        mvc.perform(
+                post("/api/partner-applications")
+                    .with(
+                        jwt()
+                            .jwt(
+                                token ->
+                                    token
+                                        .subject(applicant)
+                                        .claim("email", email)
+                                        .claim("email_verified", true)))
+                    .contentType("application/json")
+                    .content(
+                        mapper.writeValueAsString(
+                            Map.of("venue", "Kitchen Review", "email", email))))
+            .andExpect(status().isCreated());
+    String id = json(receipt).path("id").asText();
+    String command = "/api/administration/partner-applications/" + id;
+    String directory = "/api/administration/directory/APPLICATIONS";
+    send(get(directory).param("q", "Kitchen Review").param("status", "PENDING"), admin, null)
+        .andExpect(jsonPath("$.items[0].id").value(id));
+    send(get("/api/partner-applications/me"), applicant, null)
+        .andExpect(jsonPath("$.status").value("PENDING"));
+    send(post(command + "/reject"), admin, Map.of("reason", "Check pickup times"))
+        .andExpect(status().isNoContent());
+    send(get("/api/partner-applications/me"), applicant, null)
+        .andExpect(jsonPath("$.status").value("REJECTED"))
+        .andExpect(jsonPath("$.reason").value("Check pickup times"));
+    send(get("/api/partner-applications/me"), "another-applicant", null)
+        .andExpect(status().isNotFound());
+    send(get(directory + "/" + id), admin, null)
+        .andExpect(jsonPath("$.history[0].action").value("REJECT"));
+    send(post(command + "/approve"), admin, null).andExpect(status().isConflict());
   }
 
   @Test
@@ -665,8 +852,7 @@ class PartnerMarketplaceTest {
     return send(post(ROOT + a.id() + "/members"), owner, Map.of("subject", staff));
   }
 
-  private ResultActions send(
-      MockHttpServletRequestBuilder request, String subject, @Nullable Object data)
+  ResultActions send(MockHttpServletRequestBuilder request, String subject, @Nullable Object data)
       throws Exception {
     request.with(jwt().jwt(token -> token.subject(subject)));
     if (data != null)

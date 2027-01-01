@@ -43,7 +43,7 @@ class OfferCatalogue {
     var offer = criteria.from(Offer.class);
     var candidates = extra.withoutPrice().withoutLocation();
     criteria.where(
-        cb.and(filters(cb, offer, query, "all", candidates)),
+        cb.and(filters(criteria, cb, offer, query, "all", candidates)),
         cb.or(
             cb.isNull(offer.get("pricingMode")),
             cb.equal(offer.get("pricingMode"), kz.damtap.backend.pricing.PricingMode.DYNAMIC)),
@@ -77,7 +77,7 @@ class OfferCatalogue {
     var cb = entityManager.getCriteriaBuilder();
     var criteria = cb.createQuery(Offer.class);
     var offer = criteria.from(Offer.class);
-    criteria.where(filters(cb, offer, query, category, extra));
+    criteria.where(filters(criteria, cb, offer, query, category, extra));
     var origin = extra.origin();
     Expression<?> key =
         switch (sort) {
@@ -109,7 +109,7 @@ class OfferCatalogue {
     var cb = entityManager.getCriteriaBuilder();
     var criteria = cb.createQuery(Long.class);
     var offer = criteria.from(Offer.class);
-    criteria.select(cb.count(offer)).where(filters(cb, offer, query, category, extra));
+    criteria.select(cb.count(offer)).where(filters(criteria, cb, offer, query, category, extra));
     return entityManager.createQuery(criteria).getSingleResult();
   }
 
@@ -120,7 +120,7 @@ class OfferCatalogue {
     criteria
         .select(offer.get("district"))
         .distinct(true)
-        .where(filters(cb, offer, "", "all", CatalogueFilters.defaults()))
+        .where(filters(criteria, cb, offer, "", "all", CatalogueFilters.defaults()))
         .orderBy(cb.asc(offer.get("district")));
     return entityManager.createQuery(criteria).getResultList();
   }
@@ -131,7 +131,7 @@ class OfferCatalogue {
     var offer = criteria.from(Offer.class);
     criteria
         .multiselect(cb.min(price(cb, offer)), cb.max(price(cb, offer)))
-        .where(filters(cb, offer, query, category, extra.withoutPrice()));
+        .where(filters(criteria, cb, offer, query, category, extra.withoutPrice()));
     Object[] bounds = entityManager.createQuery(criteria).getSingleResult();
     return new OfferModels.PriceBounds((Integer) bounds[0], (Integer) bounds[1]);
   }
@@ -143,7 +143,7 @@ class OfferCatalogue {
     criteria
         .select(cb.count(offer))
         .where(
-            cb.and(filters(cb, offer, query, category, extra.withoutLocation())),
+            cb.and(filters(criteria, cb, offer, query, category, extra.withoutLocation())),
             cb.or(cb.isNull(offer.get("latitude")), cb.isNull(offer.get("longitude"))));
     return entityManager.createQuery(criteria).getSingleResult();
   }
@@ -169,6 +169,7 @@ class OfferCatalogue {
   }
 
   private Predicate[] filters(
+      CriteriaQuery<?> criteria,
       CriteriaBuilder cb,
       Root<Offer> offer,
       String query,
@@ -193,7 +194,15 @@ class OfferCatalogue {
             offer.get("address"));
     text = cb.concat(text, " Астана");
     var origin = extra.origin();
+    var paused = criteria.subquery(Integer.class);
+    var restaurant = paused.from(kz.damtap.backend.restaurant.Restaurant.class);
+    paused
+        .select(cb.literal(1))
+        .where(
+            cb.equal(restaurant.get("id"), offer.get("restaurantId")),
+            cb.isTrue(restaurant.get("suspended")));
     return new Predicate[] {
+      cb.not(cb.exists(paused)),
       cb.or(
           cb.isNull(offer.get("publicationState")),
           cb.equal(offer.get("publicationState"), Offer.PublicationState.PUBLISHED)),

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { labels } from "@/features/admin/model";
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/actions";
 import { ApiError } from "@/shared/api/client";
@@ -45,7 +46,11 @@ import {
   Ranking,
   Rates,
 } from "@/features/partner/Reports";
-import { getPartner, selector } from "@/features/partner/server";
+import {
+  getApplicantStatus,
+  getPartner,
+  selector,
+} from "@/features/partner/server";
 
 export const metadata: Metadata = {
   title: "Кабинет партнёра — DamTap",
@@ -214,6 +219,36 @@ export default async function PartnerPage({
     );
   }
   if (!memberships.length) {
+    let application;
+    try {
+      application = await getApplicantStatus();
+    } catch (error) {
+      return (
+        <Standalone>
+          <Problem
+            error={error}
+            retry="/partner"
+          />
+        </Standalone>
+      );
+    }
+    if (application) {
+      return (
+        <Standalone>
+          <Panel title="Заявка партнёра">
+            <div className="grid gap-2 p-4">
+              <p className="font-bold">{application.venue}</p>
+              <p role="status">
+                {labels[application.status] ?? application.status}
+              </p>
+              {application.reason && (
+                <p className="wrap-anywhere">{application.reason}</p>
+              )}
+            </div>
+          </Panel>
+        </Standalone>
+      );
+    }
     return (
       <Standalone>
         <Panel title="У аккаунта нет доступа к заведению">

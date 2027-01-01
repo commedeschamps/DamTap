@@ -3,88 +3,55 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { readConfig } from "@/features/auth/server/config";
-import { uuid } from "@/features/partner/model";
 import { ApiError } from "@/shared/api/client";
-import { approvedRestaurant } from "./contract";
+import { operationPath, requiresReason, type MutableSection } from "./model";
 import { adminRequest } from "./server";
 
-export type ApproveResult = {
-  ok: boolean;
-  name: string;
-  error: string;
-  reauth?: boolean;
-};
+export type MutationState = { success: boolean; error: string };
 
-export async function approveApplication(
+export async function mutateAdmin(
+  section: MutableSection,
   id: string,
-  _previous: ApproveResult,
-): Promise<ApproveResult> {
-  void _previous;
+  operation: string,
+  previous: MutationState,
+  form: FormData,
+): Promise<MutationState> {
+  void previous;
   try {
     if ((await headers()).get("origin") !== readConfig().origin) {
       return {
-        ok: false,
-        name: "",
-        error: "Откройте страницу администрирования DamTap и повторите.",
+        success: false,
+        error: "Откройте кабинет DamTap и повторите действие.",
       };
     }
-    if (!uuid.test(id)) {
-      return {
-        ok: false,
-        name: "",
-        error: "Некорректный идентификатор заявки.",
-      };
+    const path = operationPath(section, id, operation);
+    const reason = form.get("reason");
+    let body;
+    if (requiresReason(operation)) {
+      if (
+        typeof reason !== "string" ||
+        !reason.trim() ||
+        reason.length > 1000
+      ) {
+        return {
+          success: false,
+          error: "Введите текст длиной от 1 до 1000 символов.",
+        };
+      }
+      body = { reason: reason.trim() };
     }
-    const response = await adminRequest(
-      "/" + id + "/approve",
-      {},
-      { method: "POST" },
-    );
-    const created = approvedRestaurant(await response.json());
+    await adminRequest(path, {}, { method: "POST", body });
     revalidatePath("/admin");
-    return { ok: true, name: created.name, error: "" };
+    revalidatePath("/partner");
+    return { success: true, error: "" };
   } catch (error) {
-    if (error instanceof ApiError) {
-      if (error.status === 401) {
-        return {
-          ok: false,
-          name: "",
-          error: "Сессия истекла. Войдите снова.",
-          reauth: true,
-        };
-      }
-      if (error.status === 403) {
-        return {
-          ok: false,
-          name: "",
-          error: "Недостаточно прав администратора.",
-        };
-      }
-      if (error.status === 404) {
-        return { ok: false, name: "", error: "Заявка не найдена." };
-      }
-      if (error.status === 409) {
-        return {
-          ok: false,
-          name: "",
-          error: "Заявка уже обработана или требует подтверждённого аккаунта.",
-        };
-      }
-      if (error.status === 429) {
-        return {
-          ok: false,
-          name: "",
-          error: "Слишком много запросов. Повторите позже.",
-        };
-      }
-      if (error.status < 500 && typeof error.problem?.detail === "string") {
-        return { ok: false, name: "", error: error.problem.detail };
-      }
+    if (error instanceof ApiError && error.status < 500) {
+      const detail = error.problem?.detail;
+      if (typeof detail === "string") return { success: false, error: detail };
     }
     return {
-      ok: false,
-      name: "",
-      error: "Не удалось одобрить заявку. Обновите страницу перед повтором.",
+      success: false,
+      error: "Не удалось сохранить. Обновите страницу и проверьте статус.",
     };
   }
 }

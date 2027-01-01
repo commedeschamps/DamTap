@@ -17,7 +17,14 @@ sequenceDiagram
   A-->>U: own DTO or generic 404
 ```
 
-No provider role claims are mapped. CUSTOMER describes authenticated buyer capabilities; PARTNER and ADMIN are planned authorization concepts, not roles users can self-assert. Admin endpoints keep the existing environment-supplied API key and constant-time comparison; empty key disables them. A bearer token with an arbitrary ADMIN/PARTNER claim grants no admin capability. Onboarding requires matching email and boolean email_verified=true from the trusted provider. Partner/application ownership never grants restaurant management rights. Before adding partner operations, create a restaurant membership model, verify representation, and scope every offer/order query to approved membership. Migrate administration to trusted provider authorization separately after verifying claim provenance.
+Spring uses the verified OIDC subject as identity. The platform checks the
+account's application-local suspension status on authenticated requests.
+Restaurant access uses explicit owner/staff membership, scoped to that
+restaurant. Approval uses the subject from a verified-email application.
+The OIDC admin workspace checks `ADMIN_OIDC_SUBJECTS`. User-supplied roles and
+provider role claims grant no application privileges. Legacy key-based
+administration is enabled independently through `ADMIN_API_KEY`.
+See [administration](ADMINISTRATION.md) and [browser session security](../frontend/AUTH.md).
 
 Reservations are queried by both ID and subject, preventing resource enumeration across accounts. Null legacy owners are inaccessible. Offer locks serialize quota and inventory. Price snapshots originate from the pricing service, never input. Strict request records and unknown-field rejection prevent mass assignment. JPA Criteria/JPQL use parameters, and wildcard escaping preserves literal substring semantics.
 

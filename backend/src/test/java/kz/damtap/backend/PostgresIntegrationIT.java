@@ -128,6 +128,11 @@ class PostgresIntegrationIT extends ApiIntegrationTest {
               + schema
               + ".reservations(id,offer_id,quantity,unit_price,created_at)"
               + " values (gen_random_uuid(),'legacy',1,750,now())");
+      jdbc.execute(
+          "insert into "
+              + schema
+              + ".partner_applications(id,venue,email,created_at,applicant_id)"
+              + " values (gen_random_uuid(),'Venue','migration@example.invalid',now(),'migration-applicant')");
       var upgraded =
           org.flywaydb.core.Flyway.configure()
               .dataSource(dataSource)
@@ -136,8 +141,17 @@ class PostgresIntegrationIT extends ApiIntegrationTest {
               .locations("classpath:db/migration/postgresql")
               .configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false"))
               .load();
-      assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(10);
+      assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(11);
       upgraded.validate();
+      assertThat(
+              jdbc.queryForObject(
+                  "select subject from " + schema + ".platform_accounts where not suspended",
+                  String.class))
+          .isEqualTo("migration-applicant");
+      assertThat(
+              jdbc.queryForObject(
+                  "select count(*) from " + schema + ".administration_events", Integer.class))
+          .isZero();
       assertThat(
               jdbc.queryForObject(
                   "select idempotency_key from " + schema + ".reservations", String.class))

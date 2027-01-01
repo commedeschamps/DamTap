@@ -85,3 +85,25 @@ export async function selector<T>(path: string, decode: (data: unknown) => T) {
   }
   return items;
 }
+
+export async function getApplicantStatus() {
+  const { config, sessionId } = await credentials();
+  const response = await spring(config, sessionId, "partner-applications/me", {
+    method: "GET",
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new ApiError("http", response.status);
+  const value: unknown = await response.json();
+  if (
+    !record(value) ||
+    typeof value.venue !== "string" ||
+    typeof value.status !== "string"
+  ) {
+    throw new ApiError("schema", response.status);
+  }
+  return {
+    venue: value.venue,
+    status: value.status,
+    reason: typeof value.reason === "string" ? value.reason : null,
+  };
+}

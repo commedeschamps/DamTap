@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
 @Component
-public class AdminAccess {
+public class AdminAccess implements kz.damtap.backend.shared.AdministrationAccess {
   private final String key;
 
   private final Set<String> oidcSubjects;
@@ -28,12 +28,18 @@ public class AdminAccess {
             .collect(Collectors.toUnmodifiableSet());
   }
 
+  public boolean isAdministrator(String subject) {
+    return oidcSubjects.contains(subject);
+  }
+
+  @Override
   public void requireSubject(@Nullable String subject) {
-    if (subject == null || !oidcSubjects.contains(subject)) {
+    if (subject == null || !isAdministrator(subject)) {
       throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Требуются права администратора.");
     }
   }
 
+  @Override
   public void require(@Nullable String supplied) {
     if (key.isBlank()) {
       throw new ResponseStatusException(

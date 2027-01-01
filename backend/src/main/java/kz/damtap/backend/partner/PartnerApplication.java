@@ -29,6 +29,19 @@ public class PartnerApplication {
   @Nullable
   private String applicantId; // One application per verified identity; nullable for legacy rows.
 
+  @Column(length = 1000)
+  @Nullable
+  private String rejectedReason;
+
+  @Nullable
+  String rejectedReason() {
+    return rejectedReason;
+  }
+
+  void reject(String reason) {
+    rejectedReason = reason;
+  }
+
   protected PartnerApplication() {}
 
   public PartnerApplication(PartnerInput input, Instant now, String applicantId) {

@@ -3,7 +3,6 @@ import { cache } from "react";
 import { readConfig } from "@/features/auth/server/config";
 import { cookieName, spring } from "@/features/auth/server/gateway";
 import { ApiError, queryString, record } from "@/shared/api/client";
-import { applicationsPage } from "./contract";
 
 const credentials = cache(async () => {
   if (process.env.NEXT_PUBLIC_AUTH_ENABLED !== "true") {
@@ -33,7 +32,7 @@ export async function adminRequest(
   const response = await spring(
     config,
     sessionId,
-    "administration/partner-applications" + path + (query ? "?" + query : ""),
+    "administration/" + path + (query ? "?" + query : ""),
     {
       method: init?.method ?? "GET",
       headers: init?.body ? { "Content-Type": "application/json" } : undefined,
@@ -54,10 +53,14 @@ export async function adminRequest(
   return response;
 }
 
-export async function getAdminApplications(page: number, size: number) {
-  const response = await adminRequest("", { page, size });
+export async function getAdmin<T>(
+  path: string,
+  decode: (value: unknown) => T,
+  params?: Params,
+) {
+  const response = await adminRequest(path, params);
   try {
-    return applicationsPage(await response.json());
+    return decode(await response.json());
   } catch {
     throw new ApiError(
       "schema",

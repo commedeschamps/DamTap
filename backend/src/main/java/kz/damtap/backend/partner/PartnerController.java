@@ -44,21 +44,25 @@ class PartnerController {
                 Boolean.TRUE.equals(token.getClaim("email_verified"))));
   }
 
+  @GetMapping("/partner-applications/me")
+  ResponseEntity<PartnerApplicationService.ApplicantStatus> applicationStatus(
+      @AuthenticationPrincipal @Nullable Jwt customer) {
+    return ResponseEntity.of(service.status(requireToken(customer).getSubject()));
+  }
+
   @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "adminKey")
   @PostMapping("/admin/partner-applications/{id}/approve")
   RestaurantView approve(
       @PathVariable UUID id,
       @RequestHeader(value = "X-Admin-Key", required = false) @Nullable String key) {
-    admin.require(key);
-    return service.approve(id);
+    return service.approveLegacy(id, key);
   }
 
   @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "customerBearer")
   @PostMapping("/administration/partner-applications/{id}/approve")
   RestaurantView approveAsAdministrator(
       @PathVariable UUID id, @AuthenticationPrincipal @Nullable Jwt administrator) {
-    admin.requireSubject(requireToken(administrator).getSubject());
-    return service.approve(id);
+    return service.approve(id, requireToken(administrator).getSubject());
   }
 
   @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "customerBearer")

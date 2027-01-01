@@ -32,6 +32,7 @@ public class CustomerSecurity {
       HttpSecurity http,
       ObjectProvider<JwtDecoder> providedDecoder,
       ObjectMapper mapper,
+      PlatformAccess platformAccess,
       DependencyMetrics metrics,
       @Value("${app.customer-jwt-issuer:}") String issuer,
       @Value("${app.customer-jwt-audience:}") String audience,
@@ -50,6 +51,10 @@ public class CustomerSecurity {
             : token -> {
               throw new BadJwtException("Customer authentication is not configured");
             };
+    http.addFilterAfter(
+        new PlatformAccessFilter(platformAccess, mapper, metrics),
+        org.springframework.security.oauth2.server.resource.web.authentication
+            .BearerTokenAuthenticationFilter.class);
     http.cors(org.springframework.security.config.Customizer.withDefaults())
         .csrf(CustomerSecurity::disableCsrfForBearerAuthentication)
         .sessionManagement(
@@ -64,6 +69,8 @@ public class CustomerSecurity {
                         "/api/v2/reservations",
                         "/api/partner/**",
                         "/api/administration/**")
+                    .authenticated()
+                    .requestMatchers("/api/partner-applications/me")
                     .authenticated()
                     .requestMatchers(HttpMethod.POST, "/api/partner-applications")
                     .authenticated()
