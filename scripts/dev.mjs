@@ -63,7 +63,7 @@ function start(command, args, cwd, env, readyPattern, shell = false) {
     detached: !windows,
   });
   children.add(child);
-  const state = { child, ready: false, running: false, bindFailed: false };
+  const state = { ready: false, running: false, bindFailed: false };
   for (const [stream, output] of [
     [child.stdout, process.stdout],
     [child.stderr, process.stderr],
@@ -82,8 +82,10 @@ function start(command, args, cwd, env, readyPattern, shell = false) {
   child.on("error", (error) => {
     state.error = error;
   });
-  child.on("close", (code) => {
-    state.error ??= new Error(`Сервер завершился (код ${code ?? "—"}).`);
+  // A descendant can keep the output pipes open after the launcher exits.
+  child.on("exit", (code, signalName) => {
+    const reason = signalName ?? `код ${code ?? "—"}`;
+    state.error ??= new Error(`Сервер завершился (${reason}).`);
     if (state.running && !cancelled.signal.aborted) {
       console.error(state.error.message);
       void stop(code || 1);
@@ -199,37 +201,33 @@ async function backendReady(origin) {
   }
 }
 
-async function launch(
-  label,
-  { first, fixed, host, reserved },
-  spawnServer,
-  probe,
-) {
-  const last = Math.min(fixed ? first : first + 99, 65535);
-  for (let port = first; port <= last; port++) {
-    cancelled.signal.throwIfAborted();
-    if (port === reserved || !(await freePort(port, host))) continue;
-    cancelled.signal.throwIfAborted();
-    const state = spawnServer(port);
-    const deadline = Date.now() + 120_000;
-    while (Date.now() < deadline) {
-      cancelled.signal.throwIfAborted();
-      if (state.bindFailed) break;
-      if (state.error) throw state.error;
-      if (state.ready && (!probe || (await probe(port)))) {
-        cancelled.signal.throwIfAborted();
-        if (state.error) throw state.error;
-        state.running = true;
-        return port;
-      }
-      await delay(250, undefined, { signal: cancelled.signal });
-    }
-    if (!state.bindFailed)
-      throw new Error(`${label} не запустился за 120 секунд.`);
-    await terminate(state.child);
+async function requireFreePort(label, port, host) {
+  cancelled.signal.throwIfAborted();
+  if (!(await freePort(port, host))) {
+    throw new Error(`${label}: порт ${host}:${port} уже занят.`);
   }
-  const range = fixed ? first : `${first}–${last}`;
-  throw new Error(`${label}: нет свободного порта ${host} (${range}).`);
+  cancelled.signal.throwIfAborted();
+}
+
+async function launch(label, port, host, spawnServer, probe) {
+  await requireFreePort(label, port, host);
+  const state = spawnServer(port);
+  const deadline = Date.now() + 120_000;
+  while (Date.now() < deadline) {
+    cancelled.signal.throwIfAborted();
+    if (state.bindFailed) {
+      throw new Error(`${label}: порт ${host}:${port} уже занят.`);
+    }
+    if (state.error) throw state.error;
+    if (state.ready && (!probe || (await probe(port)))) {
+      cancelled.signal.throwIfAborted();
+      if (state.error) throw state.error;
+      state.running = true;
+      return;
+    }
+    await delay(250, undefined, { signal: cancelled.signal });
+  }
+  throw new Error(`${label} не запустился за 120 секунд.`);
 }
 
 process.on("SIGINT", () => {
@@ -238,6 +236,12 @@ process.on("SIGINT", () => {
 process.on("SIGTERM", () => {
   void stop(143);
 });
+
+if (!windows) {
+  process.on("SIGHUP", () => {
+    void stop(129);
+  });
+}
 
 try {
   const backend = new URL(process.env.BACKEND_URL || "http://127.0.0.1:8080");
@@ -259,23 +263,25 @@ try {
     process.env.SERVER_PORT ||
     (process.env.BACKEND_URL ? backend.port || "80" : process.env.PORT);
   const frontendOverride = process.env.FRONTEND_PORT;
-  const backendFirst = portNumber(backendOverride || "8080", "Backend");
-  const frontendFirst = portNumber(frontendOverride || "3000", "FRONTEND_PORT");
+  const backendPort = portNumber(backendOverride || "8080", "Backend");
+  const frontendPort = portNumber(frontendOverride || "3000", "FRONTEND_PORT");
   const backendHost = backend.hostname.replace(/^\[|\]$/g, "");
   const frontendHost = "127.0.0.1";
   const backendOrigin = (port) => `http://${backend.hostname}:${port}`;
   const frontendOrigin = (port) => `http://${frontendHost}:${port}`;
+  if (backendPort === frontendPort) {
+    throw new Error("Порты Frontend и Backend должны различаться.");
+  }
+  await requireFreePort("Backend", backendPort, backendHost);
+  await requireFreePort("Frontend", frontendPort, frontendHost);
+
   const javaEnv = javaEnvironment();
   const databaseEnv = await localPostgres();
 
-  const backendPort = await launch(
+  await launch(
     "Backend",
-    {
-      first: backendFirst,
-      fixed: Boolean(backendOverride),
-      host: backendHost,
-      reserved: frontendOverride ? frontendFirst : undefined,
-    },
+    backendPort,
+    backendHost,
     (port) =>
       start(
         windows ? "mvnw.cmd" : "./mvnw",
@@ -295,33 +301,26 @@ try {
     (port) => backendReady(backendOrigin(port)),
   );
 
-  const frontendPort = await launch(
-    "Frontend",
-    {
-      first: frontendFirst,
-      fixed: Boolean(frontendOverride),
-      host: frontendHost,
-    },
-    (port) =>
-      start(
-        process.execPath,
-        [
-          resolve(root, "node_modules/next/dist/bin/next"),
-          "dev",
-          "--hostname",
-          frontendHost,
-          "--port",
-          String(port),
-        ],
-        root,
-        {
-          ...process.env,
-          BACKEND_URL: backendOrigin(backendPort),
-          AUTH_ORIGIN: frontendOrigin(port),
-          DAMTAP_LOCAL_DEV_PORT: String(port),
-        },
-        /✓ Ready/,
-      ),
+  await launch("Frontend", frontendPort, frontendHost, (port) =>
+    start(
+      process.execPath,
+      [
+        resolve(root, "node_modules/next/dist/bin/next"),
+        "dev",
+        "--hostname",
+        frontendHost,
+        "--port",
+        String(port),
+      ],
+      root,
+      {
+        ...process.env,
+        BACKEND_URL: backendOrigin(backendPort),
+        AUTH_ORIGIN: frontendOrigin(port),
+        DAMTAP_LOCAL_DEV_PORT: String(port),
+      },
+      /✓ Ready/,
+    ),
   );
   console.log(
     `Backend: ${backendOrigin(backendPort)} · Frontend: ${frontendOrigin(frontendPort)}`,

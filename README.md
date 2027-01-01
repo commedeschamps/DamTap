@@ -22,7 +22,8 @@ make dev
 
 Лаунчер поднимает PostgreSQL, запускает Spring с Flyway и затем Next.js.
 Откройте URL, напечатанный лаунчером. Порты по умолчанию — 3000 для Next.js,
-8080 для API и 55432 для PostgreSQL. Для фиксированного callback можно задать
+8080 для API и 55432 для PostgreSQL. При занятом порте Next.js или API
+лаунчер завершится с ошибкой. Для отдельного запуска задайте свободные
 `FRONTEND_PORT` и `BACKEND_PORT`. Ctrl+C останавливает Next и Spring.
 Демо-данные и операции с БД описаны в [руководстве](docs/backend/DATABASE.md#local-postgresql).
 
