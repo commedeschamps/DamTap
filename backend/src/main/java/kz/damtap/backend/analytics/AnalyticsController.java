@@ -10,6 +10,7 @@ import kz.damtap.backend.analytics.AnalyticsModels.*;
 import kz.damtap.backend.shared.PageResponse;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.lang.Nullable;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -42,6 +43,20 @@ class AnalyticsController {
       @AuthenticationPrincipal @Nullable Jwt jwt,
       @Valid @ModelAttribute @ParameterObject PeriodInput period) {
     return privateResponse(service.operations(restaurant, requireSubject(jwt), period));
+  }
+
+  @GetMapping(value = "/operations/export", produces = "text/csv; charset=UTF-8")
+  ResponseEntity<String> exportOperations(
+      @PathVariable UUID restaurant,
+      @AuthenticationPrincipal @Nullable Jwt jwt,
+      @Valid @ModelAttribute @ParameterObject PeriodInput period) {
+    var report = service.operations(restaurant, requireSubject(jwt), period);
+    return ResponseEntity.ok()
+        .cacheControl(CacheControl.noStore())
+        .contentType(OperationalCsv.TEXT_CSV)
+        .header(
+            HttpHeaders.CONTENT_DISPOSITION, OperationalCsv.attachment(report.period()).toString())
+        .body(OperationalCsv.format(report));
   }
 
   @GetMapping("/daily")

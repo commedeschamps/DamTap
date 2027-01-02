@@ -115,7 +115,9 @@
   <!-- Endpoint inventory. PostgreSQL HTTP tests verify membership and report filters. -->
   <Match>
     <Class name="kz.damtap.backend.analytics.AnalyticsController"/>
-    <Method name="~(summary|daily|offers|locations|operations)"/>
+    <Method
+      name="~(summary|daily|offers|locations|operations|exportOperations)"
+    />
     <Bug pattern="SPRING_ENDPOINT"/>
   </Match>
   <!-- Route inventory for the OIDC administration workspace. Services enforce the allowlist. -->

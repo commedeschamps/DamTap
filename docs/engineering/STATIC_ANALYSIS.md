@@ -72,8 +72,10 @@ The architecture gate prevents business modules from depending on application or
 Security packages. Standard Java cryptography remains available for pickup-code handling.
 
 The `SPRING_ENDPOINT` inventory exception for `analytics.AnalyticsController` covers
-only `summary`, `daily`, `offers` and `locations`. PostgreSQL marketplace tests verify
-restaurant membership, foreign location rejection, input bounds and no-store responses.
+only `summary`, `daily`, `offers`, `locations`, `operations` and `exportOperations`.
+PostgreSQL marketplace tests verify restaurant membership, foreign location rejection,
+period bounds and `no-store` responses; `exportOperations` returns an anonymized
+RFC 4180 CSV attachment with spreadsheet-formula neutralization.
 The same review date and access-boundary re-review requirement apply.
 
 ## Java null-safety contracts

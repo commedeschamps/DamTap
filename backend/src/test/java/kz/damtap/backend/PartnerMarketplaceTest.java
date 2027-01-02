@@ -106,6 +106,43 @@ class PartnerMarketplaceTest {
   }
 
   @Test
+  void operationalCsvExportEnforcesMembershipAndReturnsAnonymizedAttachment() throws Exception {
+    String owner = "csv-export-owner";
+    String outsider = "csv-export-outsider";
+    var restaurant = tenant(owner);
+    String offer = draft(restaurant, owner);
+    action(restaurant, offer, "publish", owner).andExpect(status().isOk());
+    String exportPath = ROOT + restaurant.id() + "/analytics/operations/export";
+
+    send(get(exportPath).param("from", "2027-01-04").param("to", "2027-01-05"), outsider, null)
+        .andExpect(status().isNotFound());
+    send(get(exportPath).param("from", "2027-01-04").param("to", "2027-01-04"), owner, null)
+        .andExpect(status().isBadRequest());
+
+    var response =
+        send(get(exportPath).param("from", "2027-01-04").param("to", "2027-01-05"), owner, null)
+            .andExpect(status().isOk())
+            .andExpect(content().contentTypeCompatibleWith("text/csv"))
+            .andExpect(
+                header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")))
+            .andExpect(
+                header()
+                    .string(
+                        "Content-Disposition",
+                        "attachment; filename=\"damtap-operations-2027-01-04-to-2027-01-05.csv\""))
+            .andReturn()
+            .getResponse();
+
+    String csv = response.getContentAsString();
+    assertThat(csv)
+        .startsWith("from,to,time_zone,location_id,cohort,")
+        .contains("2027-01-04,2027-01-05,Asia/Almaty,,ALL,1,")
+        .contains("2027-01-04,2027-01-05,Asia/Almaty,,STATIC,1,")
+        .doesNotContain(owner)
+        .doesNotContain("@example");
+  }
+
+  @Test
   void customerFavoritesAndPreferencesAreOwnedAndImportsRespectRemoval() throws Exception {
     String root = "/api/customer";
     String owner = "customer-favorite-owner";
