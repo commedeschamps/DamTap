@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadTs } from "./load-ts.mjs";
 
-const { offer } = await loadTs("features/partner/contract");
-const { pricingPriorities } = await loadTs("features/partner/model");
+const { offer, priceHistoryEntry } = await loadTs("features/partner/contract");
+const { pricingPriorities, pricingStrategies } = await loadTs(
+  "features/partner/model",
+);
 
 const baseManagedOffer = {
   locationId: "11111111-1111-4111-8111-111111111111",
@@ -76,4 +78,24 @@ test("offer contract rejects invalid safeUntil and unknown pricingPriority", () 
       pricingPriority: "UNKNOWN_PROFILE",
     }),
   );
+});
+
+test("priceHistoryEntry and pricingStrategies validate backend payloads", () => {
+  assert.equal(pricingStrategies.static, "Фиксированная");
+  assert.equal(pricingStrategies["dynamic-markdown-v1"], "Динамическая уценка");
+  const valid = {
+    id: "33333333-3333-4333-8333-333333333333",
+    offerId: "22222222-2222-4222-8222-222222222222",
+    previousPrice: 800,
+    newPrice: 725,
+    previousMinimumPrice: 650,
+    newMinimumPrice: 650,
+    strategy: "dynamic-markdown-v1",
+    reason: "Цена к закрытию",
+    recordedAt: "2027-01-02T06:00:00Z",
+  };
+  assert.deepEqual(priceHistoryEntry(valid), valid);
+  assert.throws(() => priceHistoryEntry({ ...valid, id: "invalid" }));
+  assert.throws(() => priceHistoryEntry({ ...valid, newPrice: -10 }));
+  assert.throws(() => priceHistoryEntry({ ...valid, recordedAt: "bad-date" }));
 });

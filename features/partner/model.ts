@@ -30,6 +30,10 @@ export const pricingPriorities = {
   REVENUE_RECOVERY: "Максимум выручки",
 } as const;
 export type PricingPriority = keyof typeof pricingPriorities;
+export const pricingStrategies: Readonly<Record<string, string>> = {
+  static: "Фиксированная",
+  "dynamic-markdown-v1": "Динамическая уценка",
+};
 export const roles = { OWNER: "Владелец", STAFF: "Сотрудник" } as const;
 
 export const pageSize = 15;

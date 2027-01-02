@@ -13,6 +13,7 @@ import {
   operationalReport,
   pageOf,
   paymentRevision,
+  priceHistoryEntry,
   rankedLocation,
   rankedOffer,
   reservation,
@@ -78,11 +79,23 @@ async function readTab(
       ...page,
       locationId,
     });
+    const historyOffer =
+      scope.op === "history" && scope.id && uuid.test(scope.id)
+        ? data.items.find((item) => item.id === scope.id)
+        : undefined;
+    const priceHistory = historyOffer
+      ? await getPartner(
+          path + "/offers/" + historyOffer.id + "/price-history",
+          pageOf(priceHistoryEntry),
+          { size: 20 },
+        )
+      : undefined;
     return (
       <Offers
         scope={scope}
         data={data}
         locations={locations}
+        priceHistory={priceHistory}
       />
     );
   }
