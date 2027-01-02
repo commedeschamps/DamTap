@@ -208,6 +208,14 @@ export default function OfferPage({
                   {dateFormat.format(new Date(offer.endsAt))}
                 </time>
               </p>
+              {offer.safeUntil && (
+                <p className="text-label text-muted-readable">
+                  Рекомендуем употребить до{" "}
+                  <time dateTime={offer.safeUntil}>
+                    {dateFormat.format(new Date(offer.safeUntil))}
+                  </time>
+                </p>
+              )}
               <small>Время Астаны</small>
             </section>
             <FavoriteButton

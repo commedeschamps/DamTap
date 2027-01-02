@@ -81,6 +81,7 @@ export type OfferDto = {
   pickupStartsAt: string;
   userDistanceKm?: number;
   endsAt: string;
+  safeUntil?: string;
   pickupInstructions: string;
   quantityLeft: number;
   allergens: string[];
@@ -101,8 +102,13 @@ function readOfferDto(payload: unknown): OfferDto {
     oldPrice = integer(payload.oldPrice, 1);
   const pickupStartsAt = timestamp(payload.pickupStartsAt),
     endsAt = timestamp(payload.endsAt);
+  const safeUntil =
+    payload.safeUntil == null ? undefined : timestamp(payload.safeUntil);
   if (oldPrice < price || Date.parse(pickupStartsAt) >= Date.parse(endsAt))
     throw new Error("Invalid price/window");
+  if (safeUntil && Date.parse(safeUntil) < Date.parse(endsAt)) {
+    throw new Error("Invalid safety deadline");
+  }
   if (
     typeof payload.distanceKm !== "number" ||
     !Number.isFinite(payload.distanceKm) ||
@@ -126,6 +132,7 @@ function readOfferDto(payload: unknown): OfferDto {
       ? { restaurantId: payload.restaurantId }
       : {}),
     ...(payload.dynamicPricing === true ? { dynamicPricing: true } : {}),
+    ...(safeUntil ? { safeUntil } : {}),
     ...(typeof userDistanceKm === "number" ? { userDistanceKm } : {}),
     id: text(payload.id),
     title: text(payload.title),
