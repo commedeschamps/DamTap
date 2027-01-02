@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Clock3, MapPin, Package, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import AuthDialog from "@/features/auth/AuthDialog";
+import FollowButton from "@/features/customer/FollowButton";
 import OfferPhoto from "./OfferPhoto";
 import AnimatedNumber from "./AnimatedNumber";
 import FavoriteButton from "./FavoriteButton";
@@ -111,17 +112,26 @@ export default function OfferPage({
             <h1 className="text-page leading-(--leading-heading) font-bold tracking-[-.03em] wrap-anywhere compact:text-page-compact">
               {offer.title}
             </h1>
-            <Link
-              prefetch={false}
-              href={
-                offer.restaurantId
-                  ? "/restaurants/" + offer.restaurantId
-                  : { pathname: "/offers", query: { q: offer.venue } }
-              }
-              className="detail-venue min-w-0 text-body font-semibold wrap-anywhere text-primary underline underline-offset-4"
-            >
-              {offer.venue}
-            </Link>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Link
+                prefetch={false}
+                href={
+                  offer.restaurantId
+                    ? "/restaurants/" + offer.restaurantId
+                    : { pathname: "/offers", query: { q: offer.venue } }
+                }
+                className="detail-venue min-w-0 text-body font-semibold wrap-anywhere text-primary underline underline-offset-4"
+              >
+                {offer.venue}
+              </Link>
+              {offer.restaurantId && (
+                <FollowButton
+                  restaurant={offer.restaurantId}
+                  returnTo={`/offers/${offer.id}`}
+                  compact
+                />
+              )}
+            </div>
             <p className="detail-location flex items-start gap-2 text-label text-muted-readable">
               <MapPin
                 className="mt-[3px] shrink-0"

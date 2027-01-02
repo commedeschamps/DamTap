@@ -17,16 +17,18 @@ export default function FollowButton({
   returnTo,
   initial,
   onChange,
+  compact = false,
 }: {
   restaurant: string;
   returnTo: string;
   initial?: boolean;
   onChange?: () => void;
+  compact?: boolean;
 }) {
-  const { user, loading, unavailable, expire } = useSession();
+  const { user, loading, unavailable, enabled, expire } = useSession();
   const path = "following/" + restaurant;
   const { data, failed, reload, setData } = useCustomerRead(
-    initial === undefined ? path : null,
+    enabled && initial === undefined ? path : null,
     readFollowState,
   );
   const [optimistic, setOptimistic] = useState<{
@@ -66,7 +68,20 @@ export default function FollowButton({
     }
   }
 
-  const style = buttonClass(following ? "outline" : "primary");
+  const style = compact
+    ? buttonClass("outline", "px-3.5 py-2 text-meta")
+    : buttonClass(following ? "outline" : "primary");
+  if (!enabled) {
+    if (compact) return null;
+    return (
+      <button
+        className={style}
+        disabled
+      >
+        Вход недоступен
+      </button>
+    );
+  }
   if (loading || unavailable)
     return (
       <button
