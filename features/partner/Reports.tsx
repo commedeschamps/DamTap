@@ -2,7 +2,7 @@ import { DatePicker } from "@/components/ui/DateTimePicker";
 import Form from "next/form";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { ArrowRight, CalendarDays } from "lucide-react";
+import { ArrowRight, CalendarDays, Download } from "lucide-react";
 import { buttonClass, textLink } from "@/components/ui/actions";
 import { Empty, Hidden, label, Pager, panel, Panel, Table } from "./Dashboard";
 import {
@@ -207,12 +207,33 @@ function OperationalStats({ metrics }: { metrics: OperationalMetrics }) {
   );
 }
 
-export function OperationalResults({ report }: { report: OperationalReport }) {
+export function OperationalResults({
+  report,
+  exportHref,
+}: {
+  report: OperationalReport;
+  exportHref?: string;
+}) {
   const { metrics } = report;
   return (
     <Panel
       title="Результаты выдачи"
       subtitle="По дате выдачи · Астана"
+      action={
+        exportHref ? (
+          <a
+            href={exportHref}
+            download
+            className={buttonClass("outline", "px-3.5")}
+          >
+            <Download
+              size={15}
+              aria-hidden="true"
+            />
+            Скачать CSV
+          </a>
+        ) : undefined
+      }
     >
       {metrics.offers === 0 ? (
         <Empty>В этом периоде нет предложений на выдачу.</Empty>

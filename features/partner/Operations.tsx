@@ -113,23 +113,26 @@ function Mode({ value }: { value?: Offer["pricingMode"] }) {
 }
 function Priority({ value }: { value?: Offer["pricingPriority"] }) {
   return (
-    <label className={label}>
+    <div className={label}>
       Приоритет уценки
-      <select
+      <Select
         name="priority"
-        className={fieldClass}
         defaultValue={value ?? "BALANCED"}
-      >
-        {Object.entries(pricingPriorities).map(([key, caption]) => (
-          <option
-            key={key}
-            value={key}
-          >
-            {caption}
-          </option>
-        ))}
-      </select>
-    </label>
+        label="Приоритет уценки"
+        className="w-full"
+        options={[
+          { value: "BALANCED", label: pricingPriorities.BALANCED },
+          {
+            value: "WASTE_REDUCTION",
+            label: pricingPriorities.WASTE_REDUCTION,
+          },
+          {
+            value: "REVENUE_RECOVERY",
+            label: pricingPriorities.REVENUE_RECOVERY,
+          },
+        ]}
+      />
+    </div>
   );
 }
 

@@ -918,3 +918,174 @@ test("encrypted session store works across separate instances and rejects tamper
     { customer: null },
   );
 });
+
+test("partner operational CSV export proxy validates query and forwards CSV headers", async (t) => {
+  const issuer = "https://idp-csv-export.example/realm";
+  const origin = "https://damtap.example";
+  const backend = "http://127.0.0.1:18080";
+  const audience = "damtap-api";
+  const clientId = "damtap-web";
+  const restaurantId = "11111111-2222-3333-4444-555555555555";
+  const locationId = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+  const secret = randomBytes(32).toString("hex");
+  const vars = {
+    AUTH_ORIGIN: origin,
+    CUSTOMER_JWT_ISSUER: issuer,
+    CUSTOMER_JWT_AUDIENCE: audience,
+    AUTH_OIDC_CLIENT_ID: clientId,
+    AUTH_OIDC_CLIENT_SECRET: "fixture-secret",
+    AUTH_SESSION_SECRET: secret,
+    NEXT_PUBLIC_AUTH_ENABLED: "true",
+    BACKEND_URL: backend,
+  };
+  for (const [name, value] of Object.entries(vars)) {
+    const previous = process.env[name];
+    process.env[name] = value;
+    t.after(() => {
+      if (previous === undefined) delete process.env[name];
+      else process.env[name] = previous;
+    });
+  }
+
+  const { publicKey, privateKey } = await generateKeyPair("RS256");
+  const jwk = { ...(await exportJWK(publicKey)), kid: "csv-kid", alg: "RS256" };
+  let authorization;
+  const upstreamCalls = [];
+  t.mock.method(globalThis, "fetch", async (request, init) => {
+    const url = String(request instanceof Request ? request.url : request);
+    if (url === issuer + "/.well-known/openid-configuration") {
+      return Response.json({
+        issuer,
+        authorization_endpoint: issuer + "/authorize",
+        token_endpoint: issuer + "/token",
+        jwks_uri: issuer + "/keys",
+        response_types_supported: ["code"],
+        subject_types_supported: ["public"],
+        id_token_signing_alg_values_supported: ["RS256"],
+        token_endpoint_auth_methods_supported: ["client_secret_basic"],
+        code_challenge_methods_supported: ["S256"],
+      });
+    }
+    if (url === issuer + "/keys") return Response.json({ keys: [jwk] });
+    if (url === issuer + "/token") {
+      const idToken = await new SignJWT({
+        nonce: authorization.searchParams.get("nonce"),
+        given_name: "Айдана",
+      })
+        .setProtectedHeader({ alg: "RS256", kid: jwk.kid })
+        .setSubject("partner-csv-user")
+        .setIssuer(issuer)
+        .setAudience(clientId)
+        .setIssuedAt()
+        .setExpirationTime("3m")
+        .sign(privateKey);
+      const accessToken = await new SignJWT({})
+        .setProtectedHeader({ alg: "RS256", kid: jwk.kid })
+        .setSubject("partner-csv-user")
+        .setIssuer(issuer)
+        .setAudience(audience)
+        .setIssuedAt()
+        .setExpirationTime("3m")
+        .sign(privateKey);
+      return Response.json({
+        id_token: idToken,
+        access_token: accessToken,
+        token_type: "Bearer",
+        expires_in: 60,
+      });
+    }
+    upstreamCalls.push({
+      url,
+      accept: new Headers(init?.headers).get("Accept"),
+      auth: new Headers(init?.headers).get("Authorization"),
+    });
+    return new Response(
+      "from,to,time_zone\r\n2027-01-04,2027-01-05,Asia/Almaty\r\n",
+      {
+        status: 200,
+        headers: {
+          "Content-Type": "text/csv; charset=UTF-8",
+          "Content-Disposition":
+            'attachment; filename="damtap-operations-2027-01-04-to-2027-01-05.csv"',
+        },
+      },
+    );
+  });
+
+  function call(path, { body, cookie } = {}) {
+    const headers = new Headers();
+    if (cookie) headers.set("Cookie", cookie);
+    if (body) {
+      headers.set("Origin", origin);
+      headers.set("X-DamTap-Request", "auth");
+      headers.set("Content-Type", "application/json");
+    }
+    return handleAuth(
+      new NextRequest(origin + "/api/auth/" + path, {
+        method: body ? "POST" : "GET",
+        body: body && JSON.stringify(body),
+        headers,
+      }),
+      path.split("?")[0],
+    );
+  }
+
+  const base =
+    "partner/restaurants/" + restaurantId + "/analytics/operations/export";
+  assert.equal(
+    (await call(base + "?from=2027-01-04&to=2027-01-05")).status,
+    401,
+  );
+  assert.equal(upstreamCalls.length, 0);
+
+  const started = await call("login", { body: { returnTo: "/partner" } });
+  authorization = new URL((await started.json()).authorizationUrl);
+  const flowCookie = started.cookies.get("__Host-damtap-flow");
+  const cb = await call(
+    "callback?code=c-csv&state=" + authorization.searchParams.get("state"),
+    { cookie: flowCookie.name + "=" + flowCookie.value },
+  );
+  const sessionCookie = cb.cookies.get("__Host-damtap-session");
+  const cookieHeader = sessionCookie.name + "=" + sessionCookie.value;
+
+  for (const badQuery of [
+    "",
+    "?from=2027-01-04",
+    "?from=04-01-2027&to=2027-01-05",
+    "?from=2027-01-04&to=2027-01-05&extra=1",
+    "?from=2027-01-04&to=2027-01-05&locationId=not-a-uuid",
+    "?from=2027-01-04&from=2027-01-05&to=2027-01-06",
+  ]) {
+    const res = await call(base + badQuery, { cookie: cookieHeader });
+    assert.equal(res.status, 400, "Expected 400 for query: " + badQuery);
+  }
+  assert.equal(upstreamCalls.length, 0);
+
+  const ok = await call(base + "?from=2027-01-04&to=2027-01-05", {
+    cookie: cookieHeader,
+  });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.headers.get("Content-Type"), "text/csv; charset=UTF-8");
+  assert.equal(
+    ok.headers.get("Content-Disposition"),
+    'attachment; filename="damtap-operations-2027-01-04-to-2027-01-05.csv"',
+  );
+  assert.equal(ok.headers.get("Cache-Control"), "no-store");
+  assert.match(await ok.text(), /^from,to,time_zone\r\n/);
+  assert.equal(upstreamCalls[0].accept, "text/csv, application/problem+json");
+  assert.ok(upstreamCalls[0].auth?.startsWith("Bearer "));
+
+  const withLocation = await call(
+    base + "?from=2027-01-04&to=2027-01-05&locationId=" + locationId,
+    { cookie: cookieHeader },
+  );
+  assert.equal(withLocation.status, 200);
+  assert.equal(
+    upstreamCalls[1].url,
+    backend +
+      "/api/" +
+      base +
+      "?from=2027-01-04&to=2027-01-05&locationId=" +
+      locationId,
+  );
+});

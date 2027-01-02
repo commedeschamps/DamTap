@@ -343,7 +343,11 @@ test(
     await page.getByLabel("Базовая цена, ₸").fill("790");
     await page.getByLabel("Обычная цена, ₸").fill("1200");
     await page.getByLabel("Минимальная цена, ₸").fill("650");
-    await page.getByLabel("Приоритет уценки").selectOption("WASTE_REDUCTION");
+    await chooseOption(
+      page,
+      page.getByRole("combobox", { name: "Приоритет уценки", exact: true }),
+      "Меньше списаний",
+    );
     await page.getByLabel("Количество порций").fill("4");
     await page.getByLabel("Начало, дата", { exact: true }).fill(today);
     const calendar = page.getByRole("button", {
@@ -389,9 +393,11 @@ test(
       await page.getByLabel("Минимальная цена, ₸").inputValue(),
       "650",
     );
-    assert.equal(
-      await page.getByLabel("Приоритет уценки").inputValue(),
-      "WASTE_REDUCTION",
+    assert.match(
+      await page
+        .getByRole("combobox", { name: "Приоритет уценки", exact: true })
+        .innerText(),
+      /Меньше списаний/,
     );
     assert.ok(
       (
@@ -445,7 +451,11 @@ test(
 
     await page.getByRole("link", { name: "Цена: Хлеб и булочки" }).click();
     await page.getByLabel("Базовая цена, ₸").fill("725");
-    await page.getByLabel("Приоритет уценки").selectOption("REVENUE_RECOVERY");
+    await chooseOption(
+      page,
+      page.getByRole("combobox", { name: "Приоритет уценки", exact: true }),
+      "Максимум выручки",
+    );
     await page.getByLabel("Причина изменения").fill("Цена к закрытию");
     await page.getByRole("button", { name: "Сохранить изменения" }).click();
     await saved(page);
@@ -528,7 +538,10 @@ test(
     const detailTab = await page.context().newPage();
     detailTab.setDefaultTimeout(12_000);
     await detailTab.goto(web + "/offers/" + pilotOffer.id);
-    await detailTab.getByText(/Рекомендуем употребить до/).waitFor();
+    await detailTab
+      .locator(".detail-summary:visible")
+      .getByText(/Рекомендуем употребить до/)
+      .waitFor();
     await detailTab.close();
     await page.getByRole("link", { name: "Снять: Хлеб и булочки" }).click();
     await page.getByRole("button", { name: "Подтвердить снятие" }).click();
@@ -765,6 +778,24 @@ test(
     assert.equal(audit.metrics.food.wasteGrams, 650);
     assert.equal(audit.metrics.food.balanced, 3);
     assert.equal(audit.cohorts[0].pricingMode, "STATIC");
+
+    const exportLink = page.getByRole("link", { name: "Скачать CSV" });
+    const exportHref = await exportLink.getAttribute("href");
+    assert.ok(exportHref?.startsWith("/api/auth/partner/restaurants/"));
+    const csvResponse = await page.request.get(web + exportHref);
+    assert.equal(csvResponse.status(), 200);
+    assert.match(csvResponse.headers()["content-type"], /text\/csv/i);
+    assert.match(
+      csvResponse.headers()["content-disposition"],
+      /attachment.*damtap-operations-.*\.csv/,
+    );
+    assert.match(csvResponse.headers()["cache-control"], /no-store/);
+    const csvText = await csvResponse.text();
+    assert.match(csvText, /from,to,time_zone,location_id,cohort/);
+    assert.match(csvText, /,ALL,/);
+    assert.match(csvText, /,STATIC,/);
+    assert.match(csvText, /,3790,/);
+    assert.match(csvText, /,650,/);
 
     await chooseOption(
       page,
