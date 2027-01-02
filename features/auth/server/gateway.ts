@@ -97,9 +97,40 @@ async function readBody(request: NextRequest, limit = 1024) {
   }
 }
 
+const uuidPattern = "[\\da-f]{8}(?:-[\\da-f]{4}){3}-[\\da-f]{12}";
 const mediaBase = "partner/restaurants/" + photoId + "/offer-photos";
 const photoUpload = new RegExp("^" + mediaBase + "$");
 const photoPreview = new RegExp("^" + mediaBase + "/" + photoId + "[.]jpg$");
+const operationsExport = new RegExp(
+  "^partner/restaurants/" + uuidPattern + "/analytics/operations/export$",
+  "i",
+);
+const isoDatePattern = /^\d{4}-\d{2}-\d{2}$/;
+const strictUuid = new RegExp("^" + uuidPattern + "$", "i");
+
+function operationsExportPath(path: string, params: URLSearchParams) {
+  const from = params.get("from");
+  const to = params.get("to");
+  const locationId = params.get("locationId");
+  for (const key of params.keys()) {
+    if (key !== "from" && key !== "to" && key !== "locationId") return null;
+  }
+  if (
+    params.getAll("from").length !== 1 ||
+    params.getAll("to").length !== 1 ||
+    params.getAll("locationId").length > 1 ||
+    !from ||
+    !to ||
+    !isoDatePattern.test(from) ||
+    !isoDatePattern.test(to) ||
+    (locationId !== null && !strictUuid.test(locationId))
+  ) {
+    return null;
+  }
+  const normalized = new URLSearchParams({ from, to });
+  if (locationId !== null) normalized.set("locationId", locationId);
+  return path + "?" + normalized.toString();
+}
 
 async function uploadPhoto(
   request: NextRequest,
@@ -218,6 +249,7 @@ export async function spring(
   const headers = new Headers(privateHeaders);
   for (const name of [
     "Content-Type",
+    "Content-Disposition",
     "Retry-After",
     "X-Request-Id",
     "Location",
@@ -335,6 +367,7 @@ export async function handleAuth(request: NextRequest, path: string) {
     request.method === "POST" && path === "partner-applications";
   const isPhotoUpload = !isRead && photoUpload.test(path);
   const isPhotoPreview = isRead && photoPreview.test(path);
+  const isOperationsExport = isRead && operationsExport.test(path);
   const routes = isRead
     ? ["session", "callback", "reservations", "v2/reservations"]
     : ["login", "register", "logout", "reservations", "partner-applications"];
@@ -343,6 +376,7 @@ export async function handleAuth(request: NextRequest, path: string) {
     !isReservationAction &&
     !isPhotoUpload &&
     !isPhotoPreview &&
+    !isOperationsExport &&
     !customer
   ) {
     return problem(404, "Маршрут не найден");
@@ -389,6 +423,15 @@ export async function handleAuth(request: NextRequest, path: string) {
         method: "GET",
         headers: { Accept: "image/jpeg, application/problem+json" },
       });
+    }
+    if (isOperationsExport) {
+      const target = operationsExportPath(path, request.nextUrl.searchParams);
+      return target
+        ? await spring(config, sessionId, target, {
+            method: "GET",
+            headers: { Accept: "text/csv, application/problem+json" },
+          })
+        : problem(400, "Проверьте параметры периода");
     }
     if (isRead) {
       const target =

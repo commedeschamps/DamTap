@@ -3,7 +3,7 @@ import { labels } from "@/features/admin/model";
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/actions";
 import CloseoutWorkspace from "@/features/partner/CloseoutWorkspace";
-import { ApiError } from "@/shared/api/client";
+import { ApiError, queryString } from "@/shared/api/client";
 import {
   closeout,
   daily,
@@ -229,7 +229,15 @@ async function readTab(
     <>
       {range}
       {"report" in operations ? (
-        <OperationalResults report={operations.report} />
+        <OperationalResults
+          report={operations.report}
+          exportHref={
+            "/api/auth/partner/restaurants/" +
+            active.id +
+            "/analytics/operations/export?" +
+            queryString(filter)
+          }
+        />
       ) : (
         <Problem
           error={operations.error}
