@@ -1,230 +1,220 @@
-"use client";
-
-import { buttonClass } from "@/components/ui/actions";
-import { useRef } from "react";
+import Image from "next/image";
 import Link from "next/link";
+import {
+  ArrowRight,
+  Check,
+  Clock3,
+  MapPin,
+  Search,
+  ShoppingBag,
+} from "lucide-react";
+
+import { DiscountBadge } from "@/components/OfferLabels";
+import { textLink } from "@/components/ui/actions";
+import bakery from "@/public/images/steps-bakery.webp";
+import pickup from "@/public/images/steps-pickup.webp";
 import DeferredScene from "./DeferredScene";
-import Image, { type StaticImageData } from "next/image";
-import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
-import discover from "@/public/images/journey-discover.webp";
-import details from "@/public/images/journey-details.webp";
-import enjoy from "@/public/images/journey-enjoy.webp";
-import useCarousel from "./useCarousel";
-import s from "./Journey.module.css";
+import styles from "./HowItWorks.module.css";
 
-type Step = {
-  image: StaticImageData;
-  title: string;
-  text: string;
-  alt: string;
-  action: string;
-};
 const bookingEnabled = process.env.NEXT_PUBLIC_AUTH_ENABLED === "true";
-const steps: Step[] = [
-  {
-    image: discover,
-    title: "Найдите блюдо",
-    action: "Смотреть предложения",
-    text: "Найдите блюдо или заведение. Подберите категорию, район и удобную цену.",
-    alt: "На набережной Астаны парень в зелёном худи выбирает между круассаном, салатом и десертом.",
-  },
-  {
-    image: details,
-    title: "Бронирование",
-    action: "Посмотреть предложения",
-    text: bookingEnabled
-      ? "Откройте карточку, выберите количество порций и подтвердите бронь."
-      : "Откройте карточку, чтобы проверить цену, остаток и время самовывоза.",
-    alt: "В кафе парень сверяет адрес и время получения на экране телефона.",
-  },
-  {
-    image: enjoy,
-    title: "Заберите еду",
-    action: "Найти вкусное",
-    text: bookingEnabled
-      ? "Заберите заказ по адресу и в часы выдачи из карточки."
-      : "В карточке указаны адрес и условия самовывоза.",
-    alt: "Парень наслаждается сэндвичем в парке у реки.",
-  },
-];
+const photoSizes = [
+  "(max-width: 511px) calc(100vw - 32px)",
+  "(max-width: 767px) 480px",
+  "(max-width: 1359px) 36vw",
+  "440px",
+].join(", ");
 
-function StepImage({ step }: { step: Step }) {
+function StepNumber({ children }: { children: string }) {
   return (
-    <div className={s.art}>
-      <DeferredScene className={s.scene}>
-        <Image
-          src={step.image}
-          alt={step.alt}
-          fill
-          placeholder="blur"
-          sizes="(min-width: 1200px) 420px, (max-width: 880px) 100vw, 670px"
-        />
-        {step.image !== details && (
-          <Image
-            className={step.image === enjoy ? s.enjoy : s.discover}
-            src="/brand/damtap-symbol-192.png"
-            width={64}
-            height={64}
-            alt=""
+    <span
+      aria-hidden="true"
+      className={styles.number}
+    >
+      {children}
+    </span>
+  );
+}
+
+function JourneyArrow({ curve = false }: { curve?: boolean }) {
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      className={styles.arrow}
+      viewBox="0 0 100 60"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="3.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {curve ? (
+        <path d="M3 17c17 28 51 37 60 19 6-14-16-20-17-6-2 22 34 16 48-16M79 16l16-4 2 15" />
+      ) : (
+        <path d="M4 46C34 47 65 34 92 13M71 13l23-2-5 21" />
+      )}
+    </svg>
+  );
+}
+
+function ReservationTicket() {
+  return (
+    <div className={styles.ticket}>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-caption font-bold text-muted-readable">
+          {bookingEnabled ? "Пример брони" : "Пример предложения"}
+        </p>
+        {bookingEnabled && (
+          <Check
+            aria-hidden="true"
+            size={22}
+            className="shrink-0 rounded-pill border border-primary p-0.5 text-primary"
           />
         )}
-      </DeferredScene>
+      </div>
+      <div className="my-3 flex flex-wrap justify-between gap-x-3 border-y border-dashed border-control-border py-2">
+        <span className="text-label">1 × круассан</span>
+        <strong className="text-body">990 ₸</strong>
+      </div>
+      {bookingEnabled && (
+        <p className="mb-1 text-meta font-extrabold text-primary-dark">
+          Бронь подтверждена
+        </p>
+      )}
+      <p className="flex items-center gap-2 text-meta font-semibold">
+        <Clock3
+          aria-hidden="true"
+          className="size-4 shrink-0 text-primary-dark"
+        />
+        <span>
+          Выдача <span className="whitespace-nowrap">18:30–19:30</span>
+        </span>
+      </p>
     </div>
   );
 }
+
 export default function HowItWorks() {
-  const carousel = useCarousel(steps.length, 8000, true);
-  const { index, select, paused, reduced } = carousel;
-  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   return (
     <section
       id="how-it-works"
-      className={`py-(--section-space) ${s.journey}`}
+      className="bg-home py-(--section-space)"
       aria-labelledby="how-title"
-      {...carousel.interactions}
-      onKeyDown={(event) => {
-        if (event.altKey || event.metaKey || event.ctrlKey) return;
-        const target: Partial<Record<string, number>> = {
-          ArrowLeft: index - 1,
-          ArrowRight: index + 1,
-          Home: 0,
-          End: steps.length - 1,
-        };
-        const position = target[event.key];
-        if (typeof position !== "number") return;
-        event.preventDefault();
-        const next = (position + steps.length) % steps.length;
-        select(next);
-        buttons.current[next]?.focus({ preventScroll: true });
-      }}
     >
-      <div className={`page-container laptop:grid ${s.layout}`}>
-        <div className={s.intro}>
+      <div className="page-container">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6">
           <h2
             id="how-title"
             tabIndex={-1}
           >
             Как работает DamTap?
           </h2>
-          <p className="hidden laptop:block">
-            Находите вкусные блюда со скидкой рядом с вами за несколько простых
-            шагов.
-          </p>
-        </div>
-        <ol className="mt-8 grid grid-cols-3 gap-(--content-gap) laptop:hidden">
-          {steps.map((step, i) => (
-            <li
-              key={step.title}
-              className="min-w-0"
-            >
-              <StepImage step={step} />
-              <h3 className="mt-4 flex items-center gap-3 text-card font-extrabold">
-                <span className="grid size-8 place-items-center rounded-pill bg-primary text-body text-white">
-                  {i + 1}
-                </span>
-                {step.title}
-              </h3>
-              <p className="mt-2 text-label text-muted-readable">{step.text}</p>
-            </li>
-          ))}
-        </ol>
-        <div
-          className="hidden min-w-0 laptop:block"
-          role="group"
-          aria-label="Шаги"
-          aria-roledescription="Карусель"
-        >
-          <div
-            className={`mx-2 mb-5 flex items-center justify-between ${s.steps}`}
+          <Link
+            href="/offers"
+            prefetch={false}
+            className={`${textLink} font-bold`}
           >
-            {steps.map(({ title }, i) => (
-              <button
-                key={title}
-                ref={(node) => {
-                  buttons.current[i] = node;
-                }}
-                onClick={() => select(i)}
-                aria-current={index === i ? "step" : undefined}
-                aria-label={`Шаг ${i + 1}. ${title}`}
-              >
-                <b>{i + 1}</b>
-                <span>{title}</span>
-              </button>
-            ))}
-          </div>
-          <div className="relative">
-            <div
-              className={`relative grid overflow-hidden rounded-business border-2 border-white bg-home shadow-card-hover ${s.card}`}
-              {...carousel.swipe}
-              data-direction={carousel.direction}
-            >
-              {steps.map((step, i) => (
-                <article
-                  className={s.slide}
-                  key={step.title}
-                  inert={index !== i}
-                  aria-hidden={index !== i}
-                >
-                  <div className={s.copy}>
-                    <h3>{step.title}</h3>
-                    <p>{step.text}</p>
-                    <Link
-                      href="/offers"
-                      className={buttonClass("primary", s.cta)}
-                    >
-                      {step.action} <ArrowRight size={17} />
-                    </Link>
-                  </div>
-                  <StepImage step={step} />
-                </article>
-              ))}
-              <div className={s.dots}>
-                {steps.map(({ title }, i) => (
-                  <button
-                    key={title}
-                    aria-label={`Перейти к шагу ${i + 1}`}
-                    aria-current={i === index || undefined}
-                    onClick={() => select(i)}
-                  >
-                    <span />
-                  </button>
-                ))}
-                {!reduced && (
-                  <button
-                    onClick={carousel.toggle}
-                    aria-label={
-                      paused
-                        ? "Продолжить показ шагов"
-                        : "Приостановить показ шагов"
-                    }
-                  >
-                    {paused ? <Play size={16} /> : <Pause size={16} />}
-                  </button>
-                )}
+            Смотреть предложения{" "}
+            <ArrowRight
+              aria-hidden="true"
+              size={17}
+            />
+          </Link>
+        </div>
+
+        <ol
+          role="list"
+          className={`mt-6 grid list-none items-start phone:mt-3 ${styles.collage}`}
+        >
+          <li className={`relative min-w-0 ${styles.discover}`}>
+            <div className={styles.bakery}>
+              <div className={styles.photo}>
+                <DeferredScene className="absolute inset-0">
+                  <Image
+                    src={bakery}
+                    alt="Круассаны на витрине пекарни"
+                    fill
+                    sizes={photoSizes}
+                    className="object-cover"
+                  />
+                </DeferredScene>
+              </div>
+              <DiscountBadge discount={50} />
+              <div className={styles.location}>
+                <MapPin
+                  aria-hidden="true"
+                  size={15}
+                />
+                Астана · Рядом со мной
+                <Search
+                  aria-hidden="true"
+                  size={15}
+                />
               </div>
             </div>
-            <button
-              className={s.prev}
-              aria-label="Предыдущий шаг"
-              onClick={() => select(index - 1)}
-            >
-              <ArrowLeft size={20} />
-            </button>
-            <button
-              className={s.next}
-              aria-label="Следующий шаг"
-              onClick={() => select(index + 1)}
-            >
-              <ArrowRight size={20} />
-            </button>
-            <span
-              className="sr-only"
-              aria-live={carousel.playing ? "off" : "polite"}
-            >
-              {steps[index].title}
-            </span>
-          </div>
-        </div>
+            <div className={`${styles.paper} ${styles.discoverNote}`}>
+              <StepNumber>01</StepNumber>
+              <h3 className={styles.stepTitle}>Найдите предложение</h3>
+              <p className={styles.description}>
+                Выберите блюда из кафе и пекарен рядом с вами.
+              </p>
+            </div>
+            <JourneyArrow />
+          </li>
+          <li className={`relative min-w-0 ${styles.reserve}`}>
+            <ReservationTicket />
+            <div className={`${styles.paper} ${styles.reserveNote}`}>
+              <StepNumber>02</StepNumber>
+              <h3 className={styles.stepTitle}>
+                {bookingEnabled ? "Забронируйте" : "Проверьте детали"}
+              </h3>
+              <p className={styles.description}>
+                {bookingEnabled
+                  ? "Выберите количество порций и подтвердите бронь по актуальной цене."
+                  : "Проверьте цену, сколько порций осталось и когда их можно забрать."}
+              </p>
+            </div>
+            <JourneyArrow curve />
+          </li>
+          <li className={`relative min-w-0 ${styles.collect}`}>
+            <div className={styles.pickup}>
+              <div className={styles.photo}>
+                <DeferredScene className="absolute inset-0">
+                  <Image
+                    src={pickup}
+                    alt="Бумажный пакет DamTap на стойке пекарни"
+                    fill
+                    sizes={photoSizes}
+                    className={styles.pickupPhoto}
+                  />
+                  <Image
+                    className={styles.mark}
+                    src="/brand/damtap-symbol-64.png"
+                    alt=""
+                    width={64}
+                    height={64}
+                  />
+                </DeferredScene>
+              </div>
+              <div className={styles.pickupLabel}>
+                <ShoppingBag
+                  aria-hidden="true"
+                  size={14}
+                />
+                Стойка выдачи
+              </div>
+            </div>
+            <div className={`${styles.paper} ${styles.collectNote}`}>
+              <StepNumber>03</StepNumber>
+              <h3 className={styles.stepTitle}>Заберите еду</h3>
+              <p className={styles.description}>
+                {bookingEnabled
+                  ? "Приходите в заведение в часы выдачи и покажите код, чтобы забрать заказ."
+                  : "Адрес и условия самовывоза указаны в карточке предложения."}
+              </p>
+            </div>
+          </li>
+        </ol>
       </div>
     </section>
   );

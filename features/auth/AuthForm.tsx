@@ -63,7 +63,7 @@ export default function AuthForm({
     >
       {!enabled && (
         <div className="grid gap-1 rounded-button bg-surface-subtle px-4 py-3 text-primary-dark">
-          <p className="font-bold">Сервис аккаунтов недоступен</p>
+          <p className="font-bold">Вход не включён для этого сайта</p>
           <Link
             className={link + " justify-self-start"}
             href="/offers"

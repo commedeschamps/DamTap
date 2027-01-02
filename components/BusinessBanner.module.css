@@ -1,37 +1,46 @@
+.banner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
+  min-height: clamp(22rem, 32vw, 29rem);
+}
+
+.copy {
+  min-width: 0;
+  align-self: center;
+  padding: clamp(1.25rem, 3.25vw, 3rem);
+  padding-inline-end: clamp(1rem, 2.3vw, 2rem);
+}
+
 .title {
-  font-size: clamp(1.7rem, 3.2vw, 2.7rem);
+  font-size: clamp(1.625rem, 3.05vw, 2.625rem);
   font-weight: var(--weight-display);
-  line-height: 1.12;
-  letter-spacing: -0.045em;
+  line-height: 1.13;
+  letter-spacing: -0.035em;
 }
 
 .art {
-  position: absolute;
-  inset: 0 0 0 34%;
-  z-index: -1;
+  position: relative;
   overflow: hidden;
-  border-radius: 0 var(--radius-hero) var(--radius-hero) 0;
   container-type: size;
-  mask-image: linear-gradient(90deg, transparent 9%, var(--color-ink) 29%);
+  mask-image: linear-gradient(to right, transparent, var(--color-ink) 16%);
 }
 
 .scene {
   position: absolute;
-  top: 50%;
-  right: 0;
-  transform: translateY(-50%);
-  width: max(100%, 177.7cqh);
+  inset: 50% 0 auto auto;
+  width: max(100%, calc(100cqh * 1672 / 941));
   aspect-ratio: 1672 / 941;
+  transform: translateY(-50%);
 }
 
-/* Keep the brand asset anchored to the kraft bag as the scene scales. */
-.scene .mark {
+/* Position the supplied mark in the illustration's own coordinate space. */
+.mark {
   position: absolute;
-  width: 5.6%;
+  top: 83%;
+  left: 89%;
+  width: 5.2%;
   height: auto;
-  top: 75%;
-  left: 84.5%;
-  transform: skew(-7deg, 5deg);
+  transform: translate(-50%, -50%);
 }
 
 .banner .connect {
@@ -43,7 +52,7 @@
   padding-inline: var(--space-4);
 }
 
-.connect:hover {
+.banner .connect:hover {
   background: var(--color-green-soft);
 }
 
@@ -51,19 +60,28 @@
   outline-color: var(--color-white);
 }
 
-@media (max-width: 970px) {
-  .art {
-    position: relative;
-    inset: auto;
-    aspect-ratio: 1672 / 941;
-    margin-top: var(--space-5);
-    border-radius: 0 0 var(--radius-hero) var(--radius-hero);
-    mask-image: linear-gradient(transparent, var(--color-ink) 14%);
+@media (768px <= width <= 1023px) {
+  .banner .connect {
+    padding-inline: var(--space-3);
   }
 }
 
 @media (max-width: 767px) {
+  .banner {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: auto;
+  }
+
+  .copy {
+    padding: var(--space-6) var(--space-5);
+  }
+
   .title {
-    font-size: clamp(1.25rem, 7.3vw, 2rem);
+    font-size: clamp(1.5rem, 7vw, 2.125rem);
+  }
+
+  .art {
+    aspect-ratio: 1672 / 941;
+    mask-image: none;
   }
 }

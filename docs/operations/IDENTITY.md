@@ -4,6 +4,43 @@
 
 For the marketplace integration run, use the [disposable HTTPS fixture and PostgreSQL 17](../frontend/TESTING.md#marketplace-on-postgresql).
 
+### Logto Cloud with `make dev`
+
+1. In Logto Console, create a **Traditional web** application for local DamTap
+   development. Add `http://127.0.0.1:3000/api/auth/callback` under **Redirect URIs**.
+   For an isolated identity directory, use a development tenant.
+2. Under **API resources**, select or create a development DamTap API resource.
+   Copy its exact **API identifier**. Under **Sign-in experience**, enable user
+   registration and configure the sign-up identifiers and verification methods
+   used by your tenant.
+3. Add the following to the ignored `.env.local`. Use the issuer returned by
+   the tenant's OIDC discovery document (typically
+   `https://<tenant-id>.logto.app/oidc`). Copy the **App ID** and **App Secret**
+   from the development application. Generate the optional session secret
+   locally if sessions should survive Next.js restarts.
+
+   ```dotenv
+   NEXT_PUBLIC_AUTH_ENABLED=true
+   CUSTOMER_JWT_ISSUER=https://<tenant-id>.logto.app/oidc
+   CUSTOMER_JWT_AUDIENCE=<exact-API-identifier>
+   AUTH_OIDC_AUDIENCE_PARAMETER=resource
+   AUTH_OIDC_CLIENT_ID=<development-App-ID>
+   AUTH_OIDC_CLIENT_SECRET=<development-App-Secret>
+   # AUTH_SESSION_SECRET=<random-secret-at-least-32-characters>
+   ```
+
+4. Stop the previous local stack before running `make dev`, then open
+   `http://127.0.0.1:3000`. If you choose a different frontend port, register its
+   exact callback URI. Use the host printed by the launcher. Next.js and Spring
+   receive the same issuer and audience.
+
+The launcher reports missing setting names. Backend readiness checks database
+access and application readiness. OIDC discovery is checked when sign-in starts.
+A working session endpoint alone does not verify the provider. Signing out clears
+the DamTap session. A provider SSO session may still be active.
+
+### Local Keycloak
+
 To inspect the sample Keycloak realm locally, start `compose.yaml` together with
 `compose.auth.yaml`. Put temporary local values in `.env` (never commit `.env`):
 
@@ -31,6 +68,10 @@ Next and Spring both require an HTTPS issuer when OIDC is enabled. The HTTP-only
 Keycloak overlay exposes the realm for inspection. For application login against
 Keycloak, configure an HTTPS hostname for the realm and trust its certificate in
 both runtimes. Use that same issuer in discovery, token claims and both app configurations.
+For `make dev`, set the HTTPS realm URL as `CUSTOMER_JWT_ISSUER`, set
+`CUSTOMER_JWT_AUDIENCE=damtap-api`, use the realm client's ID and secret, and
+leave `AUTH_OIDC_AUDIENCE_PARAMETER` empty. Enable registration in the realm
+and keep the exact callback URI registered on the client.
 
 ## Hosted deployment
 
