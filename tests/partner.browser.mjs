@@ -423,6 +423,41 @@ test(
     ).offer;
     const pilotBuyer = await login(browser, web, idp, "pilot-buyer");
     await pilotBuyer.page.goto(web + "/offers/" + pilotOffer.id);
+    const pilotDetail = pilotBuyer.page.locator(".detail-summary:visible");
+    const followPath = "/api/auth/customer/following/" + primary.id;
+    const waitFollowPost = (selected) =>
+      pilotBuyer.page.waitForResponse(
+        (response) =>
+          response.url().includes(followPath) &&
+          response.request().method() === "POST" &&
+          response.request().postDataJSON()?.selected === selected &&
+          response.ok(),
+      );
+    const followButton = pilotDetail.getByRole("button", {
+      name: "Подписаться",
+      exact: true,
+    });
+    await Promise.all([waitFollowPost(true), followButton.click()]);
+    const unfollowButton = pilotDetail.getByRole("button", {
+      name: "Отписаться",
+      exact: true,
+    });
+    await unfollowButton.waitFor();
+    assert.equal(await unfollowButton.getAttribute("aria-pressed"), "true");
+    assert.equal(
+      (await api("/customer/following/" + primary.id, { actor: "pilot-buyer" }))
+        .following,
+      true,
+    );
+    await Promise.all([waitFollowPost(false), unfollowButton.click()]);
+    await followButton.waitFor();
+    assert.equal(await followButton.getAttribute("aria-pressed"), "false");
+    assert.equal(
+      (await api("/customer/following/" + primary.id, { actor: "pilot-buyer" }))
+        .following,
+      false,
+    );
+    await noOverflow(pilotBuyer.page);
     await pilotBuyer.page
       .getByRole("button", { name: "Забронировать", exact: true })
       .click();
