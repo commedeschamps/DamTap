@@ -22,6 +22,7 @@ test(
     try {
       // React can stage a hidden copy of a streamed Server Component before insertion.
       const catalogue = page.locator(".catalogue-grid:visible");
+      const detail = page.locator(".detail-summary:visible");
       await page.goto(`${origin}/offers?sort=price`);
       await catalogue.waitFor();
       assert.match(
@@ -29,13 +30,10 @@ test(
         new RegExp(offer.title),
       );
       await page.goto(`${origin}/offers/${offer.id}`);
-      await page.locator(".detail-summary").waitFor();
-      assert.equal(
-        await page.locator(".detail-summary h1").innerText(),
-        offer.title,
-      );
+      await detail.waitFor();
+      assert.equal(await detail.locator("h1").innerText(), offer.title);
       assert.match(
-        await page.locator(".detail-price-row strong").innerText(),
+        await detail.locator(".detail-price-row strong").innerText(),
         new RegExp(String(offer.price)),
       );
       assert.equal(
@@ -163,7 +161,7 @@ test(
         .getByRole("heading", { name: sold.title, exact: true })
         .waitFor();
       assert.match(
-        await page.locator(".detail-availability").innerText(),
+        await detail.locator(".detail-availability").innerText(),
         /Все порции разобрали/,
       );
       const expiring = await create(
@@ -177,7 +175,7 @@ test(
         .getByRole("heading", { name: expiring.title, exact: true })
         .waitFor();
       assert.match(
-        await page.locator(".detail-order-status").innerText(),
+        await detail.locator(".detail-order-status").innerText(),
         /Срок предложения истёк/,
       );
       for (let index = 0; index < 2; index++)
