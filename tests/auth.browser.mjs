@@ -143,7 +143,13 @@ test(
     await page.waitForURL("**/auth/login?next=reservations");
     if (enabled) await submit.click();
     else assert.ok(await submit.isDisabled());
-    await page.getByText(/Сервис аккаунтов недоступен/).waitFor();
+    await page
+      .getByText(
+        enabled
+          ? /Сервис аккаунтов недоступен/
+          : "Вход не включён для этого сайта",
+      )
+      .waitFor();
     await shot("unavailable");
 
     assert.equal(logins, enabled ? 1 : 0);

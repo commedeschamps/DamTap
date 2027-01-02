@@ -92,6 +92,14 @@ export function applyPartner(input: { venue: string; email: string }) {
 
 export function failure(error: unknown) {
   if (error instanceof ApiError) {
+    switch (error.problem?.authCode ?? error.problem?.code) {
+      case "AUTH_DISABLED":
+        return "Вход не включён для этого сайта.";
+      case "AUTH_CONFIGURATION":
+        return "Не настроен вход в DamTap. Обратитесь к администратору сайта.";
+      case "AUTH_PROVIDER":
+        return "Поставщик авторизации не ответил или отклонил запрос. Попробуйте позже.";
+    }
     if (
       error.status === 429 ||
       error.kind === "network" ||

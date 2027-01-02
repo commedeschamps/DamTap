@@ -28,7 +28,8 @@ class IdentityAvailabilityTest {
     mvc.perform(get("/api/v2/reservations").header("Authorization", "Bearer unavailable"))
         .andExpect(status().isServiceUnavailable())
         .andExpect(header().doesNotExist("WWW-Authenticate"))
-        .andExpect(jsonPath("$.code").value("SERVICE_UNAVAILABLE"));
+        .andExpect(jsonPath("$.code").value("SERVICE_UNAVAILABLE"))
+        .andExpect(jsonPath("$.authCode").value("AUTH_PROVIDER"));
     mvc.perform(get("/api/v2/offers")).andExpect(status().isOk());
   }
 }

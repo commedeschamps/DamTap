@@ -1,3 +1,4 @@
+import nextEnv from "@next/env";
 import { spawn, spawnSync } from "node:child_process";
 import { createServer } from "node:net";
 import { createInterface } from "node:readline";
@@ -115,6 +116,65 @@ function javaEnvironment() {
     );
   }
   return javaHome ? { JAVA_HOME: javaHome } : {};
+}
+
+function localIdentity() {
+  const jwtKeys = [
+    "CUSTOMER_JWT_ISSUER",
+    "CUSTOMER_JWT_AUDIENCE",
+    "CUSTOMER_JWT_JWKS_URI",
+  ];
+  const frontendKeys = [
+    ...jwtKeys,
+    "NEXT_PUBLIC_AUTH_ENABLED",
+    "AUTH_OIDC_CLIENT_ID",
+    "AUTH_OIDC_CLIENT_SECRET",
+    "AUTH_OIDC_AUDIENCE_PARAMETER",
+    "AUTH_SESSION_SECRET",
+    "AUTH_UPSTREAM_TIMEOUT_MS",
+  ];
+  if (process.env.DAMTAP_DEMO === "true") {
+    return { backend: {}, frontend: { NEXT_PUBLIC_AUTH_ENABLED: "false" } };
+  }
+
+  const { combinedEnv } = nextEnv.loadEnvConfig(root, true, {
+    info() {},
+    error() {
+      console.error("Не удалось загрузить локальный файл окружения Next.js.");
+    },
+  });
+  const values = { ...combinedEnv };
+  // The database and port launcher retain their shell/Compose configuration.
+  nextEnv.resetEnv();
+  const pick = (keys) =>
+    Object.fromEntries(
+      keys
+        .filter((key) => values[key] !== undefined)
+        .map((key) => [key, values[key]]),
+    );
+
+  if (values.NEXT_PUBLIC_AUTH_ENABLED !== "true") {
+    console.log(
+      "Вход отключён. Для OIDC задайте NEXT_PUBLIC_AUTH_ENABLED=true в .env.local.",
+    );
+  } else {
+    const required = [
+      ...jwtKeys.slice(0, 2),
+      "AUTH_OIDC_CLIENT_ID",
+      "AUTH_OIDC_CLIENT_SECRET",
+    ];
+    const missing = required.filter((key) => !values[key]?.trim());
+    if (missing.length) {
+      console.error(
+        "Не задана локальная конфигурация OIDC: " + missing.join(", "),
+      );
+    } else {
+      console.log(
+        "Параметры OIDC переданы Next.js и Spring. Доступность провайдера проверяется при входе.",
+      );
+    }
+  }
+  return { backend: pick(jwtKeys), frontend: pick(frontendKeys) };
 }
 
 function portNumber(value, name) {
@@ -275,6 +335,7 @@ try {
   await requireFreePort("Backend", backendPort, backendHost);
   await requireFreePort("Frontend", frontendPort, frontendHost);
 
+  const identity = localIdentity();
   const javaEnv = javaEnvironment();
   const databaseEnv = await localPostgres();
 
@@ -291,6 +352,7 @@ try {
           ...process.env,
           ...javaEnv,
           ...databaseEnv,
+          ...identity.backend,
           PORT: String(port),
           SERVER_PORT: String(port),
           SERVER_ADDRESS: backendHost,
@@ -315,6 +377,7 @@ try {
       root,
       {
         ...process.env,
+        ...identity.frontend,
         BACKEND_URL: backendOrigin(backendPort),
         AUTH_ORIGIN: frontendOrigin(port),
         DAMTAP_LOCAL_DEV_PORT: String(port),

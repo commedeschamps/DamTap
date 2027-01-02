@@ -94,13 +94,19 @@ public class CustomerSecurity {
                           response.setStatus(status.value());
                           if (!unavailable) response.setHeader("WWW-Authenticate", "Bearer");
                           response.setContentType("application/problem+json;charset=UTF-8");
-                          mapper.writeValue(
-                              response.getOutputStream(),
+                          var problem =
                               ApiProblems.of(
-                                  status,
-                                  unavailable
-                                      ? "Проверка авторизации временно недоступна."
-                                      : "Требуется действительный токен пользователя."));
+                                  status, "Требуется действительный токен пользователя.");
+                          if (!configured) {
+                            problem = ApiProblems.of(status, "Проверка токенов не настроена.");
+                            problem.setProperty("authCode", "AUTH_CONFIGURATION");
+                          } else if (identityUnavailable) {
+                            problem =
+                                ApiProblems.of(
+                                    status, "Поставщик авторизации временно недоступен.");
+                            problem.setProperty("authCode", "AUTH_PROVIDER");
+                          }
+                          mapper.writeValue(response.getOutputStream(), problem);
                         }));
     return http.build();
   }

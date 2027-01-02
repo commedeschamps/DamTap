@@ -42,9 +42,9 @@ function json(data: unknown) {
   return NextResponse.json(data, { headers: privateHeaders });
 }
 
-function problem(status: number, title: string) {
+function problem(status: number, title: string, code?: string) {
   return NextResponse.json(
-    { title, status },
+    { title, status, ...(code ? { code } : {}) },
     {
       status,
       headers: {
@@ -350,11 +350,21 @@ export async function handleAuth(request: NextRequest, path: string) {
   if (process.env.NEXT_PUBLIC_AUTH_ENABLED !== "true") {
     return path === "session"
       ? json({ customer: null })
-      : problem(503, "Вход пока недоступен");
+      : problem(503, "Вход не включён для этого сайта", "AUTH_DISABLED");
+  }
+
+  let config: AuthConfig;
+  try {
+    config = readConfig();
+  } catch {
+    return problem(
+      503,
+      "Настройки входа отсутствуют или некорректны",
+      "AUTH_CONFIGURATION",
+    );
   }
 
   try {
-    const config = readConfig();
     const sessionId = request.cookies.get(cookieName(config, "session"))?.value;
     if (path === "callback") return await callback(request, config);
     if (path === "session") {
@@ -454,11 +464,16 @@ export async function handleAuth(request: NextRequest, path: string) {
       ) {
         return problem(400, "Некорректный адрес возврата");
       }
-      const { flow, authorizationUrl } = await startOidc(
-        config,
-        path,
-        body.returnTo,
+      const authorization = await startOidc(config, path, body.returnTo).catch(
+        () => null,
       );
+      if (!authorization)
+        return problem(
+          502,
+          "Не удалось начать вход через поставщика авторизации",
+          "AUTH_PROVIDER",
+        );
+      const { flow, authorizationUrl } = authorization;
       const previous = request.cookies.get(cookieName(config, "flow"))?.value;
       flows.delete(previous, config.sessionSecret);
       const response = json({

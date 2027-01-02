@@ -30,7 +30,8 @@ const navigation = [
 export default function AccountLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, loading, unavailable, expired, refresh } = useSession();
+  const { user, loading, unavailable, unavailableMessage, expired, refresh } =
+    useSession();
 
   useEffect(() => {
     if (!loading && !unavailable && !user)
@@ -48,7 +49,7 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
         {unavailable ? (
           <section className="col-span-full grid justify-items-start gap-4">
             <h1 className="text-page font-bold">Аккаунт недоступен</h1>
-            <p role="alert">Не удалось проверить вход в аккаунт.</p>
+            <p role="alert">{unavailableMessage}</p>
             <button
               className={buttonClass("outline")}
               onClick={() => void refresh().catch(() => undefined)}

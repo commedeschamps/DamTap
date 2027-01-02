@@ -9,12 +9,13 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { endSession, session, type Customer } from "./api";
+import { endSession, failure, session, type Customer } from "./api";
 
 type State = {
   user: Customer | null;
   loading: boolean;
   unavailable: boolean;
+  unavailableMessage: string;
   expired: boolean;
   expire: () => void;
   enabled: boolean;
@@ -43,6 +44,7 @@ export function useSession() {
         user: null,
         loading: state.enabled,
         unavailable: false,
+        unavailableMessage: "",
         expired: false,
       };
 }
@@ -57,6 +59,7 @@ export function SessionProvider({
   const [user, setUser] = useState<Customer | null>(null);
   const [refreshAt, setRefreshAt] = useState(0);
   const [unavailable, setUnavailable] = useState(false);
+  const [unavailableMessage, setUnavailableMessage] = useState("");
   const [expired, setExpired] = useState(false);
   const hadSession = useRef(false);
   const [loading, setLoading] = useState(enabled);
@@ -78,6 +81,7 @@ export function SessionProvider({
     } catch (error) {
       if (!controller.signal.aborted) {
         setUnavailable(true);
+        setUnavailableMessage(failure(error));
         setUser(null);
         setRefreshAt(0);
       }
@@ -135,6 +139,7 @@ export function SessionProvider({
         loading,
         enabled,
         unavailable,
+        unavailableMessage,
         expired,
         expire,
         refresh,

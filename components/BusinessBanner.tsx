@@ -1,100 +1,106 @@
-import BusinessDialog from "./BusinessDialog";
-import { buttonClass } from "@/components/ui/actions";
-import DeferredScene from "./DeferredScene";
 import Image from "next/image";
-import panorama from "@/public/images/business-closing-time.webp";
 import {
   ArrowRight,
   ChartNoAxesCombined,
   Leaf,
   UsersRound,
 } from "lucide-react";
-import s from "./BusinessBanner.module.css";
+
+import { buttonClass } from "@/components/ui/actions";
+import panorama from "@/public/images/business-closing-time.webp";
+import BusinessDialog from "./BusinessDialog";
+import DeferredScene from "./DeferredScene";
+import styles from "./BusinessBanner.module.css";
 
 const benefits = [
   { Icon: UsersRound, label: "Новые покупатели" },
-  { Icon: ChartNoAxesCombined, label: "Дополни\u00adтельная выручка" },
+  { Icon: ChartNoAxesCombined, label: "Дополнительная выручка" },
   { Icon: Leaf, label: "Меньше пищевых отходов" },
 ];
 
 export default function BusinessBanner() {
   return (
     <section
-      className="relative isolate page-container overflow-hidden rounded-hero bg-primary-dark text-white"
       id="business"
       aria-labelledby="business-title"
+      className="page-container overflow-hidden rounded-hero bg-primary-dark text-white"
     >
-      <div className={`relative isolate ${s.banner}`}>
-        <div
-          className={[
-            "px-4 pt-7 min-[971px]:w-[45%] min-[971px]:py-5 min-[971px]:pr-0",
-            "min-[971px]:pl-[3%] min-[1201px]:py-[2.8%] min-[1201px]:pl-[4%]",
-            "md:max-[971px]:px-8 md:max-[971px]:pt-8",
-          ].join(" ")}
-        >
-          <strong className="mb-3 block text-label text-green-soft">
+      <div className={styles.banner}>
+        <div className={styles.copy}>
+          <p className="mb-3 text-label font-extrabold text-green-soft">
             DamTap для заведений
-          </strong>
+          </p>
           <h2
             id="business-title"
-            className={s.title}
+            className={styles.title}
           >
-            {"Закрывайте смену, "}
+            Закрывайте смену,{" "}
             <span className="block text-green-soft">а не возможности.</span>
           </h2>
-          <p className="max-w-[42ch] pt-4 pb-5 text-pretty max-[1201px]:py-3 max-[1201px]:text-label">
+          <p className="mt-3 max-w-[42ch] text-label leading-(--leading-meta) text-pretty">
             Предлагайте непроданные блюда новым покупателям вместо того, чтобы
             списывать их.
           </p>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 xl:gap-x-5">
+
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1">
             <BusinessDialog>
-              <button className={buttonClass("custom", s.connect)}>
-                Условия подключения <ArrowRight size={17} />
+              <button
+                type="button"
+                className={buttonClass("custom", styles.connect)}
+              >
+                Условия подключения
+                <ArrowRight
+                  aria-hidden="true"
+                  size={17}
+                />
               </button>
             </BusinessDialog>
             <a
-              className="inline-flex min-h-control items-center text-label font-semibold underline underline-offset-4"
+              className="inline-flex min-h-control items-center text-label font-semibold underline underline-offset-4 hover:text-green-soft"
               href="#how-it-works"
             >
               Как это работает
             </a>
           </div>
-          <small className="mt-2 block text-meta">
+          <p className="mt-2 text-meta text-green-soft">
             Подайте заявку — подключение бесплатно.
-          </small>
+          </p>
+
           <ul
+            role="list"
             className={[
-              "mt-6 grid grid-cols-3 text-center text-meta leading-(--leading-ui)",
-              "font-semibold max-[1201px]:text-caption",
-              "max-md:-mx-2 xl:mt-8",
+              "mt-5 flex list-none flex-wrap gap-x-4 gap-y-2",
+              "text-meta leading-(--leading-ui) font-semibold",
+              "lg:grid lg:grid-cols-3 lg:gap-x-3",
             ].join(" ")}
           >
             {benefits.map(({ Icon, label }) => (
               <li
                 key={label}
-                className="flex flex-col items-center gap-2 px-1 text-balance wrap-anywhere first:text-pretty"
+                className="flex min-w-0 items-center gap-2 lg:flex-col lg:text-center"
               >
                 <Icon
-                  size={28}
-                  strokeWidth={1.8}
-                  className="text-cream max-md:size-6"
                   aria-hidden="true"
+                  className="size-5 shrink-0 text-green-soft lg:size-6"
+                  strokeWidth={1.8}
                 />
-                <span className="max-w-[16ch]">{label}</span>
+                <span className="text-balance">{label}</span>
               </li>
             ))}
           </ul>
         </div>
-        <div className={s.art}>
-          <DeferredScene className={s.scene}>
+
+        <div className={styles.art}>
+          <DeferredScene className={styles.scene}>
             <Image
               src={panorama}
               fill
-              sizes="(max-width: 970px) 100vw, (max-width: 1360px) 66vw, 845px"
+              loading="eager"
+              sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 1199px) 710px, 820px"
               alt="Перед закрытием владелец пекарни в Астане размещает предложения в DamTap на планшете. На прилавке остались круассаны и тарталетки, рядом собраны заказы."
             />
             <Image
-              className={s.mark}
+              className={styles.mark}
               src="/brand/damtap-symbol-192.png"
               width={80}
               height={80}

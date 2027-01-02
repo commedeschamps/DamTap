@@ -43,12 +43,14 @@ test("OIDC callback, private Spring proxy, expiry and logout", async (t) => {
   let accessToken;
   let tokenCount = 0;
   let rejectSpring = false;
+  let discoveryUnavailable = false;
   let wrongAudience = false;
   let wrongNonce = false;
   const springCalls = [];
   t.mock.method(globalThis, "fetch", async (request, init) => {
     const url = String(request instanceof Request ? request.url : request);
     if (url === issuer + "/.well-known/openid-configuration") {
+      if (discoveryUnavailable) return new Response(null, { status: 503 });
       return Response.json({
         issuer,
         authorization_endpoint: issuer + "/authorize",
@@ -218,6 +220,20 @@ test("OIDC callback, private Spring proxy, expiry and logout", async (t) => {
       .status,
     400,
   );
+
+  delete process.env.AUTH_OIDC_CLIENT_SECRET;
+  const missingConfiguration = await call("session");
+  assert.equal(missingConfiguration.status, 503);
+  assert.equal((await missingConfiguration.json()).code, "AUTH_CONFIGURATION");
+  process.env.AUTH_OIDC_CLIENT_SECRET = vars.AUTH_OIDC_CLIENT_SECRET;
+
+  discoveryUnavailable = true;
+  const providerFailure = await call("login", {
+    body: { returnTo: "/account" },
+  });
+  assert.equal(providerFailure.status, 502);
+  assert.equal((await providerFailure.json()).code, "AUTH_PROVIDER");
+  discoveryUnavailable = false;
 
   const flow = await start("register");
   const forged = await call("callback?code=provider-code&state=invalid", {
