@@ -25,6 +25,7 @@ import type {
   Offer,
   Page,
   PaymentRevision,
+  PriceHistoryEntry,
   Reservation,
   Restaurant,
   member,
@@ -35,6 +36,7 @@ import {
   offerStatuses,
   pickupDate,
   pricingPriorities,
+  pricingStrategies,
   roles,
   statuses,
   toLocalInput,
@@ -424,6 +426,7 @@ function offerActions(offer: Offer): [string, string][] {
     return [
       ["edit", "Редактировать"],
       ["publish", "Опубликовать"],
+      ["history", "История цен"],
     ];
   if (offer.status === "PUBLISHED" || offer.status === "SOLD_OUT") {
     return [
@@ -431,19 +434,74 @@ function offerActions(offer: Offer): [string, string][] {
       ["stock", "Остаток"],
       ["pricing", "Цена"],
       ["withdraw", "Снять"],
+      ["history", "История цен"],
     ];
   }
-  return [];
+  return [["history", "История цен"]];
+}
+
+function PriceHistoryPanel({
+  scope,
+  offer,
+  history,
+}: {
+  scope: Scope;
+  offer: Offer;
+  history: Page<PriceHistoryEntry>;
+}) {
+  return (
+    <Panel
+      title="История цен"
+      subtitle={offer.title}
+      action={<Close scope={scope} />}
+    >
+      {history.items.length ? (
+        <Table
+          name="История цен"
+          columns={[
+            "Дата",
+            "Базовая цена",
+            "Мин. цена",
+            "Стратегия",
+            "Причина",
+          ]}
+        >
+          {history.items.map((entry) => (
+            <tr key={entry.id}>
+              <td className="whitespace-nowrap">
+                <time dateTime={entry.recordedAt}>
+                  {pickupDate(entry.recordedAt)}
+                </time>
+              </td>
+              <td className="whitespace-nowrap tabular-nums">
+                {money(entry.previousPrice)} → {money(entry.newPrice)}
+              </td>
+              <td className="whitespace-nowrap tabular-nums">
+                {money(entry.previousMinimumPrice)} →{" "}
+                {money(entry.newMinimumPrice)}
+              </td>
+              <td>{pricingStrategies[entry.strategy] ?? entry.strategy}</td>
+              <td>{entry.reason}</td>
+            </tr>
+          ))}
+        </Table>
+      ) : (
+        <Empty>Изменений цены по этому предложению пока нет.</Empty>
+      )}
+    </Panel>
+  );
 }
 
 export function Offers({
   scope,
   data,
   locations,
+  priceHistory,
 }: {
   scope: Scope;
   data: Page<Offer>;
   locations: Location[];
+  priceHistory?: Page<PriceHistoryEntry>;
 }) {
   const chosen = data.items.find(({ id }) => id === scope.id);
   const validAction =
@@ -464,6 +522,12 @@ export function Offers({
             scope={scope}
             offer={chosen}
             locations={locations}
+          />
+        ) : scope.op === "history" && priceHistory ? (
+          <PriceHistoryPanel
+            scope={scope}
+            offer={chosen}
+            history={priceHistory}
           />
         ) : (
           <OfferChange

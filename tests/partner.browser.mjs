@@ -513,6 +513,23 @@ test(
     assert.equal(pilotPaid.paidAmountKzt, 760);
 
     await tab(page, "Предложения");
+    await page
+      .getByRole("link", { name: "История цен: Хлеб и булочки" })
+      .click();
+    await page
+      .getByRole("heading", { name: "История цен", exact: true })
+      .waitFor();
+    await page.getByText("Цена к закрытию").waitFor();
+    await page
+      .getByText(/725\s*₸/)
+      .first()
+      .waitFor();
+    await noOverflow(page);
+    const detailTab = await page.context().newPage();
+    detailTab.setDefaultTimeout(12_000);
+    await detailTab.goto(web + "/offers/" + pilotOffer.id);
+    await detailTab.getByText(/Рекомендуем употребить до/).waitFor();
+    await detailTab.close();
     await page.getByRole("link", { name: "Снять: Хлеб и булочки" }).click();
     await page.getByRole("button", { name: "Подтвердить снятие" }).click();
     await saved(page);
@@ -562,7 +579,9 @@ test(
       web + "/account/reservations?tab=history&selected=" + picked.id,
     );
     await buyerSession.page.getByText(/Заведение записало 1\s*300 ₸/).waitFor();
-    await buyerSession.page.getByText("Сумма брони", { exact: true }).waitFor();
+    await buyerSession.page
+      .getByText("Подтверждённая сумма брони", { exact: true })
+      .waitFor();
     await noOverflow(buyerSession.page);
     await buyerSession.context.close();
 

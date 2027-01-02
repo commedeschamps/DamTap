@@ -33,6 +33,8 @@ export type Offer = {
   restaurantId?: string;
   /** Дата окончания предложения в формате ISO 8601. */
   endsAt: string;
+  /** Срок безопасного употребления в формате ISO 8601, если указан заведением. */
+  safeUntil?: string;
   /** Начало выдачи в формате ISO 8601; забрать нужно до endsAt. */
   pickupStartsAt: string;
   pickupInstructions: string;

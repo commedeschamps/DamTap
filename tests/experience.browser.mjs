@@ -80,7 +80,7 @@ test("only active featured photo loads with reduced motion and failed photos kee
   await page.route("**/_next/image?**", (route) => route.abort());
   await page.goto(origin + href);
   await page.locator(".detail-photo .photo-unavailable").waitFor();
-  assert.ok(await page.locator(".detail-summary h1").isVisible());
+  assert.ok(await page.getByRole("heading", { level: 1 }).isVisible());
 });
 
 test("rapid category changes cancel the old response and back restores the selected card", async (t) => {

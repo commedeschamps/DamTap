@@ -367,3 +367,19 @@ export function operationalReport(value: unknown) {
   };
 }
 export type OperationalReport = ReturnType<typeof operationalReport>;
+
+export function priceHistoryEntry(data: unknown) {
+  const value = object(data);
+  return {
+    id: id(value.id),
+    offerId: str(value.offerId),
+    previousPrice: count(value.previousPrice),
+    newPrice: count(value.newPrice),
+    previousMinimumPrice: count(value.previousMinimumPrice),
+    newMinimumPrice: count(value.newMinimumPrice),
+    strategy: str(value.strategy),
+    reason: str(value.reason),
+    recordedAt: dateTime(value.recordedAt),
+  };
+}
+export type PriceHistoryEntry = ReturnType<typeof priceHistoryEntry>;

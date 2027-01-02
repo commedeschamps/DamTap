@@ -391,3 +391,20 @@ test("only a positive pricing policy signal can explain dynamic prices", () => {
     true,
   );
 });
+
+test("offer decoder validates optional safeUntil deadline against pickup end", () => {
+  assert.equal(readOffer(offer).safeUntil, undefined);
+  assert.equal(readOffer({ ...offer, safeUntil: null }).safeUntil, undefined);
+  assert.equal(
+    readOffer({ ...offer, safeUntil: "2026-12-09T15:00:00Z" }).safeUntil,
+    "2026-12-09T15:00:00Z",
+  );
+  assert.equal(
+    readOffer({ ...offer, safeUntil: offer.endsAt }).safeUntil,
+    offer.endsAt,
+  );
+  assert.throws(() => readOffer({ ...offer, safeUntil: "not-a-timestamp" }));
+  assert.throws(() =>
+    readOffer({ ...offer, safeUntil: "2026-12-09T11:30:00Z" }),
+  );
+});
